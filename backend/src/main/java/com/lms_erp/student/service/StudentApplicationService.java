@@ -42,7 +42,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StudentApplicationService {
 
-    private final PasswordEncoder passwordEncoder;
     private final PersonAddressRepository personAddressRepository;
     private final PersonEducationRepository personEducationRepository;
     private final PersonVisaRepository personVisaRepository;
@@ -175,20 +174,6 @@ public class StudentApplicationService {
         PersonAddress address = new PersonAddress();
 
         address.setPerson(person);
-
-        /*
-         * Frontend:
-         *
-         * houseNumber  = 1111
-         * addressLine  = Eastman Brook Trail
-         *
-         * Database:
-         *
-         * address_line_1 = 1111 Eastman Brook Trail
-         *
-         * Database mein house number ke liye separate column nahi hai,
-         * isliye dono ko ek hi address_line_1 mein save kar rahe hain.
-         */
 
         String houseNumber = request.getHouseNumber();
         String streetAddress = request.getAddressLine();

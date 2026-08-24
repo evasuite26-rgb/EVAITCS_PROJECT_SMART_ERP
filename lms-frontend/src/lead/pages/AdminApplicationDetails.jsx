@@ -75,7 +75,7 @@ export default function AdminApplicationDetails() {
                     batchId: selectedBatch
                 });
                 alert("Student Enrolled Successfully");
-                navigate("/admin/my-students");
+                navigate("/admin/students");
             } catch (error) {
                 alert(error.response?.data || error.message);
             }
