@@ -2378,7 +2378,532 @@ span.status-upcoming {
     align-items: center !important;
     color: var(--accent-blue) !important;
 }
+/* =====================================
+   CALLBACK SCHEDULE SECTION
+===================================== */
 
+.callback-schedule {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 14px;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    animation: fadeIn 0.25s ease-in-out;
+}
+
+.callback-schedule label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    margin-top: 4px;
+}
+
+.callback-schedule label:first-child {
+    margin-top: 0;
+}
+
+.callback-schedule input[type="date"],
+.callback-schedule input[type="time"] {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 14px;
+    color: #1e293b;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.callback-schedule input[type="date"]:focus,
+.callback-schedule input[type="time"]:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.search-candidate-btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.search-candidate-btn:hover {
+    background: #1d4ed8;
+}
+
+/* ==========================================================================
+   MY LEADS PAGE - ACCORDION SECTIONS & ENHANCED RESPONSIVE STYLES
+   ========================================================================== */
+
+/* Page Wrapper Adjustments */
+.my-leads-page {
+    width: 100%;
+    min-height: calc(100vh - 80px);
+    background-color: var(--bg-main);
+    box-sizing: border-box;
+}
+
+/* Page Header Layout */
+.my-leads-page .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem !important;
+}
+
+.my-leads-page .page-header h1 {
+    font-size: 1.85rem !important;
+    font-weight: 700 !important;
+    color: var(--neutral-900);
+    letter-spacing: -0.02em;
+    line-height: 1.2 !important;
+}
+
+.search-candidate-btn {
+    height: 38px;
+    padding: 0 1.2rem;
+    border: none;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--color-blue), var(--primary-hover));
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+
+.search-candidate-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+}
+
+.search-candidate-btn:active {
+    transform: translateY(0);
+}
+
+/* Animated Filter Bar when Toggled */
+.my-leads-page .lead-filters {
+    animation: slideDownFilter 0.25s ease-out;
+}
+
+@keyframes slideDownFilter {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Section Groups Container */
+.lead-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-top: 0.75rem;
+    width: 100%;
+}
+
+/* Individual Accordion Section Card */
+.lead-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lead-section:hover {
+    border-color: #cbd5e1;
+    box-shadow: var(--shadow-md);
+}
+
+/* Accordion Header Button */
+.lead-section-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.85rem 1.15rem;
+    background-color: #f8fafc;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--neutral-800);
+    text-align: left;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    user-select: none;
+}
+
+.lead-section-header:hover {
+    background-color: #f1f5f9;
+    color: var(--primary);
+}
+
+/* Chevron Arrow Icon */
+.lead-section-header span:first-child {
+    font-size: 0.75rem;
+    color: var(--secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    transition: transform 0.2s ease;
+}
+
+/* Section Content Wrapper */
+.lead-section-content {
+    border-top: 1px solid var(--border-color);
+    padding: 0;
+    background-color: var(--bg-card);
+    animation: fadeInContent 0.2s ease-in-out;
+}
+
+@keyframes fadeInContent {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.lead-section-content .table-wrapper {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* Inner Empty Section Placeholder */
+.section-empty {
+    padding: 1.75rem 1rem;
+    text-align: center;
+    font-size: 0.825rem;
+    font-weight: 500;
+    color: var(--neutral-500);
+    background-color: #ffffff;
+}
+/* ==========================================================================
+   LEAD TABLE ACTION BUTTONS (ADD FOLLOWUP & OPEN)
+   ========================================================================== */
+
+/* Add Followup Button (Primary Blue Gradient) */
+.lead-table .add-followup-table-btn {
+    height: 28px;
+    padding: 0 10px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff;
+    border: none;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.28);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lead-table .add-followup-table-btn:hover {
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 6px rgba(37, 99, 235, 0.35);
+}
+
+.lead-table .add-followup-table-btn:active {
+    transform: translateY(0);
+}
+
+/* Open Lead Button (Clean High-Contrast Outline/Subtle Fill) */
+.lead-table .open-lead-table-btn {
+    height: 28px;
+    padding: 0 10px;
+    background-color: #f8fafc;
+    color: #0f172a;
+    border: 1.5px solid #94a3b8;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lead-table .open-lead-table-btn:hover {
+    background-color: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+    transform: translateY(-1px);
+}
+
+.lead-table .open-lead-table-btn:active {
+    transform: translateY(0);
+}
+
+/* ==========================================================================
+   PREMIUM & ATTRACTIVE STATUS BADGES (MODERN PALETTE)
+   ========================================================================== */
+
+/* Base Badge Shape */
+.status-badge,
+span.status-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    padding: 3px 9px !important;
+    border-radius: 6px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    text-transform: uppercase !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* 1. NEW - Vibrant Royal Electric Blue */
+.status-badge.new,
+span.status-badge.new {
+    background: #dbeafe !important;
+    color: #1d4ed8 !important;
+    border: 1px solid #93c5fd !important;
+}
+
+/* 2. CONVERTED - Lush Emerald Green */
+.status-badge.converted,
+span.status-badge.converted {
+    background: #d1fae5 !important;
+    color: #065f46 !important;
+    border: 1px solid #6ee7b7 !important;
+}
+
+/* 3. INTERESTED - Radiant Sunset Amber */
+.status-badge.interested,
+span.status-badge.interested {
+    background: #ffedd5 !important;
+    color: #c2410c !important;
+    border: 1px solid #fdba74 !important;
+}
+
+/* 4. CALLBACK / CALLBACK_REQUESTED - Deep Amethyst Purple */
+.status-badge.callback,
+.status-badge.callback_requested,
+span.status-badge.callback,
+span.status-badge.callback_requested {
+    background: #ede9fe !important;
+    color: #5b21b6 !important;
+    border: 1px solid #c4b5fd !important;
+}
+
+/* 5. CONTACTED - Bold Indigo */
+.status-badge.contacted,
+span.status-badge.contacted {
+    background: #e0e7ff !important;
+    color: #3730a3 !important;
+    border: 1px solid #a5b4fc !important;
+}
+
+/* 6. NO RESPONSE - Coral Rose */
+.status-badge.no_response,
+.status-badge.no-response,
+span.status-badge.no_response,
+span.status-badge.no-response {
+    background: #ffe4e6 !important;
+    color: #be123c !important;
+    border: 1px solid #fda4af !important;
+}
+
+/* 7. NOT INTERESTED - Slate Charcoal */
+.status-badge.not_interested,
+.status-badge.not-interested,
+span.status-badge.not_interested,
+span.status-badge.not-interested {
+    background: #e2e8f0 !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+/* 8. EMAIL SENT - Persian Turquoise */
+.status-badge.email_sent,
+span.status-badge.email_sent {
+    background: #ccfbf1 !important;
+    color: #115e59 !important;
+    border: 1px solid #5eead4 !important;
+}
+/* Open Lead Button - Soft Ice Blue with Royal Blue Text */
+.lead-table .open-lead-table-btn {
+    height: 28px;
+    padding: 0 12px;
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    border: 1.5px solid #bfdbfe;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.08);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Hover: Deep Blue Solid Fill */
+.lead-table .open-lead-table-btn:hover {
+    background-color: #1d4ed8;
+    color: #ffffff;
+    border-color: #1d4ed8;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(29, 78, 216, 0.3);
+}
+
+.lead-table .open-lead-table-btn:active {
+    transform: translateY(0);
+}
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS (Desktop, Tablet & Mobile)
+   ========================================================================== */
+
+/* Tablet & Smaller Desktops (Max 992px) */
+@media (max-width: 992px) {
+    .lead-filters {
+        gap: 0.75rem;
+        padding: 0.85rem;
+    }
+
+    .lead-filters input[type="text"],
+    .search-bar {
+        min-width: 100%;
+        flex: 1 1 100%;
+    }
+
+    .lead-filters select,
+    .lead-filters input[type="date"] {
+        flex: 1 1 calc(50% - 0.5rem);
+        min-width: 140px;
+    }
+}
+
+/* Tablets (Max 768px) */
+@media (max-width: 768px) {
+    .my-leads-page {
+        padding: 0 1rem 1.5rem 1rem !important;
+        margin-top: 0 !important;
+    }
+
+    .my-leads-page .page-header {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 0.75rem;
+    }
+
+    .my-leads-page .page-header h1 {
+        font-size: 1.5rem !important;
+    }
+
+    .search-candidate-btn {
+        width: 100%;
+        height: 36px;
+    }
+
+    .lead-filters select,
+    .lead-filters input[type="date"] {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .lead-filters .primary-btn,
+    .lead-filters .secondary-btn,
+    .lead-filters .search-btn,
+    .lead-filters .clear-btn {
+        flex: 1 1 calc(50% - 0.4rem);
+        justify-content: center;
+    }
+
+    .lead-section-header {
+        padding: 0.75rem 0.9rem;
+        font-size: 0.85rem;
+    }
+}
+
+/* Mobile Phones (Max 480px) */
+@media (max-width: 480px) {
+    .my-leads-page {
+        padding: 0 0.65rem 1.25rem 0.65rem !important;
+    }
+
+    .my-leads-page .page-header h1 {
+        font-size: 1.35rem !important;
+    }
+
+    .lead-filters {
+        padding: 0.75rem;
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+
+    .lead-filters .primary-btn,
+    .lead-filters .secondary-btn,
+    .lead-filters .search-btn,
+    .lead-filters .clear-btn {
+        width: 100%;
+        flex: 1 1 100%;
+    }
+
+    .lead-section-header {
+        font-size: 0.82rem;
+    }
+
+    .result-count {
+        font-size: 0.775rem;
+    }
+}
+
+
+/* Smooth open animation */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
     .pending-followup-item {

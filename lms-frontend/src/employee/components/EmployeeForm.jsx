@@ -1,42 +1,42 @@
 import React, { useState } from "react";
 import api from "../../api/axios";
 import "../styles/employeefrom.css";
+import { useToast } from "../../shared/components/ToastContext";
+
 // =====================================================
-// PERSON COMPONENTS
+// COMMON REGISTRATION
 // =====================================================
 
-import PersonalInformationSection from "./person/PersonalInformationSection";
-import ContactSection from "./person/ContactSection";
-import AddressSection from "./person/AddressSection";
-import EducationSection from "./person/EducationSection";
-import WorkExperienceSection from "./person/WorkExperienceSection";
-import VisaSection from "./person/VisaSection";
-import DocumentSection from "./person/DocumentSection";
-import EmergencyContactSection from "./person/EmergencyContactSection";
+import MainRegistrationForm
+  from "../../shared/registration/MainRegistrationForm";
 
 // =====================================================
 // EMPLOYEE COMPONENT
 // =====================================================
 
-import EmploymentDetailsSection from "./EmploymentDetailsSection";
+import EmploymentDetailsSection
+  from "./EmploymentDetailsSection";
 
 // =====================================================
 // REVIEW
 // =====================================================
 
-import EmployeeReviewSection from "./EmployeeReviewSection";
+import EmployeeReviewSection
+  from "./EmployeeReviewSection";
 
 // =====================================================
 // STEPPER
 // =====================================================
 
-import EmployeeStepper from "./EmployeeStepper";
+import EmployeeStepper
+  from "./EmployeeStepper";
 
 // =====================================================
 // VALIDATION
 // =====================================================
 
-import { validateStep } from "../utils/employeeValidation";
+import { validateStep }
+  from "../utils/employeeValidation";
 
 // =====================================================
 // STYLES
@@ -44,6 +44,7 @@ import { validateStep } from "../utils/employeeValidation";
 
 import "../../shared/styles/sidebar.css";
 import "../styles/employee.css";
+
 
 // =====================================================
 // COMPONENT
@@ -55,18 +56,30 @@ function EmployeeForm({
                         handleSubmit,
                         setFormData,
 
+                        // =====================================================
                         // ADD / UPDATE
+                        // =====================================================
+
                         isUpdate = false,
 
+                        // =====================================================
                         // EMAIL ERROR
+                        // =====================================================
+
                         emailError = "",
                         setEmailError = () => {},
 
+                        // =====================================================
                         // PERSON MASTERS
+                        // =====================================================
+
                         genders = [],
                         nationalities = [],
 
+                        // =====================================================
                         // EMPLOYEE MASTERS
+                        // =====================================================
+
                         departments = [],
                         designations = [],
                         employeeStatuses = [],
@@ -76,10 +89,18 @@ function EmployeeForm({
                       }) {
 
   // =====================================================
+  // TOAST
+  // =====================================================
+
+  const { showToast } = useToast();
+
+
+  // =====================================================
   // CURRENT STEP
   // =====================================================
 
   const [currentStep, setCurrentStep] = useState(1);
+
 
   // =====================================================
   // REQUIRED FIELD STYLE
@@ -90,6 +111,7 @@ function EmployeeForm({
     fontWeight: "bold",
     marginLeft: "2px",
   };
+
 
   // =====================================================
   // STEPS
@@ -109,6 +131,7 @@ function EmployeeForm({
   ];
 
   const totalSteps = EMPLOYEE_STEPS.length;
+
 
   // =====================================================
   // GENERIC ARRAY CHANGE
@@ -139,6 +162,7 @@ function EmployeeForm({
     });
   };
 
+
   // =====================================================
   // CONTACT CHANGE
   // =====================================================
@@ -167,6 +191,7 @@ function EmployeeForm({
     );
   };
 
+
   // =====================================================
   // EDUCATION CHANGE
   // =====================================================
@@ -185,6 +210,7 @@ function EmployeeForm({
     );
   };
 
+
   // =====================================================
   // EXPERIENCE CHANGE
   // =====================================================
@@ -202,6 +228,7 @@ function EmployeeForm({
         value
     );
   };
+
 
   // =====================================================
   // VISA CHANGE
@@ -224,7 +251,11 @@ function EmployeeForm({
         [field]: value,
       };
 
+
+      // =================================================
       // VISA TYPE CHANGED
+      // =================================================
+
       if (field === "visaType") {
 
         if (value !== "EAD") {
@@ -242,7 +273,11 @@ function EmployeeForm({
         }
       }
 
+
+      // =================================================
       // EAD TYPE CHANGED
+      // =================================================
+
       if (
           field === "eadType" &&
           value !== "Other"
@@ -251,12 +286,14 @@ function EmployeeForm({
         visas[index].otherEadType = "";
       }
 
+
       return {
         ...prev,
         visas,
       };
     });
   };
+
 
   // =====================================================
   // DOCUMENT CHANGE
@@ -276,10 +313,11 @@ function EmployeeForm({
     );
   };
 
+
   // =====================================================
   // ADDRESS CHANGE
   // =====================================================
-  //
+
   // IMPORTANT:
   //
   // Frontend may use:
@@ -294,8 +332,6 @@ function EmployeeForm({
   //
   // Also, if "Same As Permanent Address" is checked,
   // Permanent Address automatically updates Current Address.
-  //
-  // =====================================================
 
   const handleAddressChange = (
       index,
@@ -309,6 +345,7 @@ function EmployeeForm({
         ...(prev?.addresses || []),
       ];
 
+
       // =================================================
       // EXISTING ADDRESS
       // =================================================
@@ -316,6 +353,7 @@ function EmployeeForm({
       const updatedAddress = {
         ...(addresses[index] || {}),
       };
+
 
       // =================================================
       // ZIP CODE
@@ -331,12 +369,15 @@ function EmployeeForm({
                 .replace(/\D/g, "")
                 .slice(0, 10);
 
+
         // Keep BOTH names
+
         updatedAddress.zipcode =
             normalizedZip;
 
         updatedAddress.zipCode =
             normalizedZip;
+
       }
 
           // =================================================
@@ -349,20 +390,17 @@ function EmployeeForm({
             value;
       }
 
+
       // =================================================
-      // SAVE PERMANENT/CURRENT ADDRESS
+      // SAVE PERMANENT / CURRENT ADDRESS
       // =================================================
 
       addresses[index] =
           updatedAddress;
 
+
       // =================================================
       // SAME AS PERMANENT
-      // =================================================
-      //
-      // If permanent address changes and checkbox
-      // is checked, copy it to current address.
-      //
       // =================================================
 
       if (
@@ -377,6 +415,7 @@ function EmployeeForm({
             updatedAddress.zipcode ??
             updatedAddress.zipCode ??
             "";
+
 
         addresses[1] = {
 
@@ -417,12 +456,14 @@ function EmployeeForm({
         };
       }
 
+
       return {
         ...prev,
         addresses,
       };
     });
   };
+
 
   // =====================================================
   // SAME AS PERMANENT
@@ -432,6 +473,7 @@ function EmployeeForm({
 
     const checked =
         Boolean(e.target.checked);
+
 
     setFormData((prev) => {
 
@@ -445,6 +487,7 @@ function EmployeeForm({
       const current =
           addresses[1] || {};
 
+
       // =================================================
       // CHECKED
       // =================================================
@@ -455,6 +498,7 @@ function EmployeeForm({
             permanent.zipcode ??
             permanent.zipCode ??
             "";
+
 
         addresses[1] = {
 
@@ -495,6 +539,7 @@ function EmployeeForm({
         };
       }
 
+
           // =================================================
           // UNCHECKED
       // =================================================
@@ -525,6 +570,7 @@ function EmployeeForm({
         };
       }
 
+
       return {
 
         ...prev,
@@ -537,6 +583,7 @@ function EmployeeForm({
     });
   };
 
+
   // =====================================================
   // EMERGENCY CONTACT CHANGE
   // =====================================================
@@ -547,7 +594,10 @@ function EmployeeForm({
       value
   ) => {
 
+    // =================================================
     // PHONE
+    // =================================================
+
     if (field === "phoneNumber") {
 
       value = String(value || "")
@@ -555,7 +605,11 @@ function EmployeeForm({
           .slice(0, 10);
     }
 
+
+    // =================================================
     // ZIP CODE
+    // =================================================
+
     if (
         field === "zipcode" ||
         field === "zipCode"
@@ -566,6 +620,7 @@ function EmployeeForm({
           .slice(0, 10);
     }
 
+
     handleArrayChange(
         "emergencyContacts",
         index,
@@ -573,6 +628,7 @@ function EmployeeForm({
         value
     );
   };
+
 
   // =====================================================
   // ADD EDUCATION
@@ -600,6 +656,7 @@ function EmployeeForm({
     }));
   };
 
+
   // =====================================================
   // REMOVE EDUCATION
   // =====================================================
@@ -622,6 +679,7 @@ function EmployeeForm({
       };
     });
   };
+
 
   // =====================================================
   // ADD VISA
@@ -649,6 +707,7 @@ function EmployeeForm({
     }));
   };
 
+
   // =====================================================
   // REMOVE VISA
   // =====================================================
@@ -671,6 +730,7 @@ function EmployeeForm({
       };
     });
   };
+
 
   // =====================================================
   // ADD DOCUMENT
@@ -697,6 +757,7 @@ function EmployeeForm({
     }));
   };
 
+
   // =====================================================
   // REMOVE DOCUMENT
   // =====================================================
@@ -720,6 +781,7 @@ function EmployeeForm({
     });
   };
 
+
   // =====================================================
   // DOCUMENT FILE UPLOAD
   // =====================================================
@@ -736,6 +798,7 @@ function EmployeeForm({
       return;
     }
 
+
     // ==========================================
     // MAX FILE SIZE — 5 MB
     // ==========================================
@@ -743,15 +806,19 @@ function EmployeeForm({
     const maxFileSize =
         5 * 1024 * 1024;
 
+
     if (file.size > maxFileSize) {
 
-      alert(
-          "File size must be less than 5 MB."
+      showToast(
+          "File size must be less than 5 MB.",
+          "error"
       );
 
       e.target.value = "";
+
       return;
     }
+
 
     // ==========================================
     // ALLOWED FILE TYPES
@@ -762,18 +829,22 @@ function EmployeeForm({
       "image/jpeg",
       "image/png",
       "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ];
+
 
     if (!allowedTypes.includes(file.type)) {
 
-      alert(
-          "Only PDF, JPG, JPEG, PNG, DOC and DOCX files are allowed."
+      showToast(
+          "Only PDF, JPG, JPEG, PNG, DOC and DOCX files are allowed.",
+          "error"
       );
 
       e.target.value = "";
+
       return;
     }
+
 
     // ==========================================
     // STORE FILE IN REACT STATE
@@ -795,12 +866,15 @@ function EmployeeForm({
         file: file,
       };
 
+
       return {
         ...prev,
         documents: updated,
       };
     });
   };
+
+
   // =====================================================
   // ADD WORK EXPERIENCE
   // =====================================================
@@ -834,6 +908,7 @@ function EmployeeForm({
     }));
   };
 
+
   // =====================================================
   // REMOVE WORK EXPERIENCE
   // =====================================================
@@ -859,6 +934,7 @@ function EmployeeForm({
     });
   };
 
+
   // =====================================================
   // NEXT STEP
   // =====================================================
@@ -871,12 +947,17 @@ function EmployeeForm({
             formData
         );
 
+
     if (error) {
 
-      alert(error);
+      showToast(
+          error,
+          "error"
+      );
 
       return;
     }
+
 
     if (
         currentStep <
@@ -889,6 +970,7 @@ function EmployeeForm({
       );
     }
   };
+
 
   // =====================================================
   // PREVIOUS STEP
@@ -906,6 +988,7 @@ function EmployeeForm({
       );
     }
   };
+
 
   // =====================================================
   // GO TO STEP
@@ -926,38 +1009,45 @@ function EmployeeForm({
     }
   };
 
+
   // =====================================================
   // RENDER
   // =====================================================
 
   return (
 
-      // <form
-      //     className="employee-form"
-      //     onSubmit={handleSubmit}
-      // >
-
       <form
           className="employee-form"
           onSubmit={(e) => {
+
             e.preventDefault();
 
+
             // NEVER submit before Review step
-            if (currentStep !== totalSteps) {
+
+            if (
+                currentStep !==
+                totalSteps
+            ) {
+
               console.log(
                   "Blocked submit. Current step:",
                   currentStep
               );
+
               return;
             }
+
 
             console.log(
                 "Submitting employee from Review step"
             );
 
+
             handleSubmit(e);
           }}
       >
+
         {/* ================================================= */}
         {/* STEPPER */}
         {/* ================================================= */}
@@ -966,33 +1056,46 @@ function EmployeeForm({
             steps={
               EMPLOYEE_STEPS
             }
+
             currentStep={
               currentStep
             }
+
             setCurrentStep={
               goToStep
             }
         />
 
+
         {/* ================================================= */}
-        {/* STEP 1 — PERSONAL */}
+        {/* STEPS 1–8 — COMMON REGISTRATION */}
         {/* ================================================= */}
 
-        {currentStep === 1 && (
+        {currentStep <= 8 && (
 
-            <PersonalInformationSection
+            <MainRegistrationForm
 
                 formData={
                   formData
                 }
 
-                handleChange={
-                  handleChange
-                }
-
                 setFormData={
                   setFormData
                 }
+
+
+                currentStep={
+                  currentStep
+                }
+
+                setCurrentStep={
+                  setCurrentStep
+                }
+
+
+                // =================================================
+                // MASTER DATA
+                // =================================================
 
                 genders={
                   genders
@@ -1002,26 +1105,26 @@ function EmployeeForm({
                   nationalities
                 }
 
-                starStyle={
-                  starStyle
+
+                // =================================================
+                // EMAIL
+                // =================================================
+
+                emailError={
+                  emailError
                 }
 
-                isUpdate={
-                  isUpdate
+                setEmailError={
+                  setEmailError
                 }
-            />
-        )}
 
-        {/* ================================================= */}
-        {/* STEP 2 — CONTACT */}
-        {/* ================================================= */}
 
-        {currentStep === 2 && (
+                // =================================================
+                // COMMON HANDLERS
+                // =================================================
 
-            <ContactSection
-
-                formData={
-                  formData
+                handleChange={
+                  handleChange
                 }
 
                 handleArrayChange={
@@ -1032,36 +1135,6 @@ function EmployeeForm({
                   handleContactChange
                 }
 
-                starStyle={
-                  starStyle
-                }
-
-                isUpdate={
-                  isUpdate
-                }
-
-                emailError={
-                  emailError
-                }
-
-                setEmailError={
-                  setEmailError
-                }
-            />
-        )}
-
-        {/* ================================================= */}
-        {/* STEP 3 — ADDRESS */}
-        {/* ================================================= */}
-
-        {currentStep === 3 && (
-
-            <AddressSection
-
-                formData={
-                  formData
-                }
-
                 handleAddressChange={
                   handleAddressChange
                 }
@@ -1070,144 +1143,16 @@ function EmployeeForm({
                   handleSameAsPermanent
                 }
 
-                starStyle={
-                  starStyle
-                }
-
-                isUpdate={
-                  isUpdate
-                }
-            />
-        )}
-
-        {/* ================================================= */}
-        {/* STEP 4 — EDUCATION */}
-        {/* ================================================= */}
-
-        {currentStep === 4 && (
-
-            <EducationSection
-
-                formData={
-                  formData
-                }
-
-                handleArrayChange={
-                  handleArrayChange
-                }
-
                 handleEducationChange={
                   handleEducationChange
-                }
-
-                addEducation={
-                  addEducation
-                }
-
-                removeEducation={
-                  removeEducation
-                }
-
-                starStyle={
-                  starStyle
-                }
-
-                isUpdate={
-                  isUpdate
-                }
-            />
-        )}
-
-        {/* ================================================= */}
-        {/* STEP 5 — EXPERIENCE */}
-        {/* ================================================= */}
-
-        {currentStep === 5 && (
-
-            <WorkExperienceSection
-
-                formData={
-                  formData
-                }
-
-                handleArrayChange={
-                  handleArrayChange
                 }
 
                 handleExperienceChange={
                   handleExperienceChange
                 }
 
-                addExperience={
-                  addWorkExperience
-                }
-
-                removeExperience={
-                  removeExperience
-                }
-
-                starStyle={
-                  starStyle
-                }
-
-                isUpdate={
-                  isUpdate
-                }
-            />
-        )}
-
-        {/* ================================================= */}
-        {/* STEP 6 — VISA */}
-        {/* ================================================= */}
-
-        {currentStep === 6 && (
-
-            <VisaSection
-
-                formData={
-                  formData
-                }
-
-                handleArrayChange={
-                  handleArrayChange
-                }
-
                 handleVisaChange={
                   handleVisaChange
-                }
-
-                addVisa={
-                  addVisa
-                }
-
-                removeVisa={
-                  removeVisa
-                }
-
-                starStyle={
-                  starStyle
-                }
-
-                isUpdate={
-                  isUpdate
-                }
-            />
-        )}
-
-        {/* ================================================= */}
-        {/* STEP 7 — DOCUMENTS */}
-        {/* ================================================= */}
-
-        {currentStep === 7 && (
-
-            <DocumentSection
-
-                formData={
-                  formData
-                }
-
-                handleArrayChange={
-                  handleArrayChange
                 }
 
                 handleDocumentChange={
@@ -1218,6 +1163,39 @@ function EmployeeForm({
                   handleDocumentFileChange
                 }
 
+                handleEmergencyContactChange={
+                  handleEmergencyContactChange
+                }
+
+
+                // =================================================
+                // ARRAY OPERATIONS
+                // =================================================
+
+                addEducation={
+                  addEducation
+                }
+
+                removeEducation={
+                  removeEducation
+                }
+
+                addWorkExperience={
+                  addWorkExperience
+                }
+
+                removeExperience={
+                  removeExperience
+                }
+
+                addVisa={
+                  addVisa
+                }
+
+                removeVisa={
+                  removeVisa
+                }
+
                 addDocument={
                   addDocument
                 }
@@ -1226,45 +1204,27 @@ function EmployeeForm({
                   removeDocument
                 }
 
-                starStyle={
-                  starStyle
-                }
+
+                // =================================================
+                // MODE
+                // =================================================
 
                 isUpdate={
                   isUpdate
                 }
-            />
-        )}
 
-        {/* ================================================= */}
-        {/* STEP 8 — EMERGENCY */}
-        {/* ================================================= */}
 
-        {currentStep === 8 && (
+                // =================================================
+                // IMPORTANT
+                // EmployeeForm owns navigation
+                // =================================================
 
-            <EmergencyContactSection
-
-                formData={
-                  formData
-                }
-
-                handleArrayChange={
-                  handleArrayChange
-                }
-
-                handleEmergencyContactChange={
-                  handleEmergencyContactChange
-                }
-
-                starStyle={
-                  starStyle
-                }
-
-                isUpdate={
-                  isUpdate
+                showNavigation={
+                  false
                 }
             />
         )}
+
 
         {/* ================================================= */}
         {/* STEP 9 — EMPLOYMENT */}
@@ -1316,6 +1276,7 @@ function EmployeeForm({
             />
         )}
 
+
         {/* ================================================= */}
         {/* STEP 10 — REVIEW */}
         {/* ================================================= */}
@@ -1323,23 +1284,53 @@ function EmployeeForm({
         {currentStep === 10 && (
 
             <EmployeeReviewSection
-                formData={formData}
 
-                genders={genders}
-                nationalities={nationalities}
+                formData={
+                  formData
+                }
 
-                departments={departments}
-                designations={designations}
-                employeeStatuses={employeeStatuses}
-                workModes={workModes}
-                shifts={shifts}
-                locations={locations}
+                genders={
+                  genders
+                }
 
-                onEditStep={goToStep}
+                nationalities={
+                  nationalities
+                }
 
-                isUpdate={isUpdate}
+                departments={
+                  departments
+                }
+
+                designations={
+                  designations
+                }
+
+                employeeStatuses={
+                  employeeStatuses
+                }
+
+                workModes={
+                  workModes
+                }
+
+                shifts={
+                  shifts
+                }
+
+                locations={
+                  locations
+                }
+
+                onEditStep={
+                  goToStep
+                }
+
+                isUpdate={
+                  isUpdate
+                }
             />
         )}
+
 
         {/* ================================================= */}
         {/* WIZARD BUTTONS */}
@@ -1349,51 +1340,73 @@ function EmployeeForm({
             className="wizard-buttons"
             style={{
               display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
+              justifyContent:
+                  "space-between",
+              alignItems:
+                  "center",
               width: "100%",
-              marginTop: "30px",
+              marginTop:
+                  "30px",
               gap: "15px",
             }}
         >
 
+          {/* ================================================= */}
           {/* PREVIOUS */}
+          {/* ================================================= */}
 
           <button
               type="button"
-              disabled={currentStep === 1}
-              onClick={previousStep}
+              disabled={
+                  currentStep === 1
+              }
+              onClick={
+                previousStep
+              }
           >
             ← Previous
           </button>
 
+
           {/* ================================================= */}
-          {/* STEP 1 - 8 : NEXT */}
-          {/* STEP 9     : REVIEW */}
-          {/* STEP 10    : SAVE / UPDATE */}
+          {/* STEP 1–8 — NEXT */}
           {/* ================================================= */}
 
           {currentStep <= 8 && (
 
               <button
                   type="button"
-                  onClick={nextStep}
+                  onClick={
+                    nextStep
+                  }
               >
                 Next →
               </button>
 
           )}
 
+
+          {/* ================================================= */}
+          {/* STEP 9 — REVIEW */}
+          {/* ================================================= */}
+
           {currentStep === 9 && (
 
               <button
                   type="button"
-                  onClick={nextStep}
+                  onClick={
+                    nextStep
+                  }
               >
                 Review Employee →
               </button>
 
           )}
+
+
+          {/* ================================================= */}
+          {/* STEP 10 — SAVE / UPDATE */}
+          {/* ================================================= */}
 
           {currentStep === 10 && (
 
@@ -1412,5 +1425,6 @@ function EmployeeForm({
       </form>
   );
 }
+
 
 export default EmployeeForm;

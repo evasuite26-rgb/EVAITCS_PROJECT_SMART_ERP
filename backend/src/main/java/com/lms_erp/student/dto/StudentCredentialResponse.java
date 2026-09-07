@@ -15,5 +15,5 @@ public class StudentCredentialResponse {
 
     private String temporaryPassword;
 
-
+    private String invitationLink;
 }

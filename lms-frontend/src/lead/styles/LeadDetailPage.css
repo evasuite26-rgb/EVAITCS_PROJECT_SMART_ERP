@@ -1,107 +1,101 @@
 /* ==========================================================================
-   LEAD DETAIL — DESIGN TOKENS
-   Palette: white surfaces, sky/azure accents, deep navy ink for hierarchy.
+   LEAD DETAIL PAGE — COMPLETE FULL STYLESHEET (CAMBRIA + SLEEK WEIGHTS)
    ========================================================================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap');
 
 :root {
-    --ink-900: #0b1f4d;      /* headings */
-    --ink-700: #1e3a6e;      /* strong body */
-    --ink-500: #5b6f95;      /* muted body */
-    --ink-400: #8b9ac2;      /* placeholders / faint labels */
+    --ink-900: #0b1f4d;      /* Headings / Main Data */
+    --ink-700: #1e3a6e;      /* Secondary Data */
+    --ink-500: #475569;      /* Sub-labels / Notes */
+    --ink-400: #64748b;      /* Tiny Labels */
 
-    --blue-600: #1d5fe0;     /* primary action */
-    --blue-500: #2f6fef;
-    --blue-100: #e7f0ff;     /* tints */
-    --blue-50:  #f4f8ff;
+    --blue-700: #1d4ed8;
+    --blue-600: #2563eb;     /* Primary Action Accent */
+    --blue-500: #3b82f6;
+    --blue-100: #dbeafe;     /* Soft Blue Tint */
+    --blue-50:  #eff6ff;
 
-    --sky-400: #38bdf8;
-    --sky-100: #e0f6ff;
+    --sky-400:  #38bdf8;
+    --sky-100:  #e0f2fe;
 
-    --surface: #ffffff;
-    --canvas: #f6f9fe;
-    --line: #e5edfa;
-    --line-soft: #eef3fc;
+    --surface:   #ffffff;
+    --line:      #cbd5e1;    /* High-contrast border */
+    --line-soft: #e2e8f0;
 
-    --success: #12a869;
-    --success-bg: #e7faf1;
-    --warning: #e2900a;
-    --warning-bg: #fff6e5;
-    --danger: #e0473f;
-    --danger-bg: #fdeeed;
+    --shadow-sm: 0 1px 3px rgba(11, 31, 77, 0.06);
+    --shadow-md: 0 4px 12px rgba(11, 31, 77, 0.08);
 
-    --shadow-sm: 0 1px 2px rgba(16, 42, 94, 0.06);
-    --shadow-md: 0 8px 24px -12px rgba(16, 42, 94, 0.18);
-    --shadow-lg: 0 20px 45px -20px rgba(16, 42, 94, 0.28);
+    --radius-sm: 6px;
+    --radius-md: 10px;
 
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 18px;
+    /* Cambria Font Setup */
+    --font-display: 'Cambria', 'Georgia', 'Times New Roman', serif;
+    --font-body: 'Cambria', 'Georgia', 'Times New Roman', serif;
+}
 
-    --font-display: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-    --font-body: 'Inter', 'Segoe UI', sans-serif;
+/* Base Page Typography */
+.lead-detail-page {
+    font-family: var(--font-body) !important;
+}
+
+.lead-header h1,
+.timeline-section h2,
+.info-card p,
+.lead-table th,
+.lead-table td {
+    font-family: var(--font-display) !important;
 }
 
 /* ==========================================================================
-   PAGE SHELL
+   1. PAGE SHELL & RESET
    ========================================================================== */
 
-
-body {
-    background-color: #ffffff !important;
-}
-
 .lead-detail-page {
-    padding: 28px clamp(16px, 4vw, 48px) 64px;
+    width: 100%;
     min-height: 100vh;
-    background: #ffffff !important; /* Pure White Background */
+    padding: 0.75rem 1.5rem 2.5rem 1.5rem !important;
+    background-color: var(--surface) !important;
     font-family: var(--font-body);
     color: var(--ink-700);
+    box-sizing: border-box;
 }
+
 /* ==========================================================================
-   HEADER
+   2. HEADER CARD & ACTIONS
    ========================================================================== */
 
 .lead-header {
     position: relative;
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 12px;
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    padding: 22px 26px;
-    margin-bottom: 20px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1.25rem;
+    margin-bottom: 0.85rem;
     box-shadow: var(--shadow-sm);
-    overflow: hidden;
-}
-
-.lead-header::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 4px;
-    background: linear-gradient(90deg, var(--blue-600), var(--sky-400));
+    border-left: 5px solid var(--blue-600);
 }
 
 .lead-header h1 {
-    margin: 0 0 4px;
+    margin: 0;
     font-family: var(--font-display);
-    font-size: 22px;
+    font-size: 1.48rem;
     font-weight: 700;
     letter-spacing: -0.01em;
     color: var(--ink-900);
     text-transform: capitalize;
+    line-height: 1.2;
 }
 
-/* PageTitle sits under the name — treat it as an eyebrow */
-.lead-header > div:first-child > *:last-child {
-    font-size: 12px;
+/* PageTitle Component Styling */
+.lead-header div:first-child > *:last-child {
+    margin: 2px 0 0 0;
+    font-size: 0.84rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--blue-600);
 }
@@ -109,95 +103,72 @@ body {
 .lead-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
 .lead-actions select {
-    height: 38px;
-    border: 1px solid var(--line);
-    background: var(--blue-50);
+    height: 34px;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
     border-radius: var(--radius-sm);
-    padding: 0 14px;
+    padding: 0 1.75rem 0 0.65rem;
     font-family: var(--font-body);
-    font-size: 13px;
+    font-size: 0.88rem;
     font-weight: 500;
-    color: var(--ink-700);
+    color: var(--ink-900);
     cursor: pointer;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    appearance: none;
-    background-image: linear-gradient(45deg, transparent 50%, var(--blue-600) 50%),
-                       linear-gradient(135deg, var(--blue-600) 50%, transparent 50%);
-    background-position: calc(100% - 16px) center, calc(100% - 11px) center;
-    background-size: 5px 5px, 5px 5px;
-    background-repeat: no-repeat;
-    padding-right: 32px;
-}
-
-.lead-actions select:hover {
-    border-color: var(--blue-500);
-}
-
-.lead-actions select:focus-visible {
     outline: none;
+    transition: all 0.15s ease;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%232563eb' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-position: calc(100% - 8px) center;
+    background-size: 12px 12px;
+    background-repeat: no-repeat;
+}
+
+.lead-actions select:focus {
     border-color: var(--blue-600);
-    box-shadow: 0 0 0 3px var(--blue-100);
-}
-
-.assign-btn,
-.followup-btn {
-    height: 38px;
-    padding: 0 18px;
-    border: none;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    font-family: var(--font-body);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
-}
-
-.assign-btn:active,
-.followup-btn:active {
-    transform: translateY(1px);
+    box-shadow: 0 0 0 2px var(--blue-100);
 }
 
 .assign-btn {
-    background: var(--blue-100);
-    color: var(--blue-600);
-    border: 1px solid transparent;
+    height: 34px;
+    padding: 0 16px;
+    background: var(--blue-600);
+    color: #ffffff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .assign-btn:hover {
-    background: #dbe9ff;
+    background: var(--blue-700);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 6px rgba(37, 99, 235, 0.35);
 }
 
-.followup-btn {
-    background: linear-gradient(135deg, var(--blue-600), var(--sky-400));
-    color: #fff;
-    box-shadow: 0 8px 18px -8px rgba(29, 95, 224, 0.55);
-}
-
-.followup-btn:hover {
-    box-shadow: 0 10px 22px -8px rgba(29, 95, 224, 0.65);
-}
-
-.assign-btn:focus-visible,
-.followup-btn:focus-visible {
-    outline: 2px solid var(--blue-600);
-    outline-offset: 2px;
+.assign-btn:active {
+    transform: translateY(0);
 }
 
 /* ==========================================================================
-   SUMMARY / INFO GRID
+   3. INFO TILES GRID
    ========================================================================== */
 
 .lead-info-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
-    margin-bottom: 26px;
+    gap: 0.65rem;
+    margin-bottom: 1.25rem;
 }
 
 .info-card {
@@ -205,46 +176,44 @@ body {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: var(--radius-md);
-    padding: 14px 16px 14px 18px;
-    min-height: 72px;
+    padding: 0.65rem 0.85rem 0.65rem 1rem;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
+    gap: 2px;
     box-shadow: var(--shadow-sm);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .info-card::before {
     content: "";
     position: absolute;
     left: 0;
-    top: 12px;
-    bottom: 12px;
-    width: 3px;
-    border-radius: 3px;
-    background: linear-gradient(180deg, var(--blue-600), var(--sky-400));
-    opacity: 0.85;
+    top: 8px;
+    bottom: 8px;
+    width: 3.5px;
+    border-radius: 0 4px 4px 0;
+    background: var(--blue-600);
 }
 
 .info-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-2px);
     box-shadow: var(--shadow-md);
-    border-color: #d7e6ff;
+    border-color: var(--blue-500);
 }
 
 .info-card label {
-    font-size: 10.5px;
-    font-weight: 700;
+    font-size: 0.8rem;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.05em;
     color: var(--ink-400);
 }
 
 .info-card p {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 15px;
+    font-size: 0.96rem;
     font-weight: 600;
     color: var(--ink-900);
     line-height: 1.3;
@@ -253,38 +222,27 @@ body {
     text-overflow: ellipsis;
 }
 
-/* Tablet */
-@media (max-width: 1200px) {
-    .lead-info-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-/* Mobile */
-@media (max-width: 768px) {
-    .lead-info-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
 /* ==========================================================================
-   TIMELINE SECTION
+   4. TIMELINE SECTION & UNIVERSAL TABLE STRUCTURE
    ========================================================================== */
 
 .timeline-section {
-    margin-top: 8px;
+    margin-top: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
 }
 
+/* Base Headings */
 .timeline-section h2 {
-    position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     font-family: var(--font-display);
-    font-size: 15px;
+    font-size: 1.05rem;
     font-weight: 700;
-    color: var(--ink-900);
-    margin: 30px 0 14px;
+    margin: 0.85rem 0 0.45rem 0;
+    letter-spacing: 0.01em;
 }
 
 .timeline-section h2::before {
@@ -292,218 +250,266 @@ body {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--blue-600);
-    box-shadow: 0 0 0 4px var(--blue-100);
+    display: inline-block;
 }
 
-.timeline-section h2::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--line);
-    margin-left: 4px;
-}
-
-/* ==========================================================================
-   TABLES
-   ========================================================================== */
-
-.lead-table {
+/* Card Table Base */
+.timeline-section .lead-table {
     width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
+    table-layout: fixed;
+    border-collapse: collapse;
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
+    border-radius: 8px;
     overflow: hidden;
-    margin-bottom: 22px;
+    margin-bottom: 0.75rem;
     box-shadow: var(--shadow-sm);
 }
 
-.lead-table thead {
-    background: var(--blue-50);
-}
-
-.lead-table th {
-    text-align: left;
-    padding: 12px 16px;
-    font-size: 11px;
-    font-weight: 700;
+/* Clean, Sleek Headers (No Excessive Chunky Bold) */
+.timeline-section .lead-table th {
+    padding: 10px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--blue-600);
-    border-bottom: 1px solid var(--line);
+    letter-spacing: 0.03em;
+    text-align: left;
+    white-space: nowrap;
 }
 
-.lead-table td {
-    padding: 12px 16px;
-    font-size: 13px;
-    color: var(--ink-700);
+/* Crisp Regular Weight Table Cells */
+.timeline-section .lead-table td {
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 400;
+    color: #1e293b;
     border-bottom: 1px solid var(--line-soft);
     vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.01em;
 }
 
-.lead-table tr:last-child td {
+/* Type / First Column Accent */
+.timeline-section .lead-table td:first-child {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+/* Date / Time Columns Soft Balance */
+.timeline-section .lead-table td:nth-child(3),
+.timeline-section .lead-table td:nth-child(4) {
+    font-weight: 400;
+    color: #334155;
+}
+
+.timeline-section .lead-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+.timeline-section .lead-table tbody tr:last-child td {
     border-bottom: none;
 }
 
-.lead-table tbody tr {
-    transition: background 0.12s ease;
-}
-
-.lead-table tbody tr:hover {
-    background: var(--blue-50);
-}
-
-.lead-table tbody tr:nth-child(even) {
-    background: #fbfdff;
-}
-
-.lead-table tbody tr:nth-child(even):hover {
-    background: var(--blue-50);
-}
-
-/* Optional status-pill helper — wrap status text in
-   <span className={`status-pill status-${status.toLowerCase()}`}> to use */
-.status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: capitalize;
-    background: var(--blue-100);
-    color: var(--blue-600);
-}
-
-.status-pill.status-completed,
-.status-pill.status-converted {
-    background: var(--success-bg);
-    color: var(--success);
-}
-
-.status-pill.status-pending {
-    background: var(--warning-bg);
-    color: var(--warning);
-}
-
-.status-pill.status-failed,
-.status-pill.status-lost {
-    background: var(--danger-bg);
-    color: var(--danger);
-}
-
 /* ==========================================================================
-   EMPTY STATE (use when a list/table has zero rows)
+   5. DISTINCT COLOR THEMES & PRECISE COLUMN WIDTHS
    ========================================================================== */
 
-.lead-empty {
-    padding: 30px 16px;
-    text-align: center;
-    color: var(--ink-400);
-    font-size: 13px;
-    background: var(--surface);
-    border: 1px dashed var(--line);
-    border-radius: var(--radius-md);
+/* --------------------------------------------------------------------------
+   1. FOLLOWUP HISTORY — ROYAL BLUE
+   -------------------------------------------------------------------------- */
+.timeline-section h2:nth-of-type(1) {
+    color: #1d4ed8;
 }
+
+.timeline-section h2:nth-of-type(1)::before {
+    background: #1d4ed8;
+    box-shadow: 0 0 0 3px #dbeafe;
+}
+
+.timeline-section .lead-table:nth-of-type(1) {
+    border: 1.5px solid #bfdbfe;
+    border-top: 3px solid #1d4ed8;
+}
+
+.timeline-section .lead-table:nth-of-type(1) thead {
+    background-color: #eff6ff !important;
+    border-bottom: 2px solid #bfdbfe;
+}
+
+.timeline-section .lead-table:nth-of-type(1) th {
+    color: #1e40af;
+    border-bottom: 1.5px solid #bfdbfe;
+}
+
+/* Table 1 Column Alignment */
+.timeline-section .lead-table:nth-of-type(1) th:nth-child(1),
+.timeline-section .lead-table:nth-of-type(1) td:nth-child(1) { width: 14%; }
+.timeline-section .lead-table:nth-of-type(1) th:nth-child(2),
+.timeline-section .lead-table:nth-of-type(1) td:nth-child(2) { width: 44%; }
+.timeline-section .lead-table:nth-of-type(1) th:nth-child(3),
+.timeline-section .lead-table:nth-of-type(1) td:nth-child(3) { width: 21%; }
+.timeline-section .lead-table:nth-of-type(1) th:nth-child(4),
+.timeline-section .lead-table:nth-of-type(1) td:nth-child(4) { width: 21%; }
+
+/* --------------------------------------------------------------------------
+   2. COMMUNICATION ACTIVITY — EMERALD GREEN
+   -------------------------------------------------------------------------- */
+.timeline-section h2:nth-of-type(2) {
+    color: #047857;
+}
+
+.timeline-section h2:nth-of-type(2)::before {
+    background: #10b981;
+    box-shadow: 0 0 0 3px #d1fae5;
+}
+
+.timeline-section .lead-table:nth-of-type(2) {
+    border: 1.5px solid #a7f3d0;
+    border-top: 3px solid #059669;
+}
+
+.timeline-section .lead-table:nth-of-type(2) thead {
+    background-color: #ecfdf5 !important;
+    border-bottom: 2px solid #a7f3d0;
+}
+
+.timeline-section .lead-table:nth-of-type(2) th {
+    color: #065f46;
+    border-bottom: 1.5px solid #a7f3d0;
+}
+
+/* Table 2 Column Alignment */
+.timeline-section .lead-table:nth-of-type(2) th:nth-child(1),
+.timeline-section .lead-table:nth-of-type(2) td:nth-child(1) { width: 14%; }
+.timeline-section .lead-table:nth-of-type(2) th:nth-child(2),
+.timeline-section .lead-table:nth-of-type(2) td:nth-child(2) { width: 20%; }
+.timeline-section .lead-table:nth-of-type(2) th:nth-child(3),
+.timeline-section .lead-table:nth-of-type(2) td:nth-child(3) { width: 45%; }
+.timeline-section .lead-table:nth-of-type(2) th:nth-child(4),
+.timeline-section .lead-table:nth-of-type(2) td:nth-child(4) { width: 21%; }
+
+/* --------------------------------------------------------------------------
+   3. STATUS HISTORY (ADMIN) — SUNSET AMBER
+   -------------------------------------------------------------------------- */
+.timeline-section h2:nth-of-type(3) {
+    color: #b45309;
+}
+
+.timeline-section h2:nth-of-type(3)::before {
+    background: #f59e0b;
+    box-shadow: 0 0 0 3px #fef3c7;
+}
+
+.timeline-section .lead-table:nth-of-type(3) {
+    border: 1.5px solid #fde68a;
+    border-top: 3px solid #d97706;
+}
+
+.timeline-section .lead-table:nth-of-type(3) thead {
+    background-color: #fffbeb !important;
+    border-bottom: 2px solid #fde68a;
+}
+
+.timeline-section .lead-table:nth-of-type(3) th {
+    color: #92400e;
+    border-bottom: 1.5px solid #fde68a;
+}
+
+.timeline-section .lead-table:nth-of-type(3) th:nth-child(1),
+.timeline-section .lead-table:nth-of-type(3) td:nth-child(1) { width: 33%; }
+.timeline-section .lead-table:nth-of-type(3) th:nth-child(2),
+.timeline-section .lead-table:nth-of-type(3) td:nth-child(2) { width: 33%; }
+.timeline-section .lead-table:nth-of-type(3) th:nth-child(3),
+.timeline-section .lead-table:nth-of-type(3) td:nth-child(3) { width: 34%; }
+
+/* --------------------------------------------------------------------------
+   4. ASSIGNMENT HISTORY (ADMIN) — AMETHYST PURPLE
+   -------------------------------------------------------------------------- */
+.timeline-section h2:nth-of-type(4) {
+    color: #6d28d9;
+}
+
+.timeline-section h2:nth-of-type(4)::before {
+    background: #8b5cf6;
+    box-shadow: 0 0 0 3px #ede9fe;
+}
+
+.timeline-section .lead-table:nth-of-type(4) {
+    border: 1.5px solid #ddd6fe;
+    border-top: 3px solid #7c3aed;
+}
+
+.timeline-section .lead-table:nth-of-type(4) thead {
+    background-color: #f5f3ff !important;
+    border-bottom: 2px solid #ddd6fe;
+}
+
+.timeline-section .lead-table:nth-of-type(4) th {
+    color: #5b21b6;
+    border-bottom: 1.5px solid #ddd6fe;
+}
+
+.timeline-section .lead-table:nth-of-type(4) th:nth-child(1),
+.timeline-section .lead-table:nth-of-type(4) td:nth-child(1) { width: 33%; }
+.timeline-section .lead-table:nth-of-type(4) th:nth-child(2),
+.timeline-section .lead-table:nth-of-type(4) td:nth-child(2) { width: 33%; }
+.timeline-section .lead-table:nth-of-type(4) th:nth-child(3),
+.timeline-section .lead-table:nth-of-type(4) td:nth-child(3) { width: 34%; }
+
+/* --------------------------------------------------------------------------
+   5. REMINDER SCHEDULE — VIBRANT TEAL
+   -------------------------------------------------------------------------- */
+.timeline-section h2:last-of-type {
+    color: #0f766e;
+}
+
+.timeline-section h2:last-of-type::before {
+    background: #14b8a6;
+    box-shadow: 0 0 0 3px #ccfbf1;
+}
+
+.timeline-section .lead-table:last-of-type {
+    border: 1.5px solid #99f6e4;
+    border-top: 3px solid #0d9488;
+}
+
+.timeline-section .lead-table:last-of-type thead {
+    background-color: #f0fdfa !important;
+    border-bottom: 2px solid #99f6e4;
+}
+
+.timeline-section .lead-table:last-of-type th {
+    color: #115e59;
+    border-bottom: 1.5px solid #99f6e4;
+}
+
+.timeline-section .lead-table:last-of-type th:nth-child(1),
+.timeline-section .lead-table:last-of-type td:nth-child(1) { width: 34%; }
+.timeline-section .lead-table:last-of-type th:nth-child(2),
+.timeline-section .lead-table:last-of-type td:nth-child(2) { width: 33%; }
+.timeline-section .lead-table:last-of-type th:nth-child(3),
+.timeline-section .lead-table:last-of-type td:nth-child(3) { width: 33%; }
 
 /* ==========================================================================
-   MODAL — LeadDetailsModal
+   6. RESPONSIVE BREAKPOINTS
    ========================================================================== */
 
-/*
-   The component renders h2/p/button directly inside .modal, with no
-   separate card wrapper. Styling .modal as both the full-screen backdrop
-   AND a centered card at once isn't possible with one element, so this
-   uses .modal as the dimmed backdrop and relies on a tiny JSX addition:
-   wrap the inner content in <div className="modal-card">...</div>.
-   That's a one-line change — see the note in my reply below.
-*/
-
-.modal {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(11, 31, 77, 0.45);
-    backdrop-filter: blur(3px);
-    animation: modal-fade 0.15s ease;
+@media (max-width: 1100px) {
+    .lead-info-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
-
-@keyframes modal-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-.modal-card {
-    width: 100%;
-    max-width: 420px;
-    background: var(--surface);
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-lg);
-    padding: 26px 28px;
-    animation: modal-pop 0.18s ease;
-}
-
-@keyframes modal-pop {
-    from { opacity: 0; transform: translateY(8px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.modal h2 {
-    font-family: var(--font-display);
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--ink-900);
-    margin: 0 0 10px;
-}
-
-.modal p {
-    margin: 0 0 8px;
-    font-size: 14px;
-    color: var(--ink-500);
-}
-
-.modal button {
-    margin-top: 16px;
-    height: 38px;
-    padding: 0 20px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: linear-gradient(135deg, var(--blue-600), var(--sky-400));
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    box-shadow: 0 8px 18px -8px rgba(29, 95, 224, 0.5);
-    transition: transform 0.12s ease;
-}
-
-.modal button:hover {
-    transform: translateY(-1px);
-}
-
-.modal button:focus-visible {
-    outline: 2px solid var(--blue-600);
-    outline-offset: 2px;
-}
-
-/* ==========================================================================
-   RESPONSIVE
-   ========================================================================== */
 
 @media (max-width: 768px) {
+    .lead-detail-page {
+        padding: 0.5rem 0.75rem 1.5rem 0.75rem !important;
+    }
 
     .lead-header {
         flex-direction: column;
         align-items: stretch;
-        padding: 18px 18px 20px;
+        gap: 0.75rem;
     }
 
     .lead-actions {
@@ -512,7 +518,6 @@ body {
 
     .lead-actions select {
         flex: 1;
-        min-width: 0;
     }
 
     .lead-info-grid {
@@ -522,26 +527,6 @@ body {
     .lead-table {
         display: block;
         overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .lead-table th,
-    .lead-table td {
         white-space: nowrap;
-    }
-}
-
-/* ==========================================================================
-   FOCUS & MOTION SAFETY
-   ========================================================================== */
-
-@media (prefers-reduced-motion: reduce) {
-    .info-card,
-    .assign-btn,
-    .followup-btn,
-    .modal,
-    .modal button {
-        transition: none;
-        animation: none;
     }
 }

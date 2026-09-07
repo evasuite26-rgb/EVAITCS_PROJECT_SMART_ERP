@@ -1,10 +1,23 @@
 import { useEffect, useState } from "react";
-
 import LeadTable from "../components/LeadTable";
 import { getMyLeads } from "../services/leadService";
-import PageTitle from "../../shared/components/PageTitle";
+import FollowupModal from "../components/FollowupModal";
+import { createFollowup } from "../services/followupService";
+import { completeReminder } from "../services/reminderService";
+import { useToast } from "../../shared/components/ToastContext";
+import api from "../../api/axios";
+import "../styles/lead.css";
 
 function MyLeadsPage() {
+    const { showToast } = useToast();
+
+    // =====================================
+    // FOLLOWUP MODAL STATE
+    // =====================================
+
+    const [openFollowup, setOpenFollowup] = useState(false);
+    const [selectedLead, setSelectedLead] = useState(null);
+    const [selectedLeadReminders, setSelectedLeadReminders] = useState([]);
 
     // =====================================
     // STATE
@@ -28,6 +41,23 @@ function MyLeadsPage() {
     const [toDate, setToDate] = useState("");
 
     // =====================================
+    // SEARCH PANEL STATE
+    // =====================================
+
+    const [showSearch, setShowSearch] = useState(false);
+    // =====================================
+// LEAD SECTION EXPAND / COLLAPSE STATE
+// =====================================
+
+    const [expandedSections, setExpandedSections] = useState({
+        newLeads: true,
+        followUp: false,
+        interested: false,
+        converted: false,
+        notInterested: false,
+    });
+
+    // =====================================
     // LOAD MY LEADS
     // =====================================
 
@@ -36,24 +66,57 @@ function MyLeadsPage() {
     }, []);
 
     // =====================================
+    // ADD FOLLOWUP
+    // =====================================
+
+    const handleAddFollowup = async (lead) => {
+        setSelectedLead(lead);
+        setOpenFollowup(true);
+
+        try {
+            const response = await api.get(
+                `/api/reminders/lead/${lead.personId}`
+            );
+
+            setSelectedLeadReminders(
+                Array.isArray(response.data)
+                    ? response.data
+                    : []
+            );
+        } catch (error) {
+            console.error(
+                "Failed to load lead reminders:",
+                error
+            );
+
+            setSelectedLeadReminders([]);
+        }
+    };
+
+    // =====================================
     // FETCH MY LEADS
     // =====================================
 
     const fetchMyLeads = async () => {
-
         setLoading(true);
         setError("");
 
         try {
-
             const data = await getMyLeads();
 
             console.log("========== MY LEADS ==========");
+
             console.log(
                 "Total My Leads:",
-                Array.isArray(data) ? data.length : 0
+                Array.isArray(data)
+                    ? data.length
+                    : 0
             );
-            console.log("My Leads:", data);
+
+            console.log(
+                "My Leads:",
+                data
+            );
 
             const result = Array.isArray(data)
                 ? data
@@ -63,7 +126,6 @@ function MyLeadsPage() {
             setFilteredLeads(result);
 
         } catch (err) {
-
             console.error(
                 "Failed to load my leads:",
                 err
@@ -72,12 +134,12 @@ function MyLeadsPage() {
             setLeads([]);
             setFilteredLeads([]);
 
-            setError("Failed to load My Leads");
+            setError(
+                "Failed to load My Leads"
+            );
 
         } finally {
-
             setLoading(false);
-
         }
     };
 
@@ -86,7 +148,6 @@ function MyLeadsPage() {
     // =====================================
 
     const getLeadSearchText = (lead) => {
-
         const person = lead.person || {};
 
         const firstName =
@@ -141,14 +202,25 @@ function MyLeadsPage() {
     };
 
     // =====================================
+// GET LEAD STATUS
+// =====================================
+
+    const getLeadStatus = (lead) =>
+        String(
+            lead.leadStatus ||
+            lead.status ||
+            ""
+        ).toUpperCase();
+
+    // =====================================
     // FILTER LEADS
     // =====================================
 
     const filterLeads = () => {
-
-        const keyword = search
-            .trim()
-            .toLowerCase();
+        const keyword =
+            search
+                .trim()
+                .toLowerCase();
 
         let updatedLeads = [...leads];
 
@@ -157,12 +229,12 @@ function MyLeadsPage() {
         // =====================================
 
         if (keyword) {
-
-            updatedLeads = updatedLeads.filter(
-                (lead) =>
-                    getLeadSearchText(lead)
-                        .includes(keyword)
-            );
+            updatedLeads =
+                updatedLeads.filter(
+                    (lead) =>
+                        getLeadSearchText(lead)
+                            .includes(keyword)
+                );
         }
 
         // =====================================
@@ -170,18 +242,19 @@ function MyLeadsPage() {
         // =====================================
 
         if (statusFilter) {
+            updatedLeads =
+                updatedLeads.filter(
+                    (lead) => {
+                        const status =
+                            lead.leadStatus ||
+                            lead.status ||
+                            "";
 
-            updatedLeads = updatedLeads.filter(
-                (lead) => {
-
-                    const status =
-                        lead.leadStatus ||
-                        lead.status ||
-                        "";
-
-                    return status === statusFilter;
-                }
-            );
+                        return (
+                            status === statusFilter
+                        );
+                    }
+                );
         }
 
         // =====================================
@@ -189,18 +262,19 @@ function MyLeadsPage() {
         // =====================================
 
         if (priorityFilter) {
+            updatedLeads =
+                updatedLeads.filter(
+                    (lead) => {
+                        const priority =
+                            lead.leadPriority ||
+                            lead.priority ||
+                            "";
 
-            updatedLeads = updatedLeads.filter(
-                (lead) => {
-
-                    const priority =
-                        lead.leadPriority ||
-                        lead.priority ||
-                        "";
-
-                    return priority === priorityFilter;
-                }
-            );
+                        return (
+                            priority === priorityFilter
+                        );
+                    }
+                );
         }
 
         // =====================================
@@ -208,23 +282,29 @@ function MyLeadsPage() {
         // =====================================
 
         if (fromDate) {
-
             const startDate =
-                new Date(`${fromDate}T00:00:00`);
+                new Date(
+                    `${fromDate}T00:00:00`
+                );
 
-            updatedLeads = updatedLeads.filter(
-                (lead) => {
+            updatedLeads =
+                updatedLeads.filter(
+                    (lead) => {
+                        if (!lead.createdAt) {
+                            return false;
+                        }
 
-                    if (!lead.createdAt) {
-                        return false;
+                        const createdDate =
+                            new Date(
+                                lead.createdAt
+                            );
+
+                        return (
+                            createdDate >=
+                            startDate
+                        );
                     }
-
-                    const createdDate =
-                        new Date(lead.createdAt);
-
-                    return createdDate >= startDate;
-                }
-            );
+                );
         }
 
         // =====================================
@@ -232,23 +312,29 @@ function MyLeadsPage() {
         // =====================================
 
         if (toDate) {
-
             const endDate =
-                new Date(`${toDate}T23:59:59.999`);
+                new Date(
+                    `${toDate}T23:59:59.999`
+                );
 
-            updatedLeads = updatedLeads.filter(
-                (lead) => {
+            updatedLeads =
+                updatedLeads.filter(
+                    (lead) => {
+                        if (!lead.createdAt) {
+                            return false;
+                        }
 
-                    if (!lead.createdAt) {
-                        return false;
+                        const createdDate =
+                            new Date(
+                                lead.createdAt
+                            );
+
+                        return (
+                            createdDate <=
+                            endDate
+                        );
                     }
-
-                    const createdDate =
-                        new Date(lead.createdAt);
-
-                    return createdDate <= endDate;
-                }
-            );
+                );
         }
 
         // =====================================
@@ -257,18 +343,23 @@ function MyLeadsPage() {
 
         updatedLeads.sort(
             (a, b) => {
-
                 const dateA =
-                    new Date(a.createdAt || 0);
+                    new Date(
+                        a.createdAt || 0
+                    );
 
                 const dateB =
-                    new Date(b.createdAt || 0);
+                    new Date(
+                        b.createdAt || 0
+                    );
 
                 return dateB - dateA;
             }
         );
 
-        setFilteredLeads(updatedLeads);
+        setFilteredLeads(
+            updatedLeads
+        );
     };
 
     // =====================================
@@ -276,34 +367,136 @@ function MyLeadsPage() {
     // =====================================
 
     const resetFilters = () => {
-
         setSearch("");
         setStatusFilter("");
         setPriorityFilter("");
         setFromDate("");
         setToDate("");
 
-        const sortedLeads = [...leads].sort(
-            (a, b) =>
-                new Date(b.createdAt || 0) -
-                new Date(a.createdAt || 0)
-        );
+        const sortedLeads =
+            [...leads].sort(
+                (a, b) =>
+                    new Date(
+                        b.createdAt || 0
+                    ) -
+                    new Date(
+                        a.createdAt || 0
+                    )
+            );
 
-        setFilteredLeads(sortedLeads);
+        setFilteredLeads(
+            sortedLeads
+        );
     };
+
+    // =====================================
+// TOGGLE LEAD SECTION
+// =====================================
+
+    const toggleSection = (section) => {
+        setExpandedSections((prev) => ({
+            ...prev,
+            [section]: !prev[section],
+        }));
+    };
+// =====================================
+// GROUP LEADS BY STATUS
+// =====================================
+
+    const newLeads = filteredLeads.filter(
+        (lead) =>
+            getLeadStatus(lead) === "NEW"
+    );
+
+    const followUpLeads = filteredLeads.filter(
+        (lead) =>
+            [
+                "NO_RESPONSE",
+                "CALLBACK_REQUESTED",
+                "CALLBACK",
+                "EMAIL_SENT",
+                "CONTACTED",
+            ].includes(getLeadStatus(lead))
+    );
+
+    const interestedLeads = filteredLeads.filter(
+        (lead) =>
+            getLeadStatus(lead) === "INTERESTED"
+    );
+
+    const convertedLeads = filteredLeads.filter(
+        (lead) =>
+            getLeadStatus(lead) === "CONVERTED"
+    );
+
+    const notInterestedLeads = filteredLeads.filter(
+        (lead) =>
+            getLeadStatus(lead) === "NOT_INTERESTED"
+    );
+    // =====================================
+    // CLOSE FOLLOWUP MODAL
+    // =====================================
+
+    const handleCloseFollowup = () => {
+        setOpenFollowup(false);
+        setSelectedLead(null);
+        setSelectedLeadReminders([]);
+    };
+
+    // =====================================
+    // PAGE HEADER
+    // =====================================
+
+    const pageHeader = (
+        <div
+            className="page-header"
+            style={{
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "flex-start",
+                width: "100%"
+            }}
+        >
+            {/* LEFT */}
+            <h1
+                style={{
+                    margin: 0,
+                    padding: 0,
+                    textAlign: "left",
+                    fontSize: "36px",
+                    fontWeight: "700"
+                }}
+            >
+                My Leads
+            </h1>
+
+            {/* RIGHT */}
+            <button
+                type="button"
+                className="search-candidate-btn"
+                style={{
+                    marginLeft: "auto"
+                }}
+                onClick={() =>
+                    setShowSearch((prev) => !prev)
+                }
+            >
+                {showSearch
+                    ? "Close Search"
+                    : "Search Candidate"}
+            </button>
+        </div>
+    );
 
     // =====================================
     // LOADING
     // =====================================
 
     if (loading) {
-
         return (
             <div className="my-leads-page">
 
-                <div className="page-header">
-                    <PageTitle title="My Leads" />
-                </div>
+                {pageHeader}
 
                 <div className="empty-state">
                     Loading My Leads...
@@ -318,17 +511,16 @@ function MyLeadsPage() {
     // =====================================
 
     if (error) {
-
         return (
             <div className="my-leads-page">
 
-                <div className="page-header">
-                    <PageTitle title="My Leads" />
-                </div>
+                {pageHeader}
 
                 <div className="empty-state">
 
-                    <h3>{error}</h3>
+                    <h3>
+                        {error}
+                    </h3>
 
                     <button
                         type="button"
@@ -349,180 +541,524 @@ function MyLeadsPage() {
     // =====================================
 
     return (
-
         <div className="my-leads-page">
 
-            {/* PAGE HEADER */}
+            {/* =====================================
+                PAGE HEADER
+            ===================================== */}
 
-            <div className="page-header">
+            {pageHeader}
 
-                <PageTitle
-                    title="My Leads"
-                />
+            {/* =====================================
+                SEARCH / FILTER PANEL
+            ===================================== */}
 
-            </div>
+            {showSearch && (
+                <div className="lead-filters">
 
-            {/* FILTERS */}
+                    {/* SEARCH */}
 
-            <div className="lead-filters">
+                    <input
+                        type="text"
+                        placeholder="Search by Name, Email, Phone or Status"
+                        value={search}
+                        onChange={(e) =>
+                            setSearch(
+                                e.target.value
+                            )
+                        }
+                    />
 
-                {/* SEARCH */}
+                    {/* STATUS */}
 
-                <input
-                    type="text"
-                    placeholder="Search by Name, Email, Phone or Status"
-                    value={search}
-                    onChange={(e) =>
-                        setSearch(e.target.value)
-                    }
-                />
+                    <select
+                        value={statusFilter}
+                        onChange={(e) =>
+                            setStatusFilter(
+                                e.target.value
+                            )
+                        }
+                    >
+                        <option value="">
+                            All Status
+                        </option>
 
-                {/* STATUS */}
+                        <option value="NEW">
+                            NEW
+                        </option>
 
-                <select
-                    value={statusFilter}
-                    onChange={(e) =>
-                        setStatusFilter(e.target.value)
-                    }
-                >
+                        <option value="CONTACTED">
+                            CONTACTED
+                        </option>
 
-                    <option value="">
-                        All Status
-                    </option>
+                        <option value="INTERESTED">
+                            INTERESTED
+                        </option>
 
-                    <option value="NEW">
-                        NEW
-                    </option>
+                        <option value="CALLBACK">
+                            CALLBACK
+                        </option>
 
-                    <option value="CONTACTED">
-                        CONTACTED
-                    </option>
+                        <option value="NO_RESPONSE">
+                            NO RESPONSE
+                        </option>
 
-                    <option value="INTERESTED">
-                        INTERESTED
-                    </option>
+                        <option value="NOT_INTERESTED">
+                            NOT_INTERESTED
+                        </option>
 
-                    <option value="CALLBACK">
-                        CALLBACK
-                    </option>
+                        <option value="CONVERTED">
+                            CONVERTED
+                        </option>
 
-                    <option value="NO_RESPONSE">
-                        NO RESPONSE
-                    </option>
 
-                    <option value="NOT_INTERESTED">
-                        NOT INTERESTED
-                    </option>
+                    </select>
 
-                    <option value="CONVERTED">
-                        CONVERTED
-                    </option>
+                    {/* PRIORITY */}
 
-                    <option value="RE_ENGAGEMENT">
-                        RE-ENGAGEMENT
-                    </option>
+                    <select
+                        value={priorityFilter}
+                        onChange={(e) =>
+                            setPriorityFilter(
+                                e.target.value
+                            )
+                        }
+                    >
+                        <option value="">
+                            All Priority
+                        </option>
 
-                </select>
+                        <option value="HOT">
+                            HOT
+                        </option>
 
-                {/* PRIORITY */}
+                        <option value="WARM">
+                            WARM
+                        </option>
 
-                <select
-                    value={priorityFilter}
-                    onChange={(e) =>
-                        setPriorityFilter(e.target.value)
-                    }
-                >
+                        <option value="COLD">
+                            COLD
+                        </option>
+                    </select>
 
-                    <option value="">
-                        All Priority
-                    </option>
+                    {/* FROM DATE */}
 
-                    <option value="HOT">
-                        HOT
-                    </option>
+                    <input
+                        type="date"
+                        value={fromDate}
+                        onChange={(e) =>
+                            setFromDate(
+                                e.target.value
+                            )
+                        }
+                    />
 
-                    <option value="WARM">
-                        WARM
-                    </option>
+                    {/* TO DATE */}
 
-                    <option value="COLD">
-                        COLD
-                    </option>
+                    <input
+                        type="date"
+                        value={toDate}
+                        onChange={(e) =>
+                            setToDate(
+                                e.target.value
+                            )
+                        }
+                    />
 
-                </select>
+                    {/* SEARCH BUTTON */}
 
-                {/* FROM DATE */}
+                    <button
+                        type="button"
+                        className="primary-btn"
+                        onClick={filterLeads}
+                    >
+                        Search
+                    </button>
 
-                <input
-                    type="date"
-                    value={fromDate}
-                    onChange={(e) =>
-                        setFromDate(e.target.value)
-                    }
-                />
+                    {/* RESET */}
 
-                {/* TO DATE */}
+                    <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={resetFilters}
+                    >
+                        Reset
+                    </button>
 
-                <input
-                    type="date"
-                    value={toDate}
-                    onChange={(e) =>
-                        setToDate(e.target.value)
-                    }
-                />
+                </div>
+            )}
 
-                {/* SEARCH BUTTON */}
-
-                <button
-                    type="button"
-                    className="primary-btn"
-                    onClick={filterLeads}
-                >
-                    Search
-                </button>
-
-                {/* RESET */}
-
-                <button
-                    type="button"
-                    className="secondary-btn"
-                    onClick={resetFilters}
-                >
-                    Reset
-                </button>
-
-            </div>
-
-            {/* RESULT COUNT */}
+            {/* =====================================
+                RESULT COUNT
+            ===================================== */}
 
             <p className="result-count">
-                Total Results: {filteredLeads.length}
+                Total Results:{" "}
+                {filteredLeads.length}
             </p>
 
-            {/* TABLE */}
+            {/* =====================================
+                TABLE
+            ===================================== */}
+
 
             {filteredLeads.length === 0 ? (
-
                 <div className="empty-state">
-
-                    <h3>
-                        No Leads Found
-                    </h3>
-
+                    <h3>No Leads Found</h3>
                     <p>
                         You currently have no active
                         leads matching the selected filters.
                     </p>
+                </div>
+            ) : (
+                <div className="lead-sections">
+
+                    {/* =====================================
+            NEW LEADS
+        ===================================== */}
+
+                    <div className="lead-section">
+
+                        <button
+                            type="button"
+                            className="lead-section-header"
+                            onClick={() =>
+                                toggleSection("newLeads")
+                            }
+                        >
+                <span>
+                    {expandedSections.newLeads
+                        ? "▼"
+                        : "▶"}
+                </span>
+
+                            <span>
+                    New Leads ({newLeads.length})
+                </span>
+                        </button>
+
+                        {expandedSections.newLeads && (
+                            <div className="lead-section-content">
+                                {newLeads.length > 0 ? (
+                                    <LeadTable
+                                        leads={newLeads}
+                                        onAddFollowup={handleAddFollowup}
+                                    />
+                                ) : (
+                                    <div className="section-empty">
+                                        No New Leads
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                    </div>
+
+
+                    {/* =====================================
+            FOLLOW UP
+        ===================================== */}
+
+                    <div className="lead-section">
+
+                        <button
+                            type="button"
+                            className="lead-section-header"
+                            onClick={() =>
+                                toggleSection("followUp")
+                            }
+                        >
+                <span>
+                    {expandedSections.followUp
+                        ? "▼"
+                        : "▶"}
+                </span>
+
+                            <span>
+                    Follow Up ({followUpLeads.length})
+                </span>
+                        </button>
+
+                        {expandedSections.followUp && (
+                            <div className="lead-section-content">
+                                {followUpLeads.length > 0 ? (
+                                    <LeadTable
+                                        leads={followUpLeads}
+                                        onAddFollowup={handleAddFollowup}
+                                    />
+                                ) : (
+                                    <div className="section-empty">
+                                        No Follow Up Leads
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                    </div>
+
+
+                    {/* =====================================
+            INTERESTED
+        ===================================== */}
+
+                    <div className="lead-section">
+
+                        <button
+                            type="button"
+                            className="lead-section-header"
+                            onClick={() =>
+                                toggleSection("interested")
+                            }
+                        >
+                <span>
+                    {expandedSections.interested
+                        ? "▼"
+                        : "▶"}
+                </span>
+
+                            <span>
+                    Interested ({interestedLeads.length})
+                </span>
+                        </button>
+
+                        {expandedSections.interested && (
+                            <div className="lead-section-content">
+                                {interestedLeads.length > 0 ? (
+                                    <LeadTable
+                                        leads={interestedLeads}
+                                        onAddFollowup={handleAddFollowup}
+                                    />
+                                ) : (
+                                    <div className="section-empty">
+                                        No Interested Leads
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                    </div>
+
+
+                    {/* =====================================
+            CONVERTED
+        ===================================== */}
+
+                    <div className="lead-section">
+
+                        <button
+                            type="button"
+                            className="lead-section-header"
+                            onClick={() =>
+                                toggleSection("converted")
+                            }
+                        >
+                <span>
+                    {expandedSections.converted
+                        ? "▼"
+                        : "▶"}
+                </span>
+
+                            <span>
+                    Converted ({convertedLeads.length})
+                </span>
+                        </button>
+
+                        {expandedSections.converted && (
+                            <div className="lead-section-content">
+                                {convertedLeads.length > 0 ? (
+                                    <LeadTable
+                                        leads={convertedLeads}
+                                        onAddFollowup={handleAddFollowup}
+                                    />
+                                ) : (
+                                    <div className="section-empty">
+                                        No Converted Leads
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                    </div>
+
+
+                    {/* =====================================
+            NOT INTERESTED
+        ===================================== */}
+
+                    <div className="lead-section">
+
+                        <button
+                            type="button"
+                            className="lead-section-header"
+                            onClick={() =>
+                                toggleSection("notInterested")
+                            }
+                        >
+                <span>
+                    {expandedSections.notInterested
+                        ? "▼"
+                        : "▶"}
+                </span>
+
+                            <span>
+                    Not Interested ({notInterestedLeads.length})
+                </span>
+                        </button>
+
+                        {expandedSections.notInterested && (
+                            <div className="lead-section-content">
+                                {notInterestedLeads.length > 0 ? (
+                                    <LeadTable
+                                        leads={notInterestedLeads}
+                                        onAddFollowup={handleAddFollowup}
+                                    />
+                                ) : (
+                                    <div className="section-empty">
+                                        No Not Interested Leads
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                    </div>
 
                 </div>
-
-            ) : (
-
-                <LeadTable
-                    leads={filteredLeads}
-                />
-
             )}
+            {/* =====================================
+                FOLLOWUP MODAL
+            ===================================== */}
+
+            {openFollowup &&
+                selectedLead && (
+
+                    <FollowupModal
+                        onClose={
+                            handleCloseFollowup
+                        }
+
+                        onSubmit={
+                            async (followupData) => {
+
+                                try {
+
+                                    const payload = {
+                                        personId:
+                                            Number(
+                                                selectedLead.personId
+                                            ),
+
+                                        employeePersonId:
+                                            Number(
+                                                localStorage.getItem(
+                                                    "personId"
+                                                )
+                                            ),
+
+                                        followupType:
+                                        followupData.actionType,
+
+                                        actionResult:
+                                        followupData.actionResult,
+
+                                        remarks:
+                                        followupData.note,
+
+                                        callbackScheduledAt:
+                                            followupData.actionResult ===
+                                            "CALLBACK_REQUESTED"
+                                                ? followupData.callbackScheduledAt
+                                                : null,
+
+                                        nextFollowupAt:
+                                            followupData.actionResult ===
+                                            "SMS_REPLIED"
+                                                ? followupData.nextFollowupAt
+                                                : null
+                                    };
+
+                                    // =====================================
+                                    // CREATE FOLLOWUP
+                                    // =====================================
+
+                                    await createFollowup(
+                                        payload
+                                    );
+
+                                    // =====================================
+                                    // COMPLETE EXISTING REMINDERS
+                                    // =====================================
+
+                                    const openReminders =
+                                        selectedLeadReminders.filter(
+                                            (reminder) =>
+                                                !reminder.completed
+                                        );
+
+                                    await Promise.all(
+                                        openReminders.map(
+                                            (reminder) =>
+                                                completeReminder(
+                                                    reminder.reminderId
+                                                ).catch(
+                                                    (err) => {
+                                                        console.error(
+                                                            "Failed to complete reminder",
+                                                            reminder.reminderId,
+                                                            err
+                                                        );
+                                                    }
+                                                )
+                                        )
+                                    );
+
+                                    // =====================================
+                                    // SUCCESS
+                                    // =====================================
+
+                                    showToast(
+                                        "Followup Added Successfully",
+                                        "success"
+                                    );
+
+                                    // =====================================
+                                    // CLOSE MODAL
+                                    // =====================================
+
+                                    setOpenFollowup(
+                                        false
+                                    );
+
+                                    setSelectedLead(
+                                        null
+                                    );
+
+                                    setSelectedLeadReminders(
+                                        []
+                                    );
+
+                                    // =====================================
+                                    // REFRESH MY LEADS
+                                    // =====================================
+
+                                    await fetchMyLeads();
+
+                                } catch (err) {
+
+                                    console.error(
+                                        "Failed to save followup:",
+                                        err
+                                    );
+
+                                    showToast(
+                                        "Failed to save followup",
+                                        "error"
+                                    );
+                                }
+                            }
+                        }
+                    />
+
+                )}
 
         </div>
     );

@@ -1,5 +1,9 @@
 package com.lms_erp.student.dto;
 
+import com.lms_erp.person.dto.PersonAddressDto;
+import com.lms_erp.person.dto.PersonDocumentDto;
+import com.lms_erp.person.dto.PersonEmergencyContactResponse;
+import com.lms_erp.person.dto.PersonVisaDto;
 import lombok.Builder;
 import lombok.Data;
 
@@ -10,12 +14,21 @@ import java.util.List;
 @Builder
 public class StudentApplicationResponse {
 
-    // Person
+    // PERSON
+
     private Long personId;
 
     private String firstName;
     private String middleName;
     private String lastName;
+
+    private Long genderId;
+    private Long nationalityId;
+
+    private Integer birthYear;
+    private Boolean isMarried;
+
+    // CONTACT
 
     private String email;
     private String alternateEmail;
@@ -26,10 +39,10 @@ public class StudentApplicationResponse {
     private String alternateCountryCode;
     private String alternatePhone;
 
-    // Application
+    // APPLICATION
+
     private Long applicationStageId;
     private String applicationStage;
-
 
     private LocalDate appliedDate;
     private LocalDate admissionDate;
@@ -38,7 +51,8 @@ public class StudentApplicationResponse {
 
     private Integer currentStep;
 
-    // Address
+    // ADDRESS
+
     private String houseNumber;
     private String addressLine;
     private String city;
@@ -46,23 +60,37 @@ public class StudentApplicationResponse {
     private String country;
     private String zipcode;
 
+    private List<PersonAddressDto> addresses;
 
-    // Visa
+    // VISA
+
     private String visaType;
     private String eadType;
     private LocalDate visaExpiryDate;
 
-    // Documents
+    private List<PersonVisaDto> visas;
+
+    // DOCUMENTS
+
     private String resume;
     private String transcript;
     private String idProof;
 
-    // Education
+    private List<PersonDocumentDto> documents;
+
+    // EDUCATION
+
     private List<EducationRequest> educations;
 
-    // Experience
+    // EXPERIENCE
+
     private List<ExperienceRequest> experiences;
 
-    // Invitation
+    // EMERGENCY CONTACT
+
+    private List<PersonEmergencyContactResponse> emergencyContacts;
+
+    // INVITATION
+
     private boolean invitationSent;
 }

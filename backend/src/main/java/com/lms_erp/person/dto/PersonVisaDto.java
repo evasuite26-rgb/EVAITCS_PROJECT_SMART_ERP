@@ -13,7 +13,7 @@ public class PersonVisaDto {
 
     private String eadType;
 
-//    private String visaNumber;
+    private String otherEadType;
 
     private LocalDate visaExpiryDate;
 }

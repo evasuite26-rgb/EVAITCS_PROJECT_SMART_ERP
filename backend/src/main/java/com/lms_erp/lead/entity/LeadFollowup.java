@@ -72,6 +72,13 @@ public class LeadFollowup {
 
     @Column(name = "scheduled_at", nullable = false)
     private LocalDateTime scheduledAt;
+// =====================================================
+// CALLBACK SCHEDULE
+// =====================================================
+
+    @Column(name = "callback_scheduled_at")
+    private LocalDateTime callbackScheduledAt;
+
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
@@ -93,4 +100,16 @@ public class LeadFollowup {
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
+
+
+    @Column(name = "action_performed_at")
+    private LocalDateTime actionPerformedAt;
+
+    // =====================================================
+// ACTION RESULT
+// =====================================================
+
+    @Column(name = "action_result", nullable = false, length = 50)
+    private String actionResult;
+
 }

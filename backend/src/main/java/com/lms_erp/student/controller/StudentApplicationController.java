@@ -76,20 +76,6 @@ public class StudentApplicationController {
         );
     }
 
-    @PreAuthorize("hasAnyRole('COUNSELLOR','ADMIN')")
-    @PostMapping("/send-invitation-email")
-    public ResponseEntity<?> sendInvitationEmail(
-            @RequestBody SendInvitationEmailRequest request
-    ) {
-
-        studentApplicationService.sendInvitationEmail(request);
-
-        return ResponseEntity.ok(
-                "Invitation email sent successfully."
-        );
-
-    }
-
     @PreAuthorize("hasAnyRole('STUDENT','LEAD')")
     @GetMapping("/application-stage")
     public ResponseEntity<StudentApplicationStageResponse>

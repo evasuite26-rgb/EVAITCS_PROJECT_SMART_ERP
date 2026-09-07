@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../../shared/styles/sidebar.css";
 import api from "../../api/axios";
-
-function LeadTable({ leads }) {
+import "../styles/lead.css";
+function LeadTable({ leads, onAddFollowup }) {
 
   // =====================================
   // NAVIGATION
@@ -269,31 +269,14 @@ function LeadTable({ leads }) {
         <table className="lead-table">
 
           <thead>
-
           <tr>
-
-            <th>
-              Name
-            </th>
-
-            <th>
-              Next Followup
-            </th>
-
-            <th>
-              Email
-            </th>
-
-            <th>
-              Status
-            </th>
-
-            <th>
-              Actions
-            </th>
-
+            <th>Name</th>
+            <th>Next Followup</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Add Followup</th>
+            <th>Open</th>
           </tr>
-
           </thead>
 
 
@@ -304,7 +287,7 @@ function LeadTable({ leads }) {
 
               <tr>
 
-                <td colSpan="5">
+                <td colSpan="6">
                   No Leads Found
                 </td>
 
@@ -390,21 +373,23 @@ function LeadTable({ leads }) {
                     {/* ================================= */}
 
                     <td>
-
                       <button
                           type="button"
-                          className="table-btn"
-                          onClick={() =>
-                              handleOpenLead(
-                                  lead.personId
-                              )
-                          }
+                          className="add-followup-table-btn"
+                          onClick={() => onAddFollowup(lead)}
                       >
-
-                        Open
-
+                        Add Followup
                       </button>
+                    </td>
 
+                    <td>
+                      <button
+                          type="button"
+                          className="open-lead-table-btn"
+                          onClick={() => handleOpenLead(lead.personId)}
+                      >
+                        Open
+                      </button>
                     </td>
 
                   </tr>

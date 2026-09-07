@@ -5,7 +5,10 @@ import { Routes, Route, Navigate } from "react-router-dom";
 // =====================================
 import ResourceLayout from "../resource/layouts/ResourceLayout";
 import ResourceRoutes from "../resource/routes/ResourceRoutes";
-
+// =====================================
+// CANDIDATE
+// =====================================
+import CandidateDashboardPage from "../candidate/pages/CandidateDashboard";
 // =====================================
 // AUTH
 // =====================================
@@ -34,7 +37,7 @@ import EmployeeSelfRoutes from "../employee/routes/EmployeeSelfRoutes";
 // =====================================
 // CANDIDATE
 // =====================================
-import CandidateRoutes from "../candidate/routes/CandidateRoutes";
+
 
 // =====================================
 // LAYOUTS
@@ -184,18 +187,7 @@ function AppRoutes() {
             />
 
 
-            {/* ===================================== */}
-            {/* CANDIDATE ROUTES */}
-            {/* ===================================== */}
 
-            <Route
-                path="/candidate/*"
-                element={
-                    <ProtectedRoute allowedRole="CANDIDATE">
-                        <CandidateRoutes />
-                    </ProtectedRoute>
-                }
-            />
 
 
             {/* ===================================== */}
@@ -210,7 +202,18 @@ function AppRoutes() {
                     </ProtectedRoute>
                 }
             />
+            {/* ===================================== */}
+            {/* CANDIDATE ROUTES */}
+            {/* ===================================== */}
 
+            <Route
+                path="/candidate/dashboard"
+                element={
+                    <ProtectedRoute allowedRole="CANDIDATE">
+                        <CandidateDashboardPage />
+                    </ProtectedRoute>
+                }
+            />
 
             {/* ===================================== */}
             {/* FALLBACK */}

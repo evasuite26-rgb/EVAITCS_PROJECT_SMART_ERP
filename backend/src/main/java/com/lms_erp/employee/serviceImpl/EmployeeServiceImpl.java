@@ -676,81 +676,81 @@ public class EmployeeServiceImpl implements EmployeeService {
         Department department =
                 request.getDepartmentId() != null
                         ? departmentRepository
-                        .findById(request.getDepartmentId())
-                        .orElseThrow(() ->
-                                     new RuntimeException(
-                                             "Department not found"
-                                     )
-                        )
+                          .findById(request.getDepartmentId())
+                          .orElseThrow(() ->
+                                       new RuntimeException(
+                                               "Department not found"
+                                       )
+                          )
                         : null;
 
 
         Designation designation =
                 request.getDesignationId() != null
                         ? designationRepository
-                        .findById(request.getDesignationId())
-                        .orElseThrow(() ->
-                                     new RuntimeException(
-                                             "Designation not found"
-                                     )
-                        )
+                          .findById(request.getDesignationId())
+                          .orElseThrow(() ->
+                                       new RuntimeException(
+                                               "Designation not found"
+                                       )
+                          )
                         : null;
 
 
         EmployeeStatusMaster employeeStatus =
                 request.getEmployeeStatusId() != null
                         ? employeeStatusRepository
-                        .findById(
-                                request.getEmployeeStatusId()
-                        )
-                        .orElseThrow(() ->
-                                     new RuntimeException(
-                                             "Employee Status not found"
-                                     )
-                        )
+                          .findById(
+                                  request.getEmployeeStatusId()
+                          )
+                          .orElseThrow(() ->
+                                       new RuntimeException(
+                                               "Employee Status not found"
+                                       )
+                          )
                         : null;
 
 
         WorkMode workMode =
                 request.getWorkModeId() != null
                         ? workModeRepository
-                        .findById(request.getWorkModeId())
-                        .orElseThrow(() ->
-                                     new RuntimeException(
-                                             "Work Mode not found"
-                                     )
-                        )
+                          .findById(request.getWorkModeId())
+                          .orElseThrow(() ->
+                                       new RuntimeException(
+                                               "Work Mode not found"
+                                       )
+                          )
                         : null;
 
 
         Shift shift =
                 request.getShiftId() != null
                         ? shiftRepository
-                        .findById(request.getShiftId())
-                        .orElseThrow(() ->
-                                     new RuntimeException(
-                                             "Shift not found"
-                                     )
-                        )
+                          .findById(request.getShiftId())
+                          .orElseThrow(() ->
+                                       new RuntimeException(
+                                               "Shift not found"
+                                       )
+                          )
                         : null;
 
 
         Location location =
                 request.getLocationId() != null
                         ? locationRepository
-                        .findById(request.getLocationId())
-                        .orElseThrow(() ->
-                                     new RuntimeException(
-                                             "Location not found"
-                                     )
-                        )
+                          .findById(request.getLocationId())
+                          .orElseThrow(() ->
+                                       new RuntimeException(
+                                               "Location not found"
+                                       )
+                          )
                         : null;
 
 
         String nationality =
                 person.getNationality() != null
                         ? person.getNationality()
-                        .getNationalityName()
+                          .getNationalityName()
                         : null;
 
 
@@ -954,6 +954,53 @@ public class EmployeeServiceImpl implements EmployeeService {
     // ASSIGN ROLE
     // =====================================================
 
+//    private Role assignRole(
+//            User user,
+//            Employee employee
+//    ) {
+//
+//        Designation designation =
+//                employee.getDesignation();
+//
+//
+//        if (designation == null) {
+//            throw new RuntimeException(
+//                    "Designation not assigned."
+//            );
+//        }
+//
+//
+//        Role role =
+//                designation.getRole();
+//
+//
+//        if (role == null) {
+//            throw new RuntimeException(
+//                    "Role not configured for designation."
+//            );
+//        }
+//
+//
+//        if (!userRoleRepository
+//                .existsByUserAndRole(user, role)) {
+//
+//            UserRole userRole =
+//                    new UserRole();
+//
+//            userRole.setUser(user);
+//
+//            userRole.setRole(role);
+//
+//            userRoleRepository.save(
+//                    userRole
+//            );
+//        }
+//
+//
+//        return role;
+//    }
+
+
     private Role assignRole(
             User user,
             Employee employee
@@ -962,17 +1009,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         Designation designation =
                 employee.getDesignation();
 
-
         if (designation == null) {
             throw new RuntimeException(
                     "Designation not assigned."
             );
         }
 
-
         Role role =
                 designation.getRole();
-
 
         if (role == null) {
             throw new RuntimeException(
@@ -980,25 +1024,104 @@ public class EmployeeServiceImpl implements EmployeeService {
             );
         }
 
+        List<UserRole> existingRoles =
+                userRoleRepository.findByUser_UserId(
+                        user.getUserId()
+                );
 
-        if (!userRoleRepository
-                .existsByUserAndRole(user, role)) {
+        /*
+         * Employee must have ONLY the role mapped
+         * to his/her designation.
+         *
+         * Example:
+         * LEAD -> designation role
+         * STUDENT -> designation role
+         */
 
-            UserRole userRole =
-                    new UserRole();
+        UserRole designationRoleAssignment =
+                existingRoles.stream()
+                        .filter(userRole ->
+                                userRole.getRole() != null
+                                        && Objects.equals(
+                                        userRole.getRole().getRoleId(),
+                                        role.getRoleId()
+                                )
+                        )
+                        .findFirst()
+                        .orElse(null);
 
-            userRole.setUser(user);
+        /*
+         * Desired designation role already exists.
+         * Keep it and remove all other roles
+         * such as LEAD/STUDENT/old designation role.
+         */
+        if (designationRoleAssignment != null) {
 
-            userRole.setRole(role);
+            List<UserRole> oldRoles =
+                    existingRoles.stream()
+                            .filter(userRole ->
+                                    !Objects.equals(
+                                            userRole.getUserRoleId(),
+                                            designationRoleAssignment.getUserRoleId()
+                                    )
+                            )
+                            .toList();
 
-            userRoleRepository.save(
-                    userRole
-            );
+            if (!oldRoles.isEmpty()) {
+                userRoleRepository.deleteAll(oldRoles);
+            }
+
+        } else {
+
+            /*
+             * Desired designation role doesn't exist.
+             *
+             * If user already has LEAD/STUDENT/old role,
+             * reuse the existing UserRole row instead of
+             * inserting another row. This also avoids
+             * user_roles unique-key conflicts.
+             */
+            if (!existingRoles.isEmpty()) {
+
+                UserRole userRole =
+                        existingRoles.get(0);
+
+                userRole.setRole(role);
+
+                userRoleRepository.save(userRole);
+
+                /*
+                 * Remove every remaining old role.
+                 */
+                if (existingRoles.size() > 1) {
+
+                    List<UserRole> oldRoles =
+                            existingRoles.stream()
+                                    .skip(1)
+                                    .toList();
+
+                    userRoleRepository.deleteAll(oldRoles);
+                }
+
+            } else {
+
+                /*
+                 * No role exists at all.
+                 * Create the designation role.
+                 */
+                UserRole userRole =
+                        new UserRole();
+
+                userRole.setUser(user);
+                userRole.setRole(role);
+
+                userRoleRepository.save(userRole);
+            }
         }
-
 
         return role;
     }
+
     // =====================================================
     // BUILD EMPLOYEE RESPONSE
     // =====================================================
@@ -1096,14 +1219,14 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .departmentName(
                         employee.getDepartment() != null
                                 ? employee.getDepartment()
-                                .getDepartmentName()
+                                  .getDepartmentName()
                                 : null
                 )
 
                 .designationName(
                         employee.getDesignation() != null
                                 ? employee.getDesignation()
-                                .getDesignationName()
+                                  .getDesignationName()
                                 : null
                 )
 
@@ -1114,28 +1237,28 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .employeeStatus(
                         employee.getEmployeeStatus() != null
                                 ? employee.getEmployeeStatus()
-                                .getStatusName()
+                                  .getStatusName()
                                 : null
                 )
 
                 .workMode(
                         employee.getWorkMode() != null
                                 ? employee.getWorkMode()
-                                .getModeName()
+                                  .getModeName()
                                 : null
                 )
 
                 .shiftName(
                         employee.getShift() != null
                                 ? employee.getShift()
-                                .getShiftName()
+                                  .getShiftName()
                                 : null
                 )
 
                 .locationName(
                         employee.getLocation() != null
                                 ? employee.getLocation()
-                                .getLocationName()
+                                  .getLocationName()
                                 : null
                 )
 
@@ -1704,6 +1827,63 @@ public class EmployeeServiceImpl implements EmployeeService {
         // UPDATE USER ROLE
         // =================================================
 
+//        User user =
+//                userRepository
+//                        .findByPersonPersonId(
+//                                person.getPersonId()
+//                        )
+//                        .orElseThrow(() ->
+//                                new RuntimeException(
+//                                        "User not found"
+//                                )
+//                        );
+//
+//
+//        if (designation != null &&
+//                designation.getRole() != null) {
+//
+//            Role newRole =
+//                    designation.getRole();
+//
+//
+//            List<UserRole> roles =
+//                    userRoleRepository
+//                            .findByUser_UserId(
+//                                    user.getUserId()
+//                            );
+//
+//
+//            if (roles.isEmpty()) {
+//
+//                UserRole userRole =
+//                        new UserRole();
+//
+//                userRole.setUser(user);
+//                userRole.setRole(newRole);
+//
+//                userRoleRepository.save(
+//                        userRole
+//                );
+//
+//            } else {
+//
+//                UserRole userRole =
+//                        roles.get(0);
+//
+//                userRole.setRole(
+//                        newRole
+//                );
+//
+//                userRoleRepository.save(
+//                        userRole
+//                );
+//            }
+//        }
+
+// =================================================
+// UPDATE USER ROLE
+// =================================================
+
         User user =
                 userRepository
                         .findByPersonPersonId(
@@ -1715,49 +1895,14 @@ public class EmployeeServiceImpl implements EmployeeService {
                                 )
                         );
 
-
         if (designation != null &&
                 designation.getRole() != null) {
 
-            Role newRole =
-                    designation.getRole();
-
-
-            List<UserRole> roles =
-                    userRoleRepository
-                            .findByUser_UserId(
-                                    user.getUserId()
-                            );
-
-
-            if (roles.isEmpty()) {
-
-                UserRole userRole =
-                        new UserRole();
-
-                userRole.setUser(user);
-                userRole.setRole(newRole);
-
-                userRoleRepository.save(
-                        userRole
-                );
-
-            } else {
-
-                UserRole userRole =
-                        roles.get(0);
-
-                userRole.setRole(
-                        newRole
-                );
-
-                userRoleRepository.save(
-                        userRole
-                );
-            }
+            assignRole(
+                    user,
+                    updatedEmployee
+            );
         }
-
-
         // =================================================
         // UPDATE USERNAME
         // =================================================
@@ -1919,17 +2064,17 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .fullName(
                         person != null
                                 ? Stream.of(
-                                        person.getFirstName(),
-                                        person.getMiddleName(),
-                                        person.getLastName()
-                                )
-                                .filter(Objects::nonNull)
-                                .filter(name ->
-                                        !name.isBlank()
-                                )
-                                .collect(
-                                        Collectors.joining(" ")
-                                )
+                                person.getFirstName(),
+                                person.getMiddleName(),
+                                person.getLastName()
+                        )
+                                  .filter(Objects::nonNull)
+                                  .filter(name ->
+                                          !name.isBlank()
+                                  )
+                                  .collect(
+                                          Collectors.joining(" ")
+                                  )
                                 : null
                 )
 
@@ -2032,84 +2177,84 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .departmentId(
                         employee.getDepartment() != null
                                 ? employee.getDepartment()
-                                .getDepartmentId()
+                                  .getDepartmentId()
                                 : null
                 )
 
                 .departmentName(
                         employee.getDepartment() != null
                                 ? employee.getDepartment()
-                                .getDepartmentName()
+                                  .getDepartmentName()
                                 : null
                 )
 
                 .designationId(
                         employee.getDesignation() != null
                                 ? employee.getDesignation()
-                                .getDesignationId()
+                                  .getDesignationId()
                                 : null
                 )
 
                 .designationName(
                         employee.getDesignation() != null
                                 ? employee.getDesignation()
-                                .getDesignationName()
+                                  .getDesignationName()
                                 : null
                 )
 
                 .employeeStatusId(
                         employee.getEmployeeStatus() != null
                                 ? employee.getEmployeeStatus()
-                                .getEmployeeStatusId()
+                                  .getEmployeeStatusId()
                                 : null
                 )
 
                 .employeeStatus(
                         employee.getEmployeeStatus() != null
                                 ? employee.getEmployeeStatus()
-                                .getStatusName()
+                                  .getStatusName()
                                 : null
                 )
 
                 .workModeId(
                         employee.getWorkMode() != null
                                 ? employee.getWorkMode()
-                                .getModeId()
+                                  .getModeId()
                                 : null
                 )
 
                 .workMode(
                         employee.getWorkMode() != null
                                 ? employee.getWorkMode()
-                                .getModeName()
+                                  .getModeName()
                                 : null
                 )
 
                 .shiftId(
                         employee.getShift() != null
                                 ? employee.getShift()
-                                .getShiftId()
+                                  .getShiftId()
                                 : null
                 )
 
                 .shiftName(
                         employee.getShift() != null
                                 ? employee.getShift()
-                                .getShiftName()
+                                  .getShiftName()
                                 : null
                 )
 
                 .locationId(
                         employee.getLocation() != null
                                 ? employee.getLocation()
-                                .getLocationId()
+                                  .getLocationId()
                                 : null
                 )
 
                 .locationName(
                         employee.getLocation() != null
                                 ? employee.getLocation()
-                                .getLocationName()
+                                  .getLocationName()
                                 : null
                 )
 
@@ -2225,20 +2370,20 @@ public class EmployeeServiceImpl implements EmployeeService {
                             .fullName(
                                     person != null
                                             ? Stream.of(
-                                                    person.getFirstName(),
-                                                    person.getMiddleName(),
-                                                    person.getLastName()
-                                            )
-                                            .filter(
-                                                    Objects::nonNull
-                                            )
-                                            .filter(
-                                                    name ->
-                                                    !name.isBlank()
-                                            )
-                                            .collect(
-                                                    Collectors.joining(" ")
-                                            )
+                                            person.getFirstName(),
+                                            person.getMiddleName(),
+                                            person.getLastName()
+                                    )
+                                              .filter(
+                                                      Objects::nonNull
+                                              )
+                                              .filter(
+                                                      name ->
+                                                      !name.isBlank()
+                                              )
+                                              .collect(
+                                                      Collectors.joining(" ")
+                                              )
                                             : null
                             )
 
@@ -2277,14 +2422,14 @@ public class EmployeeServiceImpl implements EmployeeService {
                             .departmentName(
                                     employee.getDepartment() != null
                                             ? employee.getDepartment()
-                                            .getDepartmentName()
+                                              .getDepartmentName()
                                             : null
                             )
 
                             .designationName(
                                     employee.getDesignation() != null
                                             ? employee.getDesignation()
-                                            .getDesignationName()
+                                              .getDesignationName()
                                             : null
                             )
 
@@ -2295,28 +2440,28 @@ public class EmployeeServiceImpl implements EmployeeService {
                             .employeeStatus(
                                     employee.getEmployeeStatus() != null
                                             ? employee.getEmployeeStatus()
-                                            .getStatusName()
+                                              .getStatusName()
                                             : null
                             )
 
                             .workMode(
                                     employee.getWorkMode() != null
                                             ? employee.getWorkMode()
-                                            .getModeName()
+                                              .getModeName()
                                             : null
                             )
 
                             .shiftName(
                                     employee.getShift() != null
                                             ? employee.getShift()
-                                            .getShiftName()
+                                              .getShiftName()
                                             : null
                             )
 
                             .locationName(
                                     employee.getLocation() != null
                                             ? employee.getLocation()
-                                            .getLocationName()
+                                              .getLocationName()
                                             : null
                             )
 
@@ -2353,54 +2498,54 @@ public class EmployeeServiceImpl implements EmployeeService {
     // DELETE EMPLOYEE
     // =====================================================
 
-@Override
-@Transactional
-public void deleteEmployee(Long personId) {
+    @Override
+    @Transactional
+    public void deleteEmployee(Long personId) {
 
-    Employee employee =
-            employeeRepository.findById(personId)
-                    .orElseThrow(() ->
-                            new EmployeeNotFoundException(
-                                    "Employee not found"
-                            )
-                    );
+        Employee employee =
+                employeeRepository.findById(personId)
+                        .orElseThrow(() ->
+                                new EmployeeNotFoundException(
+                                        "Employee not found"
+                                )
+                        );
 
-    Person person = employee.getPerson();
+        Person person = employee.getPerson();
 
-    // =====================================================
-    // DELETE USER + USER ROLES
-    // =====================================================
+        // =====================================================
+        // DELETE USER + USER ROLES
+        // =====================================================
 
-    if (person != null) {
+        if (person != null) {
 
-        userRepository
-                .findByPersonPersonId(person.getPersonId())
-                .ifPresent(user -> {
+            userRepository
+                    .findByPersonPersonId(person.getPersonId())
+                    .ifPresent(user -> {
 
-                    // First delete user_roles
-                    userRoleRepository.deleteByUserUserId(
-                            user.getUserId()
-                    );
+                        // First delete user_roles
+                        userRoleRepository.deleteByUserUserId(
+                                user.getUserId()
+                        );
 
-                    // Then delete user
-                    userRepository.delete(user);
-                });
+                        // Then delete user
+                        userRepository.delete(user);
+                    });
+        }
+
+        // =====================================================
+        // DELETE EMPLOYEE
+        // =====================================================
+
+        employeeRepository.delete(employee);
+
+        // =====================================================
+        // DELETE PERSON
+        // =====================================================
+
+        if (person != null) {
+            personRepository.delete(person);
+        }
     }
-
-    // =====================================================
-    // DELETE EMPLOYEE
-    // =====================================================
-
-    employeeRepository.delete(employee);
-
-    // =====================================================
-    // DELETE PERSON
-    // =====================================================
-
-    if (person != null) {
-        personRepository.delete(person);
-    }
-}
 
 
     // =====================================================
@@ -3495,6 +3640,266 @@ public void deleteEmployee(Long personId) {
                     document
             );
         }
+    }
+    // =====================================================
+// CREATE EMPLOYEE FROM EXISTING APPLICATION PERSON
+// =====================================================
+    @Override
+    @Transactional
+    public EmployeeResponse createEmployeeFromApplication(
+            Long personId,
+            String employeeCode,
+            LocalDate joiningDate,
+            Long departmentId,
+            Long designationId,
+            String employmentType,
+            Long employeeStatusId,
+            Long workModeId,
+            Long shiftId,
+            Long locationId,
+            LocalDate probationEndDate
+    ) {
+
+        // =====================================================
+        // VALIDATE REQUIRED VALUES
+        // =====================================================
+
+        if (personId == null) {
+            throw new RuntimeException("Person ID is required");
+        }
+
+        if (joiningDate == null) {
+            throw new RuntimeException("Joining Date is required");
+        }
+
+        if (departmentId == null) {
+            throw new RuntimeException("Department is required");
+        }
+
+        if (designationId == null) {
+            throw new RuntimeException("Designation is required");
+        }
+
+        if (employmentType == null || employmentType.isBlank()) {
+            throw new RuntimeException("Employment Type is required");
+        }
+
+        if (employeeStatusId == null) {
+            throw new RuntimeException("Employee Status is required");
+        }
+
+        // =====================================================
+        // GET EXISTING PERSON
+        // =====================================================
+
+        Person person =
+                personRepository.findById(personId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Person not found: " + personId
+                                )
+                        );
+
+        // =====================================================
+        // PREVENT DUPLICATE EMPLOYEE
+        // =====================================================
+
+        if (employeeRepository.existsById(personId)) {
+            throw new RuntimeException(
+                    "Employee already exists for this application."
+            );
+        }
+
+        // =====================================================
+        // MASTER DATA
+        // =====================================================
+
+        Department department =
+                departmentRepository.findById(departmentId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Department not found"
+                                )
+                        );
+
+        Designation designation =
+                designationRepository.findById(designationId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Designation not found"
+                                )
+                        );
+
+        EmployeeStatusMaster employeeStatus =
+                employeeStatusRepository.findById(employeeStatusId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Employee Status not found"
+                                )
+                        );
+
+        WorkMode workMode =
+                workModeId != null
+                        ? workModeRepository.findById(workModeId)
+                          .orElseThrow(() ->
+                                       new RuntimeException(
+                                               "Work Mode not found"
+                                       )
+                          )
+                        : null;
+
+        Shift shift =
+                shiftId != null
+                        ? shiftRepository.findById(shiftId)
+                          .orElseThrow(() ->
+                                       new RuntimeException(
+                                               "Shift not found"
+                                       )
+                          )
+                        : null;
+
+        Location location =
+                locationId != null
+                        ? locationRepository.findById(locationId)
+                          .orElseThrow(() ->
+                                       new RuntimeException(
+                                               "Location not found"
+                                       )
+                          )
+                        : null;
+
+        // =====================================================
+        // EMPLOYEE CODE
+        // =====================================================
+
+        String finalEmployeeCode = employeeCode;
+
+        if (finalEmployeeCode == null ||
+                finalEmployeeCode.isBlank()) {
+
+            String nationality =
+                    person.getNationality() != null
+                            ? person.getNationality()
+                              .getNationalityName()
+                            : null;
+
+            finalEmployeeCode =
+                    generateEmployeeCode(nationality);
+        } else {
+            finalEmployeeCode = finalEmployeeCode.trim();
+
+            if (employeeRepository.existsByEmployeeCode(
+                    finalEmployeeCode
+            )) {
+                throw new RuntimeException(
+                        "Employee code already exists."
+                );
+            }
+        }
+
+        // =====================================================
+        // CREATE EMPLOYEE USING EXISTING PERSON
+        // =====================================================
+
+        Employee employee =
+                Employee.builder()
+                        .person(person)
+                        .employeeCode(finalEmployeeCode)
+                        .joiningDate(joiningDate)
+                        .department(department)
+                        .designation(designation)
+                        .employmentType(employmentType.trim())
+                        .employeeStatus(employeeStatus)
+                        .workMode(workMode)
+                        .shift(shift)
+                        .location(location)
+                        .probationEndDate(probationEndDate)
+                        .isMarried(false)
+                        .build();
+
+        Employee savedEmployee =
+                employeeRepository.save(employee);
+
+        // =====================================================
+        // USER
+        // =====================================================
+
+        User user =
+                userRepository
+                        .findByPersonPersonId(personId)
+                        .orElse(null);
+
+        String temporaryPassword = null;
+
+        if (user == null) {
+
+            temporaryPassword =
+                    PasswordGenerator.generatePassword(12);
+
+            user =
+                    createUser(
+                            person,
+                            savedEmployee,
+                            temporaryPassword
+                    );
+        }
+
+        // =====================================================
+        // ASSIGN DESIGNATION ROLE
+        // =====================================================
+
+        Role role =
+                assignRole(
+                        user,
+                        savedEmployee
+                );
+
+        // =====================================================
+        // ACTIVITY LOG
+        // =====================================================
+
+        EmployeeActivityLog activityLog =
+                EmployeeActivityLog.builder()
+                        .employee(savedEmployee)
+                        .activityType("CREATE")
+                        .activityDescription(
+                                "Employee created from application"
+                        )
+                        .createdBy(savedEmployee)
+                        .build();
+
+        employeeActivityLogRepository.save(
+                activityLog
+        );
+
+        // =====================================================
+        // SEND LOGIN CREDENTIALS
+        // Only when a new User was created
+        // =====================================================
+
+        if (temporaryPassword != null) {
+
+            String primaryEmail =
+                    getPrimaryEmail(person);
+
+            if (primaryEmail != null &&
+                    !primaryEmail.isBlank()) {
+
+                emailService.sendCredentialsEmail(
+                        primaryEmail,
+                        user.getUsername(),
+                        temporaryPassword
+                );
+            }
+        }
+
+        // =====================================================
+        // RESPONSE
+        // =====================================================
+
+        return buildEmployeeResponse(
+                savedEmployee
+        );
     }
 
 }

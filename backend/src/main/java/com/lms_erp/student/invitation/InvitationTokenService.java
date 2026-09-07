@@ -15,4 +15,9 @@ public interface InvitationTokenService {
     void changePasswordByInvitation(
             ChangePasswordByInvitationRequest request
     );
+
+    //    for temporary fix
+    String getOrCreateInvitationLink(
+            StudentApplication studentApplication
+    );
 }

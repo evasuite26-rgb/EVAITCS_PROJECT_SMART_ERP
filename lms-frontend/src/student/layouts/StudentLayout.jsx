@@ -20,12 +20,12 @@ export default function StudentLayout({ student, children }) {
     
             <div className="student-main">
 
-    
+
                 <StudentNavbar
                     name={student.name}
-                    type={student.dashboardType}
+                    type={student.navbarType || student.dashboardType}
                     applicationNo={
-                        student.dashboardType === "BASIC"
+                        (student.navbarType || student.dashboardType) === "BASIC"
                             ? applicationNumber
                             : `ENR${applicationNumber.replace("APP", "")}`
                     }

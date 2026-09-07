@@ -1,19 +1,18 @@
 import { useEffect, useState } from "react";
 
-import { useParams } from "react-router-dom";
-
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { getLeadById } from "../services/leadService";
 import {
   convertLead,
-  insertLead,
-  archiveLeadConversion,
+  // insertLead,
+  // archiveLeadConversion,
 } from "../services/leadConversionService";
 import { createFollowup } from "../services/followupService";
 import { getLeadFollowups } from "../services/followupService";
 import { completeReminder } from "../services/reminderService";
-
+import { useToast } from "../../shared/components/ToastContext";
 import api from "../../api/axios";
-import Timeline from "../components/Timeline";
+
 
 import FollowupModal from "../components/FollowupModal";
 import PageTitle from "../../shared/components/PageTitle";
@@ -23,12 +22,14 @@ import { assignLead } from "../services/leadService";
 
 function LeadDetailPage() {
   const role = localStorage.getItem("role");
+  const { showToast } = useToast();
   // =====================================
   // PARAMS
   // =====================================
 
   const { id } = useParams();
-
+  const location = useLocation();
+  const navigate = useNavigate();
   // =====================================
   // STATE
   // =====================================
@@ -43,6 +44,81 @@ function LeadDetailPage() {
   const [selectedCOUNSELLOR, setSelectedCOUNSELLOR] = useState("");
 
   const [followups, setFollowups] = useState([]);
+  // =====================================
+// DISPLAY FOLLOWUP HISTORY
+// =====================================
+//
+// CALL + NO_RESPONSE ke baad
+// UI mein SMS row automatically show hogi.
+//
+// Ye sirf display row hai.
+// Database mein extra SMS record create nahi hoga.
+// Existing NO_RESPONSE functionality untouched.
+// =====================================
+
+  const displayFollowups =
+      followups?.flatMap((item) => {
+
+        const rows = [item];
+
+        // ---------------------------------
+        // CALL + NO_RESPONSE
+        // ---------------------------------
+
+        if (
+            item.followupType === "CALL" &&
+            item.actionResult === "NO_RESPONSE"
+        ) {
+
+          // Check if actual SMS_SENT
+          // already exists
+          const actualSmsSentExists =
+              followups.some(
+                  (smsItem) =>
+                      smsItem.followupType === "SMS" &&
+                      smsItem.actionResult === "SMS_SENT"
+              );
+
+          // ---------------------------------
+          // ADD DISPLAY SMS ROW
+          // ---------------------------------
+
+          if (!actualSmsSentExists) {
+
+            rows.push({
+
+              followupId:
+                  `sms-display-${item.followupId}`,
+
+              followupType:
+                  "SMS",
+
+              actionResult:
+                  "SMS_SENT",
+
+              remarks: "SMS Sent to Candidate",
+
+              // SAME ACTION TIME AS NO_RESPONSE
+              scheduledAt:
+              item.scheduledAt,
+
+              // No SMS scheduling
+              nextFollowupAt:
+                  null,
+
+              // No retry for display SMS row
+              retryCount:
+                  0,
+
+              isDisplayOnly:
+                  true
+            });
+          }
+        }
+
+        return rows;
+
+      }) || [];
   const [activities, setActivities] = useState([]);
   const [statusHistory, setStatusHistory] = useState([]);
   const [assignmentHistory, setAssignmentHistory] = useState([]);
@@ -62,6 +138,15 @@ function LeadDetailPage() {
 
     return pending?.[0]?.reminderTime || null;
   };
+
+  const smsSentCount =
+      followups?.filter(
+          (item) =>
+              item.followupType === "SMS" &&
+              item.actionResult === "SMS_SENT"
+      ).length || 0;
+
+
   // =====================================
   // FETCH LEAD
   // =====================================
@@ -148,6 +233,7 @@ function LeadDetailPage() {
 
     setReminders(response.data);
   };
+
   useEffect(() => {
     fetchLead();
 
@@ -157,12 +243,23 @@ function LeadDetailPage() {
 
     fetchActivities();
 
-    fetchStatusHistory();
-
-    fetchAssignmentHistory();
-
     fetchReminders();
-  }, [id]);
+
+    if (role === "ADMIN") {
+      fetchStatusHistory();
+      fetchAssignmentHistory();
+    }
+
+    // Open Followup Modal when coming from My Leads
+    if (location.state?.openFollowup) {
+      setOpenFollowup(true);
+
+      navigate(location.pathname, {
+        replace: true,
+        state: {}
+      });
+    }
+  }, [id, role]);
   // =====================================
   // HANDLE FOLLOWU
   // =====================================
@@ -173,61 +270,162 @@ function LeadDetailPage() {
   // Any actionResult NOT listed here is treated as "no further
   // action needed" and will not schedule a next followup.
   // =====================================
+  //
+  // const NEXT_FOLLOWUP_HOURS = {
+  //   CALLBACK_REQUESTED: 1,
+  //   NO_RESPONSE: 24,
+  //   EMAIL_OPENED: 24,
+  //   SMS_REPLIED: 4,
+  //   INTERESTED: 24,
+  // };
 
-  const NEXT_FOLLOWUP_HOURS = {
-    CALLBACK_REQUESTED: 1,
-    NO_RESPONSE: 24,
-    EMAIL_OPENED: 24,
-    SMS_REPLIED: 4,
-    INTERESTED: 24,
-  };
+  // =====================================
+// HANDLE FOLLOWUP SUBMIT
+// =====================================
+
+  // =====================================================
+// HANDLE FOLLOWUP SUBMIT
+// =====================================================
 
   const handleFollowupSubmit = async (followupData) => {
+
     try {
 
+      // =================================================
+      // CREATE BACKEND PAYLOAD
+      // =================================================
 
       const payload = {
 
-        personId: Number(lead.personId),
+        // -------------------------------------------------
+        // LEAD
+        // -------------------------------------------------
 
-        employeePersonId: Number(
-            localStorage.getItem("personId")
-        ),
+        personId:
+            Number(lead.personId),
 
-        followupType: followupData.actionType,
+        // -------------------------------------------------
+        // EMPLOYEE
+        // -------------------------------------------------
 
-        actionResult: followupData.actionResult,
+        employeePersonId:
+            Number(
+                localStorage.getItem("personId")
+            ),
 
-        remarks: followupData.note
+        // -------------------------------------------------
+        // FOLLOW-UP TYPE
+        // -------------------------------------------------
+
+        followupType:
+        followupData.actionType,
+
+        // -------------------------------------------------
+        // ACTION RESULT
+        // -------------------------------------------------
+
+        actionResult:
+        followupData.actionResult,
+
+        // -------------------------------------------------
+        // REMARKS
+        // -------------------------------------------------
+
+        remarks:
+        followupData.note,
+
+        // =================================================
+        // CALL CALLBACK
+        // =================================================
+
+        callbackScheduledAt:
+            followupData.actionResult ===
+            "CALLBACK_REQUESTED"
+                ? followupData.callbackScheduledAt
+                : null,
+
+        // =================================================
+        // SMS REPLIED NEXT FOLLOW-UP
+        // =================================================
+
+        nextFollowupAt:
+            followupData.actionResult ===
+            "SMS_REPLIED"
+                ? followupData.nextFollowupAt
+                : null
       };
 
-      await createFollowup(payload);
 
-      // This followup action addresses whatever reminder brought the
-      // lead up in Pending/Today Followups. Close out any reminders for
-      // this lead that are still open, so it drops off those lists.
-      // (If the backend already closes the reminder when a followup is
-      // created, this becomes a harmless no-op and can be removed.)
+      // =================================================
+      // DEBUG
+      // =================================================
 
-      const openReminders = reminders.filter(
-        (reminder) => !reminder.completed,
+      console.log(
+          "FOLLOWUP BACKEND PAYLOAD =",
+          payload
       );
+
+
+      // =================================================
+      // SAVE FOLLOW-UP
+      // =================================================
+
+      await createFollowup(
+          payload
+      );
+
+
+      // =================================================
+      // COMPLETE EXISTING OPEN REMINDERS
+      // =================================================
+
+      const openReminders =
+          reminders.filter(
+              (reminder) =>
+                  !reminder.completed
+          );
+
 
       await Promise.all(
-        openReminders.map((reminder) =>
-          completeReminder(reminder.reminderId).catch((err) =>
-            console.error(
-              "Failed to complete reminder",
-              reminder.reminderId,
-              err,
-            ),
-          ),
-        ),
+
+          openReminders.map(
+              (reminder) =>
+                  completeReminder(
+                      reminder.reminderId
+                  ).catch(
+                      (err) => {
+
+                        console.error(
+                            "Failed to complete reminder",
+                            reminder.reminderId,
+                            err
+                        );
+
+                      }
+                  )
+          )
+
       );
 
-      alert("Followup Added Successfully");
 
-      setOpenFollowup(false);
+      // =================================================
+      // SUCCESS
+      // =================================================
+
+      showToast(
+          "Followup Added Successfully",
+          "success"
+      );
+
+
+      setOpenFollowup(
+          false
+      );
+
+
+      // =================================================
+      // REFRESH DATA
+      // =================================================
 
       await fetchLead();
 
@@ -240,10 +438,20 @@ function LeadDetailPage() {
       await fetchAssignmentHistory();
 
       await fetchReminders();
-    } catch (err) {
-      console.error(err);
 
-      alert("Failed to save followup");
+
+    } catch (err) {
+
+      console.error(
+          "Failed to save followup:",
+          err
+      );
+
+
+      showToast(
+          "Failed to save followup",
+          "error"
+      );
     }
   };
   // =====================================
@@ -254,13 +462,13 @@ function LeadDetailPage() {
     try {
       await convertLead(lead.personId);
 
-      alert("Lead Converted Successfully");
+      showToast("Lead Converted Successfully", "success");
 
       fetchLead();
     } catch (error) {
       console.log(error);
 
-      alert("Failed to Convert Lead");
+      showToast("Failed to Convert Lead", "error");
     }
   };
 
@@ -268,54 +476,71 @@ function LeadDetailPage() {
   // INSERT LEAD
   // =====================================
 
-  const handleInsertLead = async () => {
-    try {
-      await insertLead(lead.personId);
-
-      alert("Lead Inserted Successfully");
-
-      fetchLead();
-    } catch (error) {
-      console.log(error);
-
-      alert("Failed to Insert Lead");
-    }
-  };
-  const handleArchiveLead = async () => {
-    try {
-      await archiveLeadConversion(lead.personId);
-
-      alert("Lead Archived Successfully");
-
-      fetchLead();
-    } catch (error) {
-      console.log(error);
-
-      alert("Failed to Archive Lead");
-    }
-  };
+  // const handleInsertLead = async () => {
+  //   try {
+  //     await insertLead(lead.personId);
+  //     showToast("Lead Inserted Successfully", "success");
+  //
+  //     fetchLead();
+  //   } catch (error) {
+  //     console.log(error);
+  //     showToast("Failed to Insert Lead", "error");
+  //   }
+  // };
+  // const handleArchiveLead = async () => {
+  //   try {
+  //     await archiveLeadConversion(lead.personId);
+  //
+  //     showToast("Lead Archive Successfully", "success");
+  //
+  //     fetchLead();
+  //   } catch (error) {
+  //     console.log(error);
+  //
+  //
+  //     showToast("Failed to Archive Lead", "error");
+  //   }
+  // };
   const handleAssignLead = async () => {
     if (!selectedCOUNSELLOR) {
-      alert("Select COUNSELLOR");
+      showToast("Select COUNSELLOR", "error");
 
       return;
     }
 
     try {
       await assignLead(
-        lead.personId,
+          lead.personId,
 
-        selectedCOUNSELLOR,
+          selectedCOUNSELLOR,
       );
 
-      alert("Lead Assigned Successfully");
+      showToast("Lead Assigned Successfully", "success");
 
       fetchLead();
     } catch (error) {
       console.log(error);
-
-      alert("Assignment Failed");
+      showToast("Assignment Failed", "error");
     }
+  };
+
+  const formatPhoneNumber = (phone) => {
+    if (!phone) return "-";
+
+    // Remove everything except digits
+    const digits = phone.replace(/\D/g, "");
+
+    // If number contains country code +1
+    const number = digits.length === 11 && digits.startsWith("1")
+        ? digits.substring(1)
+        : digits;
+
+    // Format: 787-788-8778
+    if (number.length === 10) {
+      return `+1 ${number.substring(0, 3)}-${number.substring(3, 6)}-${number.substring(6, 10)}`;
+    }
+
+    return phone;
   };
   // const fetchAssignmentHistory = async () => {
   //   const response = await api.get(
@@ -350,162 +575,162 @@ function LeadDetailPage() {
   // =====================================
 
   return (
-    <div className="lead-detail-page">
-      {/* ===================================== */}
-      {/* HEADER */}
-      {/* ===================================== */}
+      <div className="lead-detail-page">
+        {/* ===================================== */}
+        {/* HEADER */}
+        {/* ===================================== */}
 
-      <div className="lead-header">
-        <div>
-          <h1>
-            {[lead.firstName, lead.middleName, lead.lastName]
-              .filter(Boolean)
-              .join(" ")}
-          </h1>
+        <div className="lead-header">
+          <div>
+            <h1>
+              {[lead.firstName, lead.middleName, lead.lastName]
+                  .filter(Boolean)
+                  .join(" ")}
+            </h1>
 
-          <PageTitle title="Lead Profile Details" />
+            <PageTitle title="Lead Profile Details" />
+          </div>
+
+          {/* Lead Action */}
+
+          <div className="lead-actions">
+            {role === "ADMIN" && (
+                <>
+                  <select
+                      value={selectedCOUNSELLOR}
+                      onChange={(e) => setSelectedCOUNSELLOR(e.target.value)}
+                  >
+                    <option value="">Assign COUNSELLOR</option>
+
+                    {COUNSELLORs.map((counsellor) => (
+                        <option
+                            key={counsellor.personId}
+                            value={counsellor.personId}
+                        >
+                          {
+                              counsellor.fullName ||
+                              counsellor.counsellorName ||
+                              `${counsellor.firstName || ""} ${counsellor.lastName || ""}`.trim() ||
+                              `Counsellor ${counsellor.personId}`
+                          }
+                        </option>
+                    ))}
+                  </select>
+
+                  <button className="assign-btn" onClick={handleAssignLead}>
+                    Assign
+                  </button>
+                </>
+            )}
+
+            {/*<button*/}
+            {/*  className="followup-btn"*/}
+            {/*  onClick={() => setOpenFollowup(true)}*/}
+            {/*>*/}
+            {/*  Add Followup*/}
+            {/*</button>*/}
+          </div>
+
+          {role === "ADMIN" && <>{}</>}
         </div>
+        {/* ===================================== */}
+        {/* INFO GRID */}
+        {/* ===================================== */}
 
-        {/* Lead Action */}
+        <div className="lead-info-grid">
+          <div className="info-card">
+            <label>Email</label>
+            <p>{lead.email}</p>
+          </div>
+          <div className="info-card">
+            <label>Phone</label>
+            <p>{formatPhoneNumber(lead.phone)}</p>
+          </div>
 
-        <div className="lead-actions">
-          {role === "ADMIN" && (
-            <>
-              <select
-                value={selectedCOUNSELLOR}
-                onChange={(e) => setSelectedCOUNSELLOR(e.target.value)}
-              >
-                <option value="">Assign COUNSELLOR</option>
+          <div className="info-card">
+            <label>Status</label>
+            <p>{lead.leadStatus}</p>
+          </div>
 
-                {COUNSELLORs.map((counsellor) => (
-                    <option
-                        key={counsellor.personId}
-                        value={counsellor.personId}
-                    >
-                      {
-                          counsellor.fullName ||
-                          counsellor.counsellorName ||
-                          `${counsellor.firstName || ""} ${counsellor.lastName || ""}`.trim() ||
-                          `Counsellor ${counsellor.personId}`
-                      }
-                    </option>
-                ))}
-              </select>
+          <div className="info-card">
+            <label>Lead Source</label>
 
-              <button className="assign-btn" onClick={handleAssignLead}>
-                Assign
-              </button>
-            </>
-          )}
+            <p>
+              {
+                lead.customLeadSource &&
+                lead.customLeadSource.trim() !== ""
+                    ? lead.customLeadSource
+                    : lead.leadSourceName
+              }
+            </p>
+          </div>
 
-          <button
-            className="followup-btn"
-            onClick={() => setOpenFollowup(true)}
-          >
-            Add Followup
-          </button>
+          <div className="info-card">
+            <label>COUNSELLOR</label>
+            <p>{lead.assignedEmployeeName || "Unassigned"}</p>
+          </div>
+
+          {/*<div className="info-card">*/}
+          {/*  <label>Next Followup</label>*/}
+          {/*  <p>*/}
+          {/*    {lead.nextFollowupAt*/}
+          {/*      ? new Date(lead.nextFollowupAt).toLocaleString()*/}
+          {/*      : "No Followup Scheduled"}*/}
+          {/*  </p>*/}
+          {/*</div>*/}
+
+          <div className="info-card">
+            <label>Next Followup</label>
+            <p>
+              {getNextFollowupTime()
+                  ? new Date(getNextFollowupTime()).toLocaleString()
+                  : "No Followup Scheduled"}
+            </p>
+          </div>
+
+          <div className="info-card">
+            <label>Created At</label>
+            <p>
+              {lead.createdAt ? new Date(lead.createdAt).toLocaleString() : "-"}
+            </p>
+          </div>
+
+          <div className="info-card">
+            <label>Lead ID</label>
+            <p>{lead.personId}</p>
+          </div>
         </div>
+        {/* ===================================== */}
+        {/* TIMELINE */}
+        {/* ===================================== */}
 
-        {role === "ADMIN" && <>{}</>}
-      </div>
-      {/* ===================================== */}
-      {/* INFO GRID */}
-      {/* ===================================== */}
+        <div className="timeline-section">
 
-      <div className="lead-info-grid">
-        <div className="info-card">
-          <label>Email</label>
-          <p>{lead.email}</p>
-        </div>
-
-        <div className="info-card">
-          <label>Phone</label>
-          <p>{lead.phone}</p>
-        </div>
-
-        <div className="info-card">
-          <label>Status</label>
-          <p>{lead.leadStatus}</p>
-        </div>
-
-        <div className="info-card">
-          <label>Lead Source</label>
-
-          <p>
-            {
-              lead.customLeadSource &&
-              lead.customLeadSource.trim() !== ""
-                  ? lead.customLeadSource
-                  : lead.leadSourceName
-            }
-          </p>
-        </div>
-
-        <div className="info-card">
-          <label>COUNSELLOR</label>
-          <p>{lead.assignedEmployeeName || "Unassigned"}</p>
-        </div>
-
-        {/*<div className="info-card">*/}
-        {/*  <label>Next Followup</label>*/}
-        {/*  <p>*/}
-        {/*    {lead.nextFollowupAt*/}
-        {/*      ? new Date(lead.nextFollowupAt).toLocaleString()*/}
-        {/*      : "No Followup Scheduled"}*/}
-        {/*  </p>*/}
-        {/*</div>*/}
-
-        <div className="info-card">
-          <label>Next Followup</label>
-          <p>
-            {getNextFollowupTime()
-                ? new Date(getNextFollowupTime()).toLocaleString()
-                : "No Followup Scheduled"}
-          </p>
-        </div>
-
-        <div className="info-card">
-          <label>Created At</label>
-          <p>
-            {lead.createdAt ? new Date(lead.createdAt).toLocaleString() : "-"}
-          </p>
-        </div>
-
-        <div className="info-card">
-          <label>Lead ID</label>
-          <p>{lead.personId}</p>
-        </div>
-      </div>
-      {/* ===================================== */}
-      {/* TIMELINE */}
-      {/* ===================================== */}
-
-      <div className="timeline-section">
-        <h2>Activity Timeline</h2>
-
-        <Timeline
-          events={activities.map((activity) => ({
-            title: activity.communicationType,
-            message: activity.remarks || "No Remarks",
-            date: activity.communicationTime,
-            status: activity.communicationStatus,
-          }))}
-        />
-        <h2>Followup History</h2>
-
-        <table className="lead-table">
-          <thead>
+          <h2>
+            Followup History ({followups?.length || 0})
+          </h2>
+          {/*<p>*/}
+          {/*  SMS Sent: {*/}
+          {/*  displayFollowups.filter(*/}
+          {/*      (item) =>*/}
+          {/*          item.followupType === "SMS" &&*/}
+          {/*          item.actionResult === "SMS_SENT"*/}
+          {/*  ).length*/}
+          {/*}*/}
+          {/*</p>*/}
+          <table className="lead-table">
+            <thead>
             <tr>
               <th>Type</th>
               <th>Notes</th>
               <th>Action Time</th>
               <th>Next Followup</th>
-              <th>Retry</th>
-            </tr>
-          </thead>
 
-          <tbody>
-            {followups?.map((item) => (
+            </tr>
+            </thead>
+
+            <tbody>
+            {displayFollowups.map((item) => (
                 <tr key={item.followupId}>
                   <td>{item.followupType}</td>
 
@@ -523,149 +748,155 @@ function LeadDetailPage() {
                         : "-"}
                   </td>
 
-                  <td>{item.retryCount}</td>
+
                 </tr>
             ))}
-          </tbody>
-        </table>
-        <h2>Communication Activity</h2>
+            </tbody>
+          </table>
+          <h2>Communication Activity</h2>
 
-        <table className="lead-table">
-          <thead>
+          <table className="lead-table">
+            <thead>
             <tr>
-              <th>Channel</th>
+              <th>Type</th>
               <th>Status</th>
               <th>Remarks</th>
               <th>Date</th>
             </tr>
-          </thead>
+            </thead>
 
-          <tbody>
+            <tbody>
             {activities?.map((activity) => (
-              <tr key={activity.logId}>
-                <td>{activity.communicationType}</td>
+                <tr key={activity.logId}>
+                  <td>
+                    {activity.communicationType
+                        ? activity.communicationType.replace(/_/g, " ")
+                        : "-"}
+                  </td>
 
-                <td>{activity.communicationStatus}</td>
+                  <td>
+                    {activity.communicationStatus
+                        ? activity.communicationStatus.replace(/_/g, " ")
+                        : "-"}
+                  </td>
 
-                <td>{activity.remarks}</td>
+                  <td>{activity.remarks}</td>
 
-                <td>
-                  {activity.communicationTime
-                      ? new Date(activity.communicationTime).toLocaleString()
-                      : "-"}
-                </td>
-              </tr>
+                  <td>
+                    {activity.communicationTime
+                        ? new Date(activity.communicationTime).toLocaleString()
+                        : "-"}
+                  </td>
+                </tr>
             ))}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
 
-        <h2>Status History</h2>
+          {role === "ADMIN" && (
+              <>
+                <h2>Status History</h2>
 
-        <table className="lead-table">
-          <thead>
-            <tr>
-              <th>Old Status</th>
-              <th>New Status</th>
-              <th>Changed At</th>
-            </tr>
-          </thead>
+                <table className="lead-table">
+                  <thead>
+                  <tr>
+                    <th>Old Status</th>
+                    <th>New Status</th>
+                    <th>Changed At</th>
+                  </tr>
+                  </thead>
 
-          <tbody>
-            {statusHistory?.map((history) => (
-              <tr key={history.historyId}>
-                <td>{history.oldStatusName}</td>
+                  <tbody>
+                  {statusHistory?.map((history) => (
+                      <tr key={history.historyId}>
+                        <td>{history.oldStatusName}</td>
 
-                <td>{history.newStatusName}</td>
+                        <td>{history.newStatusName}</td>
 
-                <td>
-                  {history.changedAt
-                      ? new Date(history.changedAt).toLocaleString()
-                      : "-"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <h2>Assignment History</h2>
+                        <td>
+                          {history.changedAt
+                              ? new Date(history.changedAt).toLocaleString()
+                              : "-"}
+                        </td>
+                      </tr>
+                  ))}
+                  </tbody>
+                </table>
+              </>
+          )}
+          {role === "ADMIN" && (
+              <>
+                <h2>Assignment History</h2>
 
-        <table className="lead-table">
+                <table className="lead-table">
+                  <thead>
+                  <tr>
+                    <th>COUNSELLOR</th>
+                    <th>Assigned At</th>
+                    <th>Remarks</th>
+                  </tr>
+                  </thead>
 
-          <thead>
-          <tr>
-            <th>COUNSELLOR</th>
-            <th>Assigned At</th>
-            <th>Remarks</th>
-          </tr>
-          </thead>
+                  <tbody>
+                  {assignmentHistory.map((item) => (
+                      <tr key={item.assignmentId}>
+                        <td>
+                          {item.employeeName || "Unassigned"}
+                        </td>
 
-          <tbody>
+                        <td>
+                          {item.assignedAt
+                              ? new Date(item.assignedAt).toLocaleString()
+                              : "-"}
+                        </td>
 
-          {assignmentHistory.map((item) => (
+                        <td>
+                          {item.remarks || "-"}
+                        </td>
+                      </tr>
+                  ))}
+                  </tbody>
+                </table>
+              </>
+          )}
+          <h2>Reminder Schedule</h2>
 
-              <tr key={item.assignmentId}>
-
-                <td>
-                  {item.employeeName || "Unassigned"}
-                </td>
-
-                <td>
-                  {item.assignedAt
-                      ? new Date(
-                          item.assignedAt
-                      ).toLocaleString()
-                      : "-"}
-                </td>
-
-                <td>
-                  {item.remarks || "-"}
-                </td>
-
-              </tr>
-
-          ))}
-
-          </tbody>
-
-        </table>
-        <h2>Reminder Schedule</h2>
-
-        <table className="lead-table">
-          <thead>
+          <table className="lead-table">
+            <thead>
             <tr>
               <th>Reminder Time</th>
               <th>Type</th>
               <th>Status</th>
             </tr>
-          </thead>
+            </thead>
 
-          <tbody>
+            <tbody>
             {reminders?.map((reminder) => (
-              <tr key={reminder.reminderId}>
-                <td>
-                  {reminder.reminderTime
-                      ? new Date(reminder.reminderTime).toLocaleString()
-                      : "-"}
-                </td>
-                <td>{reminder.reminderType}</td>
+                <tr key={reminder.reminderId}>
+                  <td>
+                    {reminder.reminderTime
+                        ? new Date(reminder.reminderTime).toLocaleString()
+                        : "-"}
+                  </td>
+                  <td>{reminder.reminderType}</td>
 
-                <td>{reminder.completed ? "Completed" : "Pending"}</td>
-              </tr>
+                  <td>{reminder.completed ? "Completed" : "Pending"}</td>
+                </tr>
             ))}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
+
+        {/* ===================================== */}
+        {/* FOLLOWUP MODAL */}
+        {/* ===================================== */}
+
+        {openFollowup && (
+            <FollowupModal
+                onClose={() => setOpenFollowup(false)}
+                onSubmit={handleFollowupSubmit}
+            />
+        )}
       </div>
-
-      {/* ===================================== */}
-      {/* FOLLOWUP MODAL */}
-      {/* ===================================== */}
-
-      {openFollowup && (
-        <FollowupModal
-          onClose={() => setOpenFollowup(false)}
-          onSubmit={handleFollowupSubmit}
-        />
-      )}
-    </div>
   );
 }
 

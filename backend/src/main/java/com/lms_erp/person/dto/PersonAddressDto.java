@@ -21,10 +21,6 @@ public class PersonAddressDto {
     private String state;
 
     private String country;
-
-    @JsonAlias({
-            "zipcode",
-            "zipCode"
-    })
+    @JsonAlias({"zipcode", "zipCode"})
     private String zipCode;
 }

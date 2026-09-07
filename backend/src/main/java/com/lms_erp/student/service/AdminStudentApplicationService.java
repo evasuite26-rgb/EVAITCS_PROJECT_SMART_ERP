@@ -1,16 +1,22 @@
 package com.lms_erp.student.service;
 
+import com.lms_erp.person.dto.PersonAddressDto;
+import com.lms_erp.person.dto.PersonDocumentDto;
+import com.lms_erp.person.dto.PersonEmergencyContactResponse;
+import com.lms_erp.person.dto.PersonVisaDto;
 import com.lms_erp.person.entity.Person;
 import com.lms_erp.person.entity.PersonAddress;
 import com.lms_erp.person.entity.PersonContact;
 import com.lms_erp.person.entity.PersonDocument;
 import com.lms_erp.person.entity.PersonEducation;
+import com.lms_erp.person.entity.PersonEmergencyContact;
 import com.lms_erp.person.entity.PersonVisa;
 import com.lms_erp.person.entity.PersonWorkExperience;
 import com.lms_erp.person.repository.PersonAddressRepository;
 import com.lms_erp.person.repository.PersonContactRepository;
 import com.lms_erp.person.repository.PersonDocumentRepository;
 import com.lms_erp.person.repository.PersonEducationRepository;
+import com.lms_erp.person.repository.PersonEmergencyContactRepository;
 import com.lms_erp.person.repository.PersonVisaRepository;
 import com.lms_erp.person.repository.PersonWorkExperienceRepository;
 import com.lms_erp.student.dto.AdminApplicationListResponse;
@@ -40,21 +46,14 @@ public class AdminStudentApplicationService {
     private final PersonWorkExperienceRepository personWorkExperienceRepository;
     private final PersonDocumentRepository personDocumentRepository;
     private final PersonContactRepository personContactRepository;
+    private final PersonEmergencyContactRepository personEmergencyContactRepository;
     private final ApplicationInvitationTokenRepository invitationTokenRepository;
-
-    private static final String DOC_RESUME = "Resume";
-    private static final String DOC_ID_PROOF = "ID Proof";
-    private static final String DOC_TRANSCRIPT = "Transcript";
-
-    // ==========================================================
-    // GET STUDENT PROFILE
-    // ==========================================================
 
     @Transactional(readOnly = true)
     public StudentApplicationResponse getStudentProfile(Long personId) {
 
         log.info(
-                "Fetching integrated core tables profile for personId: {}",
+                "Fetching complete student application for personId: {}",
                 personId
         );
 
@@ -62,288 +61,532 @@ public class AdminStudentApplicationService {
                 studentApplicationRepository
                         .findByPersonPersonId(personId)
                         .orElseThrow(() ->
-                                new RuntimeException("Application Not Found"));
+                                new RuntimeException(
+                                        "Application Not Found"
+                                )
+                        );
 
         Person person = application.getPerson();
 
+        if (person == null) {
+            throw new RuntimeException(
+                    "Person Not Found for Application"
+            );
+        }
+
+        Long actualPersonId = person.getPersonId();
+
         boolean invitationSent =
                 invitationTokenRepository
-                        .findTopByStudentApplicationOrderByCreatedAtDesc(application)
+                        .findTopByStudentApplicationOrderByCreatedAtDesc(
+                                application
+                        )
                         .isPresent();
 
-        // ======================================================
-        // CONTACTS
-        // ======================================================
-
-        List<PersonContact> contacts =
+        List<PersonContact> contactEntities =
                 personContactRepository
-                        .findByPersonPersonId(person.getPersonId());
+                        .findByPersonPersonId(
+                                actualPersonId
+                        );
 
-        // ======================================================
-        // ADDRESS
-        // ======================================================
-
-        List<PersonAddress> addresses =
+        List<PersonAddress> addressEntities =
                 personAddressRepository
-                        .findByPersonPersonId(person.getPersonId());
+                        .findByPersonPersonId(
+                                actualPersonId
+                        );
 
-        PersonAddress address =
-                addresses.isEmpty()
-                        ? null
-                        : addresses.get(0);
-
-        // ======================================================
-        // VISA
-        // ======================================================
-
-        List<PersonVisa> visas =
-                personVisaRepository
-                        .findByPersonPersonId(person.getPersonId());
-
-        PersonVisa visa =
-                visas.isEmpty()
-                        ? null
-                        : visas.get(0);
-
-        // ======================================================
-        // EDUCATION
-        // ======================================================
-
-        List<PersonEducation> eduEntities =
-                personEducationRepository
-                        .findByPersonPersonId(person.getPersonId());
-
-        List<EducationRequest> eduList =
+        List<PersonAddressDto> addressList =
                 new ArrayList<>();
 
-        for (PersonEducation edu : eduEntities) {
+        String houseNumber = null;
+        String addressLine = null;
+        String city = null;
+        String state = null;
+        String country = null;
+        String zipcode = null;
 
-            EducationRequest eduDto =
+        for (PersonAddress address : addressEntities) {
+
+            PersonAddressDto dto =
+                    new PersonAddressDto();
+
+            dto.setAddressId(
+                    address.getAddressId()
+            );
+
+            dto.setAddressTypeId(
+                    address.getAddressType() != null
+                            ? address.getAddressType()
+                              .getAddressTypeId()
+                            : null
+            );
+
+            dto.setAddressTypeName(
+                    address.getAddressType() != null
+                            ? address.getAddressType()
+                              .getAddressTypeName()
+                            : null
+            );
+
+            dto.setAddressLine1(
+                    address.getAddressLine1()
+            );
+
+            dto.setAddressLine2(
+                    address.getAddressLine2()
+            );
+
+            dto.setCity(
+                    address.getCity()
+            );
+
+            dto.setState(
+                    address.getState()
+            );
+
+            dto.setCountry(
+                    address.getCountry()
+            );
+
+            dto.setZipCode(
+                    address.getZipcode()
+            );
+
+            addressList.add(dto);
+
+            if (addressLine == null) {
+
+                houseNumber =
+                        address.getAddressLine2();
+
+                addressLine =
+                        address.getAddressLine1();
+
+                city =
+                        address.getCity();
+
+                state =
+                        address.getState();
+
+                country =
+                        address.getCountry();
+
+                zipcode =
+                        address.getZipcode();
+            }
+        }
+
+        List<PersonVisa> visaEntities =
+                personVisaRepository
+                        .findByPersonPersonId(
+                                actualPersonId
+                        );
+
+        List<PersonVisaDto> visaList =
+                new ArrayList<>();
+
+        String visaType = null;
+        String eadType = null;
+        java.time.LocalDate visaExpiryDate = null;
+
+        for (PersonVisa visa : visaEntities) {
+
+            PersonVisaDto dto =
+                    new PersonVisaDto();
+
+            dto.setPersonVisaId(
+                    visa.getPersonVisaId()
+            );
+
+            dto.setVisaType(
+                    visa.getVisaType()
+            );
+
+            dto.setEadType(
+                    visa.getEadType()
+            );
+
+            dto.setVisaExpiryDate(
+                    visa.getVisaExpiryDate()
+            );
+
+            visaList.add(dto);
+
+            if (visaType == null) {
+
+                visaType =
+                        visa.getVisaType();
+
+                eadType =
+                        visa.getEadType();
+
+                visaExpiryDate =
+                        visa.getVisaExpiryDate();
+            }
+        }
+
+        List<PersonEducation> educationEntities =
+                personEducationRepository
+                        .findByPersonPersonId(
+                                actualPersonId
+                        );
+
+        List<EducationRequest> educationList =
+                new ArrayList<>();
+
+        for (PersonEducation education : educationEntities) {
+
+            EducationRequest dto =
                     new EducationRequest();
 
-            eduDto.setInstituteName(
-                    edu.getInstituteName()
+            dto.setInstituteName(
+                    education.getInstituteName()
             );
 
-            eduDto.setQualification(
-                    edu.getQualification()
+            dto.setQualification(
+                    education.getQualification()
             );
 
-            eduDto.setFieldOfStudy(
-                    edu.getFieldOfStudy()
+            dto.setFieldOfStudy(
+                    education.getFieldOfStudy()
             );
 
-            if (edu.getPassingYear() != null) {
+            if (education.getPassingYear() != null) {
 
-                eduDto.setPassingYear(
+                dto.setPassingYear(
                         String.valueOf(
-                                edu.getPassingYear()
+                                education.getPassingYear()
                         )
                 );
             }
 
-            eduList.add(eduDto);
+            educationList.add(dto);
         }
 
-        // ======================================================
-        // EXPERIENCE
-        // ======================================================
-
-        List<PersonWorkExperience> expEntities =
+        List<PersonWorkExperience> experienceEntities =
                 personWorkExperienceRepository
-                        .findByPersonPersonId(person.getPersonId());
-
-        List<ExperienceRequest> expList =
-                new ArrayList<>();
-
-        for (PersonWorkExperience exp : expEntities) {
-
-            ExperienceRequest expDto =
-                    new ExperienceRequest();
-
-            // Company
-            expDto.setCompanyName(
-                    exp.getCompanyName()
-            );
-
-            // Designation
-            expDto.setDesignation(
-                    exp.getDesignation()
-            );
-
-            // Start Date
-            expDto.setStartDate(
-                    exp.getStartDate()
-            );
-
-            // End Date
-            expDto.setEndDate(
-                    exp.getEndDate()
-            );
-
-
-
-            expList.add(expDto);
-        }
-        // ======================================================
-        // DOCUMENTS
-        // ======================================================
-
-        List<PersonDocument> docEntities =
-                personDocumentRepository
                         .findByPersonPersonId(
-                                person.getPersonId()
+                                actualPersonId
                         );
 
-        String resumeUrl = null;
-        String transcriptUrl = null;
-        String idProofUrl = null;
+        List<ExperienceRequest> experienceList =
+                new ArrayList<>();
 
-        for (PersonDocument doc : docEntities) {
+        for (PersonWorkExperience experience :
+                experienceEntities) {
 
-            if (doc.getDocumentType() == null) {
-                continue;
-            }
+            ExperienceRequest dto =
+                    new ExperienceRequest();
 
-            String documentName = doc.getDocumentType();
+            dto.setCompanyName(
+                    experience.getCompanyName()
+            );
 
-            String documentUrl =
+            dto.setDesignation(
+                    experience.getDesignation()
+            );
+
+            dto.setStartDate(
+                    experience.getStartDate()
+            );
+
+            dto.setEndDate(
+                    experience.getEndDate()
+            );
+
+            experienceList.add(dto);
+        }
+
+        List<PersonDocument> documentEntities =
+                personDocumentRepository
+                        .findByPersonPersonId(
+                                actualPersonId
+                        );
+
+        List<PersonDocumentDto> documentList =
+                new ArrayList<>();
+
+        String resume = null;
+        String transcript = null;
+        String idProof = null;
+
+        for (PersonDocument document : documentEntities) {
+
+            PersonDocumentDto dto =
+                    new PersonDocumentDto();
+
+            dto.setPersonDocumentId(
+                    document.getPersonDocumentId()
+            );
+
+            dto.setDocumentType(
+                    document.getDocumentType()
+            );
+
+            dto.setDocumentNumber(
+                    document.getDocumentNumber()
+            );
+
+            dto.setFileName(
+                    document.getFileName()
+            );
+
+            dto.setContentType(
+                    document.getContentType()
+            );
+
+            dto.setFileSize(
+                    document.getFileSize()
+            );
+
+            documentList.add(dto);
+
+            String documentPath =
                     "/api/person-documents/"
-                            + doc.getPersonDocumentId()
+                            + document.getPersonDocumentId()
                             + "/file";
 
-            if (DOC_RESUME.equals(documentName)) {
+            String documentType =
+                    document.getDocumentType();
 
-                resumeUrl = documentUrl;
+            if (documentType != null) {
 
-            } else if (DOC_TRANSCRIPT.equals(documentName)) {
+                String normalizedType =
+                        documentType
+                                .trim()
+                                .toUpperCase();
 
-                transcriptUrl = documentUrl;
+                if (
+                        normalizedType.contains("RESUME")
+                                || normalizedType.contains("CV")
+                ) {
 
-            } else if (DOC_ID_PROOF.equals(documentName)) {
+                    resume = documentPath;
 
-                idProofUrl = documentUrl;
+                } else if (
+                        normalizedType.contains("TRANSCRIPT")
+                                || normalizedType.contains("ACADEMIC")
+                ) {
+
+                    transcript = documentPath;
+
+                } else if (
+                        normalizedType.contains("ID")
+                                || normalizedType.contains("PASSPORT")
+                                || normalizedType.contains("DRIVER")
+                ) {
+
+                    idProof = documentPath;
+                }
             }
         }
-        // ======================================================
-        // FINAL RESPONSE
-        // ======================================================
+
+        List<PersonEmergencyContact>
+                emergencyContactEntities =
+                personEmergencyContactRepository
+                        .findByPersonPersonId(
+                                actualPersonId
+                        );
+
+        List<PersonEmergencyContactResponse>
+                emergencyContactList =
+                new ArrayList<>();
+
+        for (PersonEmergencyContact contact :
+                emergencyContactEntities) {
+
+            PersonEmergencyContactResponse dto =
+                    new PersonEmergencyContactResponse();
+
+            dto.setEmergencyContactId(
+                    contact.getEmergencyContactId()
+            );
+
+            dto.setPersonId(
+                    actualPersonId
+            );
+
+            dto.setContactName(
+                    contact.getContactName()
+            );
+
+            dto.setRelationship(
+                    contact.getRelationship()
+            );
+
+            dto.setPhoneNumber(
+                    contact.getPhoneNumber()
+            );
+
+            dto.setAddressLine1(
+                    contact.getAddressLine1()
+            );
+
+            dto.setAddressLine2(
+                    contact.getAddressLine2()
+            );
+
+            dto.setCity(
+                    contact.getCity()
+            );
+
+            dto.setState(
+                    contact.getState()
+            );
+
+            dto.setCountry(
+                    contact.getCountry()
+            );
+
+            dto.setZipcode(
+                    contact.getZipcode()
+            );
+
+            dto.setCreatedAt(
+                    contact.getCreatedAt()
+            );
+
+            dto.setUpdatedAt(
+                    contact.getUpdatedAt()
+            );
+
+            emergencyContactList.add(dto);
+        }
+
+        String applicationStage = null;
+        Long applicationStageId = null;
+
+        if (application.getApplicationStage() != null) {
+
+            applicationStage =
+                    application
+                            .getApplicationStage()
+                            .getApplicationStageName();
+
+            applicationStageId =
+                    application
+                            .getApplicationStage()
+                            .getApplicationStageId();
+        }
+
+        Long genderId = null;
+
+        if (person.getGender() != null) {
+
+            genderId =
+                    person
+                            .getGender()
+                            .getGenderId();
+        }
+
+        Long nationalityId = null;
+
+        if (person.getNationality() != null) {
+
+            nationalityId =
+                    person
+                            .getNationality()
+                            .getNationalityId();
+        }
+
+        Integer birthYear = null;
+
+        if (person.getBirthYear() != null) {
+
+            birthYear =
+                    person
+                            .getBirthYear()
+                            .getValue();
+        }
+
+        String phoneCountryCode =
+                getPhoneCountryCode(
+                        contactEntities,
+                        "PRIMARY_PHONE"
+                );
+
+        String alternateCountryCode =
+                getPhoneCountryCode(
+                        contactEntities,
+                        "ALTERNATE_PHONE"
+                );
 
         return StudentApplicationResponse.builder()
 
-                .personId(person.getPersonId())
+                .personId(
+                        actualPersonId
+                )
 
-                .firstName(person.getFirstName())
-                .middleName(person.getMiddleName())
-                .lastName(person.getLastName())
+                .firstName(
+                        person.getFirstName()
+                )
 
-                // Contacts
+                .middleName(
+                        person.getMiddleName()
+                )
+
+                .lastName(
+                        person.getLastName()
+                )
+
+                .genderId(
+                        genderId
+                )
+
+                .nationalityId(
+                        nationalityId
+                )
+
+                .birthYear(
+                        birthYear
+                )
+
                 .email(
                         getContactValue(
-                                contacts,
+                                contactEntities,
                                 "PRIMARY_EMAIL",
                                 "ALTERNATE_EMAIL"
                         )
                 )
 
-                .phone(
-                        getContactValue(
-                                contacts,
-                                "PRIMARY_PHONE",
-                                "ALTERNATE_PHONE"
-                        )
-                )
-
-                .alternatePhone(
-                        getContactValue(
-                                contacts,
-                                "ALTERNATE_PHONE",
-                                null
-                        )
-                )
-
                 .alternateEmail(
                         getContactValue(
-                                contacts,
+                                contactEntities,
                                 "ALTERNATE_EMAIL",
                                 null
                         )
                 )
 
-                // ==================================================
-                // ADDRESS
-                // ==================================================
-
-                .addressLine(
-                        address != null
-                                ? address.getAddressLine1()
-                                : null
+                .phoneCountryCode(
+                        phoneCountryCode
                 )
 
-                .city(
-                        address != null
-                                ? address.getCity()
-                                : null
+                .phone(
+                        getContactValue(
+                                contactEntities,
+                                "PRIMARY_PHONE",
+                                "ALTERNATE_PHONE"
+                        )
                 )
 
-                .state(
-                        address != null
-                                ? address.getState()
-                                : null
+                .alternateCountryCode(
+                        alternateCountryCode
                 )
 
-                .country(
-                        address != null
-                                ? address.getCountry()
-                                : null
+                .alternatePhone(
+                        getContactValue(
+                                contactEntities,
+                                "ALTERNATE_PHONE",
+                                null
+                        )
                 )
 
-                .zipcode(
-                        address != null
-                                ? address.getZipcode()
-                                : null
+                .applicationStageId(
+                        applicationStageId
                 )
-
-                // ==================================================
-                // VISA
-                // ==================================================
-
-                .visaType(
-                        visa != null
-                                ? visa.getVisaType()
-                                : null
-                )
-
-                .eadType(
-                        visa != null
-                                ? visa.getEadType()
-                                : null
-                )
-
-                .visaExpiryDate(
-                        visa != null
-                                ? visa.getVisaExpiryDate()
-                                : null
-                )
-
-                // ==================================================
-                // DOCUMENTS
-                // ==================================================
-
-                .resume(resumeUrl)
-                .transcript(transcriptUrl)
-                .idProof(idProofUrl)
-
-                // ==================================================
-                // APPLICATION
-                // ==================================================
 
                 .applicationStage(
-                        application.getApplicationStage() != null
-                                ? application
-                                  .getApplicationStage()
-                                  .getApplicationStageName()
-                                : null
+                        applicationStage
                 )
 
                 .appliedDate(
@@ -354,24 +597,99 @@ public class AdminStudentApplicationService {
                         application.getAdmissionDate()
                 )
 
-                .invitationSent(invitationSent)
-
                 .recheckReason(
                         application.getRecheckReason()
                 )
 
-                .educations(eduList)
-                .experiences(expList)
+                .currentStep(
+                        application.getCurrentStep()
+                )
+
+                .houseNumber(
+                        houseNumber
+                )
+
+                .addressLine(
+                        addressLine
+                )
+
+                .city(
+                        city
+                )
+
+                .state(
+                        state
+                )
+
+                .country(
+                        country
+                )
+
+                .zipcode(
+                        zipcode
+                )
+
+                .addresses(
+                        addressList
+                )
+
+                .visaType(
+                        visaType
+                )
+
+                .eadType(
+                        eadType
+                )
+
+                .visaExpiryDate(
+                        visaExpiryDate
+                )
+
+                .visas(
+                        visaList
+                )
+
+                .resume(
+                        resume
+                )
+
+                .transcript(
+                        transcript
+                )
+
+                .idProof(
+                        idProof
+                )
+
+                .documents(
+                        documentList
+                )
+
+                .educations(
+                        educationList
+                )
+
+                .experiences(
+                        experienceList
+                )
+
+                .emergencyContacts(
+                        emergencyContactList
+                )
+
+                .invitationSent(
+                        invitationSent
+                )
 
                 .build();
     }
 
-    // ==========================================================
-    // GET ALL SUBMITTED APPLICATIONS
-    // ==========================================================
-
     @Transactional(readOnly = true)
     public List<AdminApplicationListResponse> getAllApplications() {
+
+        log.info(
+                "Fetching all submitted student applications"
+        );
 
         List<StudentApplication> applications =
                 studentApplicationRepository
@@ -382,11 +700,18 @@ public class AdminStudentApplicationService {
         List<AdminApplicationListResponse> response =
                 new ArrayList<>();
 
-        for (StudentApplication app : applications) {
+        for (StudentApplication application :
+                applications) {
 
-            Person person = app.getPerson();
+            Person person =
+                    application.getPerson();
 
             if (person == null) {
+
+                log.warn(
+                        "Skipping application because person is null"
+                );
+
                 continue;
             }
 
@@ -424,23 +749,24 @@ public class AdminStudentApplicationService {
             );
 
             dto.setApplicationStage(
-                    app.getApplicationStage() != null
-                            ? app.getApplicationStage()
+                    application.getApplicationStage() != null
+                            ? application
+                              .getApplicationStage()
                               .getApplicationStageName()
                             : null
             );
 
-            dto.setBatchName(null);
+            dto.setBatchName(
+                    null
+            );
 
-            response.add(dto);
+            response.add(
+                    dto
+            );
         }
 
         return response;
     }
-
-    // ==========================================================
-    // CONTACT HELPER
-    // ==========================================================
 
     private String getContactValue(
             List<PersonContact> contacts,
@@ -448,44 +774,129 @@ public class AdminStudentApplicationService {
             String fallbackType
     ) {
 
-        if (contacts == null || contacts.isEmpty()) {
+        if (
+                contacts == null
+                        || contacts.isEmpty()
+        ) {
+
             return null;
         }
 
-        // Primary contact
         String primaryValue =
                 contacts.stream()
-                        .filter(c ->
-                                c.getContactType() != null
+
+                        .filter(contact ->
+
+                                contact.getContactType() != null
+
                                         && primaryType.equalsIgnoreCase(
-                                        c.getContactType()
+
+                                        contact
+                                                .getContactType()
                                                 .getContactTypeName()
                                 )
                         )
-                        .map(PersonContact::getContactValue)
+
+                        .map(
+                                PersonContact::getContactValue
+                        )
+
+                        .filter(value ->
+
+                                value != null
+
+                                        && !value
+                                        .trim()
+                                        .isEmpty()
+                        )
+
                         .findFirst()
+
                         .orElse(null);
 
         if (primaryValue != null) {
+
             return primaryValue;
         }
 
-        // Fallback contact
         if (fallbackType != null) {
 
             return contacts.stream()
-                    .filter(c ->
-                            c.getContactType() != null
+
+                    .filter(contact ->
+
+                            contact.getContactType() != null
+
                                     && fallbackType.equalsIgnoreCase(
-                                    c.getContactType()
+
+                                    contact
+                                            .getContactType()
                                             .getContactTypeName()
                             )
                     )
-                    .map(PersonContact::getContactValue)
+
+                    .map(
+                            PersonContact::getContactValue
+                    )
+
+                    .filter(value ->
+
+                            value != null
+
+                                    && !value
+                                    .trim()
+                                    .isEmpty()
+                    )
+
                     .findFirst()
+
                     .orElse(null);
         }
 
         return null;
+    }
+
+    private String getPhoneCountryCode(
+            List<PersonContact> contacts,
+            String contactType
+    ) {
+
+        if (
+                contacts == null
+                        || contacts.isEmpty()
+        ) {
+
+            return null;
+        }
+
+        return contacts.stream()
+
+                .filter(contact ->
+
+                        contact.getContactType() != null
+
+                                && contactType.equalsIgnoreCase(
+
+                                contact
+                                        .getContactType()
+                                        .getContactTypeName()
+                        )
+                )
+
+                .filter(contact ->
+
+                        contact.getCountry() != null
+                )
+
+                .map(contact ->
+
+                        contact
+                                .getCountry()
+                                .getCountryName()
+                )
+
+                .findFirst()
+
+                .orElse(null);
     }
 }

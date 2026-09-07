@@ -27,4 +27,21 @@ public interface EmployeeService {
     EmployeeProfileResponse getMyProfile();
 
     List<CounsellorDropdownResponse> getCounsellorDropdown();
+
+    // =====================================================
+    // CREATE EMPLOYEE FROM EXISTING APPLICATION PERSON
+    // =====================================================
+    EmployeeResponse createEmployeeFromApplication(
+            Long personId,
+            String employeeCode,
+            java.time.LocalDate joiningDate,
+            Long departmentId,
+            Long designationId,
+            String employmentType,
+            Long employeeStatusId,
+            Long workModeId,
+            Long shiftId,
+            Long locationId,
+            java.time.LocalDate probationEndDate
+    );
 }

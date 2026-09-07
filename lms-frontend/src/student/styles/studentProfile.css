@@ -261,13 +261,14 @@
 
 .section-title {
     margin-top: 0px;
+    margin-bottom: 2px;
     font-size: 15px;
     font-weight: 700;
     color: #1e293b;
 }
 
 .section-subtitle {
-    margin-top: -10px;
+    margin-top: 0px;
     font-size: 13px;
     color: #64748b;
 }
@@ -282,7 +283,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 105px; 
+    width: 105px;
     height: 28px;
     border-radius: 12px;
     font-size: 12px;
@@ -304,7 +305,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    width: 96px; 
+    width: 96px;
     height: 34px;
     padding: 0;
     border-radius: 8px;

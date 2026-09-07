@@ -822,12 +822,7 @@ body{
     height: 4px;
 
     background:
-        linear-gradient(
-            90deg,
-            #1f4e8c 0%,
-            #2563a6 45%,
-            #00a8e8 100%
-        );
+       #1d5fe0;
 }
 
 
@@ -1211,12 +1206,7 @@ body{
 
     border-radius: 10px;
 
-    background:
-        linear-gradient(
-            135deg,
-            #1f4e8c 0%,
-            #285f9f 100%
-        );
+    background:#1d5fe0;
 
     color: #ffffff;
 
@@ -1242,11 +1232,7 @@ body{
 
 .support-submit-btn:hover:not(:disabled) {
     background:
-        linear-gradient(
-            135deg,
-            #193f73 0%,
-            #214f86 100%
-        );
+     #1d5fe0;
 
     border-color: #193f73;
 

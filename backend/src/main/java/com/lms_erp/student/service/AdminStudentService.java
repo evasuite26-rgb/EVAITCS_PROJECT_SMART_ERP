@@ -42,6 +42,25 @@ public class AdminStudentService {
                         .findByApplicationStage(enrolledStage);
 
         return applications.stream()
+
+                // =================================================
+                // ONLY STUDENTS
+                // =================================================
+                // A StudentApplication becomes a student only when
+                // it has been assigned to a StudentBatch.
+                //
+                // Employee enrollment does NOT create StudentBatch,
+                // so employees are excluded here.
+                // =================================================
+
+                .filter(application ->
+                        studentBatchRepository
+                                .findByStudentApplicationPersonPersonId(
+                                        application.getPersonId()
+                                )
+                                .isPresent()
+                )
+
                 .map(application -> {
 
                     AdminStudentResponse dto =
@@ -72,6 +91,10 @@ public class AdminStudentService {
                                         .getApplicationStage()
                                         .getApplicationStageName()
                         );
+
+                        dto.setAdmissionDate(
+                                application.getAdmissionDate()
+                        );
                     }
 
                     // =================================================
@@ -83,19 +106,23 @@ public class AdminStudentService {
                         String firstName =
                                 application.getPerson().getFirstName() == null
                                         ? ""
-                                        : application.getPerson().getFirstName().trim();
+                                        : application.getPerson()
+                                          .getFirstName()
+                                          .trim();
 
                         String middleName =
                                 application.getPerson().getMiddleName() == null
                                         ? ""
-                                        : application.getPerson().getMiddleName().trim();
+                                        : application.getPerson()
+                                          .getMiddleName()
+                                          .trim();
 
                         String lastName =
                                 application.getPerson().getLastName() == null
                                         ? ""
-                                        : application.getPerson().getLastName().trim();
-
-
+                                        : application.getPerson()
+                                          .getLastName()
+                                          .trim();
 
                         String fullName =
                                 (firstName + " " + middleName + " " + lastName)

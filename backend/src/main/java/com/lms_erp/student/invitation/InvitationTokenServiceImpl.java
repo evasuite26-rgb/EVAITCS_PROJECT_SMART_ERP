@@ -175,4 +175,61 @@ public class InvitationTokenServiceImpl implements InvitationTokenService {
 
         tokenRepository.save(invitation);
     }
+
+    // =====================================================
+// NEW METHOD for temporary fix
+// =====================================================
+
+    @Override
+    @Transactional
+    public String getOrCreateInvitationLink(
+            StudentApplication studentApplication
+    ) {
+
+        ApplicationInvitationToken invitation = tokenRepository
+                .findByStudentApplication(studentApplication)
+                .orElse(null);
+
+
+        // Token already exists
+        if (invitation != null
+                && invitation.getToken() != null) {
+
+            return frontendUrl
+                    + "/application/start/"
+                    + invitation.getToken();
+        }
+
+
+        // Token does not exist → create new token
+        ApplicationInvitationToken newInvitation =
+                new ApplicationInvitationToken();
+
+        newInvitation.setStudentApplication(studentApplication);
+
+        newInvitation.setToken(
+                UUID.randomUUID().toString()
+        );
+
+        newInvitation.setStatus(
+                InvitationStatus.SENT
+        );
+
+        newInvitation.setSentAt(
+                LocalDateTime.now()
+        );
+
+        newInvitation.setAcceptedAt(null);
+
+        newInvitation.setExpiryTime(
+                LocalDateTime.now().plusDays(7)
+        );
+
+        tokenRepository.save(newInvitation);
+
+
+        return frontendUrl
+                + "/application/start/"
+                + newInvitation.getToken();
+    }
 }

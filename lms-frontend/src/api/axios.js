@@ -28,12 +28,12 @@ api.interceptors.request.use(
             config.headers.Authorization =
                 `Bearer ${token}`;
         }
-
-        if (config.data instanceof FormData) {
-            config.headers["Content-Type"] =
-                "multipart/form-data";
-        }
-
+if (config.data instanceof FormData) {
+    // Let the browser/axios generate the Content-Type with the
+    // multipart boundary automatically. Setting it manually here
+    // (without a boundary) breaks multipart parsing server-side.
+    delete config.headers["Content-Type"];
+}
         return config;
     },
 

@@ -50,10 +50,9 @@ public class FollowupService {
     private final LeadScoreService leadScoreService;
     private final CurrentUserService currentUserService;
 
-
-    // =====================================================
-    // ADD FOLLOW-UP
-    // =====================================================
+// =====================================================
+// ADD FOLLOW-UP
+// =====================================================
 
     @Transactional
     public void addFollowup(FollowupRequest request) {
@@ -62,80 +61,529 @@ public class FollowupService {
         // LOAD LEAD
         // =====================================================
 
-        Lead lead = leadRepository.findById(request.getPersonId())
-                .orElseThrow(() ->
-                        new RuntimeException("Lead not found"));
+        Lead lead =
+                leadRepository.findById(
+                                request.getPersonId()
+                        )
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Lead not found"
+                                )
+                        );
 
 
         // =====================================================
         // LOAD EMPLOYEE
         // =====================================================
 
-        Employee employee = employeeRepository
-                .findById(request.getEmployeePersonId())
-                .orElseThrow(() ->
-                        new RuntimeException("Employee not found"));
+        Employee employee =
+                employeeRepository.findById(
+                                request.getEmployeePersonId()
+                        )
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Employee not found"
+                                )
+                        );
 
 
-        int retryCount = followupRepository
-                .findTopByLead_PersonIdAndFollowupStatusOrderByCreatedAtDesc(
-                        lead.getPersonId(),
-                        FollowupStatus.PENDING
-                )
-                .map(previousFollowup ->
-                        previousFollowup.getRetryCount() + 1
-                )
-                .orElse(0);
+        // =====================================================
+        // CURRENT TIME
+        // =====================================================
+
+        LocalDateTime now =
+                LocalDateTime.now();
+
+
+        // =====================================================
+        // CHECK CALLBACK
+        // =====================================================
+
+        boolean isCallbackRequested =
+                "CALLBACK_REQUESTED".equalsIgnoreCase(
+                        request.getActionResult()
+                );
+
+
+        // =====================================================
+        // CHECK SMS REPLIED
+        // =====================================================
+
+        boolean isSmsReplied =
+                "SMS_REPLIED".equalsIgnoreCase(
+                        request.getActionResult()
+                );
+
+
+        // =====================================================
+        // CALLBACK TIME
+        // =====================================================
+
+        LocalDateTime callbackScheduledAt = null;
+
+
+        if (isCallbackRequested) {
+
+            // -------------------------------------------------
+            // CALLBACK DATE/TIME REQUIRED
+            // -------------------------------------------------
+
+            if (request.getCallbackScheduledAt() == null) {
+
+                throw new RuntimeException(
+                        "Callback date and time are required."
+                );
+            }
+
+
+            // -------------------------------------------------
+            // CALLBACK MUST BE FUTURE
+            // -------------------------------------------------
+
+            if (!request.getCallbackScheduledAt()
+                    .isAfter(now)) {
+
+                throw new RuntimeException(
+                        "Callback date and time must be in the future."
+                );
+            }
+
+
+            callbackScheduledAt =
+                    request.getCallbackScheduledAt();
+        }
+
+
+        // =====================================================
+        // SMS REPLIED NEXT FOLLOW-UP TIME
+        // =====================================================
+
+        LocalDateTime nextFollowupAt = null;
+
+
+        if (isSmsReplied) {
+
+            // -------------------------------------------------
+            // TIME IS REQUIRED FOR SCHEDULED SMS REPLY
+            // -------------------------------------------------
+
+            if (request.getNextFollowupAt() == null) {
+
+                throw new RuntimeException(
+                        "Next follow-up date and time are required."
+                );
+            }
+
+
+            // -------------------------------------------------
+            // MUST BE FUTURE
+            // -------------------------------------------------
+
+            if (!request.getNextFollowupAt()
+                    .isAfter(now)) {
+
+                throw new RuntimeException(
+                        "Next follow-up date and time must be in the future."
+                );
+            }
+
+
+            nextFollowupAt =
+                    request.getNextFollowupAt();
+        }
+
+
+        // =====================================================
+        // RETRY COUNT
+        // =====================================================
+
+        int retryCount =
+                followupRepository
+                        .findTopByLead_PersonIdAndFollowupStatusOrderByCreatedAtDesc(
+                                lead.getPersonId(),
+                                FollowupStatus.PENDING
+                        )
+                        .map(previousFollowup ->
+                                previousFollowup.getRetryCount() + 1
+                        )
+                        .orElse(0);
+
+
+        // =====================================================
+        // FOLLOW-UP STATUS
+        // =====================================================
+
+        FollowupStatus followupStatus =
+                getFollowupStatus(
+                        request.getActionResult()
+                );
+
+
+        // =====================================================
+        // SMS REPLIED WITH NEXT FOLLOW-UP
+        // =====================================================
+        //
+        // SMS reply action has happened,
+        // but a new follow-up is scheduled.
+        //
+        // Therefore keep this follow-up PENDING.
+        //
+        // =====================================================
+
+        if (isSmsReplied) {
+
+            followupStatus =
+                    FollowupStatus.PENDING;
+        }
+
+
         // =====================================================
         // CREATE FOLLOW-UP
         // =====================================================
 
-        FollowupStatus followupStatus =
-                getFollowupStatus(request.getActionResult());
+        LeadFollowup.LeadFollowupBuilder followupBuilder =
+                LeadFollowup.builder()
 
-        LeadFollowup followup = LeadFollowup.builder()
-                .lead(lead)
-                .employee(employee)
-                .followupType(request.getFollowupType())
-                .followupStatus(followupStatus)
-                .remarks(request.getRemarks())
-                .scheduledAt(LocalDateTime.now())
-                .retryCount(retryCount)
-                .build();
+                        .lead(
+                                lead
+                        )
 
-        followup = followupRepository.save(followup);
+                        .employee(
+                                employee
+                        )
+
+                        .followupType(
+                                request.getFollowupType()
+                        )
+
+                        .followupStatus(
+                                followupStatus
+                        )
+
+                        .actionResult(
+                                request.getActionResult()
+                        )
+
+                        .remarks(
+                                request.getRemarks()
+                        )
+
+                        // Record creation time
+                        .scheduledAt(
+                                now
+                        )
+
+                        // Callback time
+                        .callbackScheduledAt(
+                                callbackScheduledAt
+                        )
+
+                        // Next scheduled follow-up
+                        .nextFollowupAt(
+                                isSmsReplied
+                                        ? nextFollowupAt
+                                        : null
+                        )
+
+                        .retryCount(
+                                retryCount
+                        );
 
 
         // =====================================================
-        // CREATE REMINDER FOR PENDING FOLLOW-UP
+        // CALLBACK REQUESTED
         // =====================================================
 
-        if (followup.getFollowupStatus() == FollowupStatus.PENDING) {
+        if (isCallbackRequested) {
+
+            followupBuilder
+
+                    .actionPerformedAt(
+                            null
+                    )
+
+                    .completedAt(
+                            null
+                    )
+
+                    .nextFollowupAt(
+                            callbackScheduledAt
+                    );
+        }
+
+
+        // =====================================================
+        // SMS REPLIED
+        // =====================================================
+
+        else if (isSmsReplied) {
+
+            // -------------------------------------------------
+            // SMS reply itself happened NOW
+            // -------------------------------------------------
+
+            followupBuilder
+
+                    .actionPerformedAt(
+                            now
+                    )
+
+                    .completedAt(
+                            null
+                    )
+
+                    .nextFollowupAt(
+                            nextFollowupAt
+                    );
+        }
+
+
+        // =====================================================
+        // NORMAL FOLLOW-UP
+        // =====================================================
+
+        else {
+
+            followupBuilder
+                    .actionPerformedAt(
+                            now
+                    );
+
+
+            if (followupStatus ==
+                    FollowupStatus.COMPLETED) {
+
+                followupBuilder
+                        .completedAt(
+                                now
+                        );
+            }
+        }
+
+
+        // =====================================================
+        // BUILD
+        // =====================================================
+
+        LeadFollowup followup =
+                followupBuilder.build();
+
+
+        // =====================================================
+        // SAVE FOLLOW-UP
+        // =====================================================
+
+        followup =
+                followupRepository.save(
+                        followup
+                );
+
+
+        // =====================================================
+        // CALLBACK REMINDER
+        // =====================================================
+
+        if (isCallbackRequested) {
+
+            ReminderSchedule reminder =
+                    ReminderSchedule.builder()
+
+                            .followup(
+                                    followup
+                            )
+
+                            .reminderTime(
+                                    callbackScheduledAt
+                            )
+
+                            .reminderType(
+                                    request.getFollowupType()
+                                            .name()
+                            )
+
+                            .reminderStatus(
+                                    "PENDING"
+                            )
+
+                            .isCompleted(
+                                    false
+                            )
+
+                            .notificationSent(
+                                    false
+                            )
+
+                            .adminEscalationSent(
+                                    false
+                            )
+
+                            .build();
+
+
+            reminderRepository.save(
+                    reminder
+            );
+
+
+            // -------------------------------------------------
+            // UPDATE LEAD NEXT FOLLOW-UP
+            // -------------------------------------------------
+
+            lead.setNextFollowupDate(
+                    callbackScheduledAt
+            );
+        }
+
+
+        // =====================================================
+        // SMS REPLIED SCHEDULED FOLLOW-UP
+        // =====================================================
+
+        else if (
+                isSmsReplied
+                        && nextFollowupAt != null
+        ) {
 
             LocalDateTime reminderTime =
-                    calculateNextReminder(retryCount);
+                    nextFollowupAt;
+
+
+            // -------------------------------------------------
+            // UPDATE FOLLOW-UP
+            // -------------------------------------------------
+
+            followup.setNextFollowupAt(
+                    reminderTime
+            );
+
+            followupRepository.save(
+                    followup
+            );
+
+
+            // -------------------------------------------------
+            // CREATE REMINDER
+            // -------------------------------------------------
+
+            ReminderSchedule reminder =
+                    ReminderSchedule.builder()
+
+                            .followup(
+                                    followup
+                            )
+
+                            .reminderTime(
+                                    reminderTime
+                            )
+
+                            .reminderType(
+                                    request.getFollowupType()
+                                            .name()
+                            )
+
+                            .reminderStatus(
+                                    "PENDING"
+                            )
+
+                            .isCompleted(
+                                    false
+                            )
+
+                            .notificationSent(
+                                    false
+                            )
+
+                            .adminEscalationSent(
+                                    false
+                            )
+
+                            .build();
+
+
+            reminderRepository.save(
+                    reminder
+            );
+
+
+            // -------------------------------------------------
+            // UPDATE LEAD NEXT FOLLOW-UP
+            // -------------------------------------------------
+
+            lead.setNextFollowupDate(
+                    reminderTime
+            );
+        }
+
+
+        // =====================================================
+        // NORMAL PENDING FOLLOW-UP
+        // =====================================================
+
+        else if (
+                followup.getFollowupStatus()
+                        == FollowupStatus.PENDING
+        ) {
+
+            LocalDateTime reminderTime =
+                    calculateNextReminder(
+                            retryCount
+                    );
+
 
             if (reminderTime != null) {
 
-                followup.setNextFollowupAt(reminderTime);
+                followup.setNextFollowupAt(
+                        reminderTime
+                );
 
-                followupRepository.save(followup);
+                followupRepository.save(
+                        followup
+                );
 
 
                 ReminderSchedule reminder =
                         ReminderSchedule.builder()
-                                .followup(followup)
-                                .reminderTime(reminderTime)
-                                .reminderType(
-                                        request.getFollowupType().name()
+
+                                .followup(
+                                        followup
                                 )
-                                .isCompleted(false)
-                                .notificationSent(false)
+
+                                .reminderTime(
+                                        reminderTime
+                                )
+
+                                .reminderType(
+                                        request.getFollowupType()
+                                                .name()
+                                )
+
+                                .reminderStatus(
+                                        "PENDING"
+                                )
+
+                                .isCompleted(
+                                        false
+                                )
+
+                                .notificationSent(
+                                        false
+                                )
+
+                                .adminEscalationSent(
+                                        false
+                                )
+
                                 .build();
 
-                reminderRepository.save(reminder);
 
-                lead.setNextFollowupDate(reminderTime);
+                reminderRepository.save(
+                        reminder
+                );
+
+
+                lead.setNextFollowupDate(
+                        reminderTime
+                );
             }
         }
 
@@ -144,19 +592,36 @@ public class FollowupService {
         // CREATE LEAD ACTIVITY
         // =====================================================
 
-        LeadActivity activity = LeadActivity.builder()
-                .lead(lead)
-                .employee(employee)
-                .communicationType(
-                        request.getFollowupType().name()
-                )
-                .communicationStatus(
-                        request.getActionResult()
-                )
-                .remarks(request.getRemarks())
-                .build();
+        LeadActivity activity =
+                LeadActivity.builder()
 
-        leadActivityRepository.save(activity);
+                        .lead(
+                                lead
+                        )
+
+                        .employee(
+                                employee
+                        )
+
+                        .communicationType(
+                                request.getFollowupType()
+                                        .name()
+                        )
+
+                        .communicationStatus(
+                                request.getActionResult()
+                        )
+
+                        .remarks(
+                                request.getRemarks()
+                        )
+
+                        .build();
+
+
+        leadActivityRepository.save(
+                activity
+        );
 
 
         // =====================================================
@@ -172,25 +637,42 @@ public class FollowupService {
         // =====================================================
 
         LeadStatusMaster newStatus =
-                switch (request.getActionResult()) {
+                switch (
+                        request.getActionResult()
+                        ) {
 
                     case "INTERESTED" ->
-                            getLeadStatus("INTERESTED");
+                            getLeadStatus(
+                                    "INTERESTED"
+                            );
+
 
                     case "CONNECTED",
                          "EMAIL_SENT",
                          "SMS_SENT",
                          "SMS_REPLIED" ->
-                            getLeadStatus("CONTACTED");
+                            getLeadStatus(
+                                    "CONTACTED"
+                            );
+
 
                     case "NOT_INTERESTED" ->
-                            getLeadStatus("NOT_INTERESTED");
+                            getLeadStatus(
+                                    "NOT_INTERESTED"
+                            );
+
 
                     case "CALLBACK_REQUESTED" ->
-                            getLeadStatus("CALLBACK");
+                            getLeadStatus(
+                                    "CALLBACK"
+                            );
+
 
                     case "NO_RESPONSE" ->
-                            getLeadStatus("NO_RESPONSE");
+                            getLeadStatus(
+                                    "NO_RESPONSE"
+                            );
+
 
                     default ->
                             oldStatus;
@@ -204,9 +686,14 @@ public class FollowupService {
         if (oldStatus != null
                 && newStatus != null
                 && !oldStatus.getLeadStatusId()
-                .equals(newStatus.getLeadStatusId())) {
+                .equals(
+                        newStatus.getLeadStatusId()
+                )) {
 
-            lead.setLeadStatus(newStatus);
+            lead.setLeadStatus(
+                    newStatus
+            );
+
 
             saveStatusHistory(
                     lead,
@@ -221,12 +708,17 @@ public class FollowupService {
         // NOT INTERESTED
         // =====================================================
 
-        if ("NOT_INTERESTED".equals(
-                request.getActionResult())) {
+        if ("NOT_INTERESTED".equalsIgnoreCase(
+                request.getActionResult()
+        )) {
+
+            LocalDateTime reEngagementDate =
+                    now.plusMonths(6);
+
 
             handleNotInterestedLead(
                     lead,
-                    employee
+                    reEngagementDate
             );
         }
 
@@ -235,7 +727,9 @@ public class FollowupService {
         // SAVE LEAD
         // =====================================================
 
-        leadRepository.save(lead);
+        leadRepository.save(
+                lead
+        );
 
 
         // =====================================================
@@ -251,22 +745,19 @@ public class FollowupService {
                 0
         );
     }
-
-
-    // =====================================================
-    // HANDLE NOT INTERESTED
-    // =====================================================
+// =====================================================
+// HANDLE NOT INTERESTED
+// =====================================================
 
     private void handleNotInterestedLead(
             Lead lead,
-            Employee employee
+            LocalDateTime reEngagementDate
     ) {
 
         // -------------------------------------------------
-        // ARCHIVE LEAD
+        // DO NOT ARCHIVE
         // -------------------------------------------------
 
-//
         lead.setIsArchived(false);
 
         // -------------------------------------------------
@@ -278,21 +769,16 @@ public class FollowupService {
 
         lead.setLeadStatus(notInterestedStatus);
 
-
         // -------------------------------------------------
-        // SIX MONTH RE-ENGAGEMENT DATE
+        // RE-ENGAGEMENT DATE
         // -------------------------------------------------
-
-        LocalDateTime reEngagementDate =
-                LocalDateTime.now().plusMonths(6);
 
         lead.setReEngagementDate(
                 reEngagementDate
         );
 
-
         // -------------------------------------------------
-        // CLEAR NEXT FOLLOW-UP
+        // CLEAR NORMAL FOLLOW-UP
         // -------------------------------------------------
 
         lead.setNextFollowupDate(null);
@@ -561,12 +1047,23 @@ public class FollowupService {
                                 : null
                 )
 
+                .actionResult(
+                        followup.getActionResult()
+                )
+
                 .remarks(
                         followup.getRemarks()
                 )
 
                 .scheduledAt(
                         followup.getScheduledAt()
+                )
+                .actionPerformedAt(
+                        followup.getActionPerformedAt()
+                )
+
+                .completedAt(
+                        followup.getCompletedAt()
                 )
 
                 .nextFollowupAt(
@@ -670,16 +1167,14 @@ public class FollowupService {
 // =====================================================
 
     @Transactional
-    public void createReEngagementFollowup(
-            Lead lead) {
+    public void createReEngagementFollowup(Lead lead) {
 
         // =====================================================
-        // DUPLICATE FOLLOW-UP PROTECTION
+        // DUPLICATE PROTECTION
         // =====================================================
 
         String remarks =
                 "Automatic Re-Engagement Follow-up";
-
 
         boolean exists =
                 followupRepository
@@ -689,16 +1184,7 @@ public class FollowupService {
                                 remarks
                         );
 
-
-        // =====================================================
-        // ALREADY EXISTS
-        // =====================================================
-
         if (exists) {
-
-            // Scheduler accidentally dobara process kare
-            // to duplicate follow-up create nahi hoga.
-
             return;
         }
 
@@ -715,7 +1201,8 @@ public class FollowupService {
                         .orElseThrow(() ->
                                 new RuntimeException(
                                         "No active assignment found for re-engagement lead."
-                                ));
+                                )
+                        );
 
 
         // =====================================================
@@ -727,54 +1214,42 @@ public class FollowupService {
 
 
         // =====================================================
-        // FOLLOW-UP AFTER 2 DAYS
+        // RE-ENGAGEMENT ACTION TIME
         // =====================================================
 
+        LocalDateTime actionPerformedAt =
+                LocalDateTime.now();
+
         LocalDateTime followupTime =
-                LocalDateTime.now().plusDays(2);
+                actionPerformedAt.plusDays(2);
 
 
         // =====================================================
         // CREATE FOLLOW-UP
         // =====================================================
-
         LeadFollowup followup =
                 LeadFollowup.builder()
-
                         .lead(lead)
-
                         .employee(employee)
+                        .followupType(FollowupType.CALL)
+                        .followupStatus(FollowupStatus.PENDING)
 
-                        .followupType(
-                                FollowupType.CALL
-                        )
+                        // Automatic re-engagement follow-up
+                        .actionResult("RE_ENGAGEMENT")
 
-                        .followupStatus(
-                                FollowupStatus.PENDING
-                        )
+                        .remarks(remarks)
 
-                        .remarks(
-                                remarks
-                        )
+                        // Follow-up created/scheduled now
+                        .scheduledAt(LocalDateTime.now())
 
-                        .scheduledAt(
-                                LocalDateTime.now()
-                        )
+                        // Actual action has NOT been performed yet
+                        .actionPerformedAt(null)
 
-                        .nextFollowupAt(
-                                followupTime
-                        )
+                        .nextFollowupAt(followupTime)
 
                         .retryCount(0)
 
                         .build();
-
-
-        followup =
-                followupRepository.save(
-                        followup
-                );
-
 
         // =====================================================
         // CREATE REMINDER
@@ -808,13 +1283,12 @@ public class FollowupService {
 
 
         // =====================================================
-        // UPDATE LEAD NEXT FOLLOW-UP
+        // UPDATE NEXT FOLLOW-UP
         // =====================================================
 
         lead.setNextFollowupDate(
                 followupTime
         );
-
 
         leadRepository.save(
                 lead
