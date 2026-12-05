@@ -1,5 +1,6 @@
 package com.lms_erp.student.service;
 
+import com.lms_erp.person.dto.DocumentFileResponse;
 import com.lms_erp.student.dto.ContractResponseDto;
 import com.lms_erp.student.entity.Contract;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,4 +31,6 @@ public interface ContractService {
     );
 
     Contract getContractForStudent(Long contractId, Long personId);
+
+    DocumentFileResponse getContractFile(Long contractId);
 }

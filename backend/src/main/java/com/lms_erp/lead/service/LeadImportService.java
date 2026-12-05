@@ -1,5 +1,6 @@
 package com.lms_erp.lead.service;
 
+import com.lms_erp.lead.enums.LeadImportJobStatus;
 import com.lms_erp.employee.dto.CounsellorDropdownResponse;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.employee.repository.EmployeeRepository;
@@ -20,6 +21,18 @@ import com.lms_erp.person.repository.PersonContactRepository;
 import com.lms_erp.person.repository.PersonRepository;
 
 import com.lms_erp.security.CurrentUserService;
+import com.lms_erp.student.entity.ApplicationStageMaster;
+import com.lms_erp.student.entity.StudentApplication;
+import com.lms_erp.student.repository.ApplicationStageRepository;
+import com.lms_erp.student.repository.StudentApplicationRepository;
+import com.lms_erp.user.entity.Role;
+import com.lms_erp.user.entity.User;
+import com.lms_erp.user.entity.UserRole;
+import com.lms_erp.user.repository.RoleRepository;
+import com.lms_erp.user.repository.UserRepository;
+import com.lms_erp.user.repository.UserRoleRepository;
+
+import java.security.SecureRandom;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -44,13 +57,25 @@ public class LeadImportService {
     private final EmployeeRepository employeeRepository;
     private final LeadAssignmentService leadAssignmentService;
     private final LeadImportMappingRepository leadImportMappingRepository;
-    private final LeadDistributionHistoryRepository leadDistributionHistoryRepository;
+
     private final LeadImportAuditLogRepository leadImportAuditLogRepository;
     private final PersonRepository personRepository;
     private final PersonContactRepository personContactRepository;
     private final LeadStatusMasterRepository leadStatusMasterRepository;
     private final ContactTypeMasterRepository contactTypeRepository;
     private final CurrentUserService currentUserService;
+    private final StudentApplicationRepository studentApplicationRepository;
+    private final ApplicationStageRepository applicationStageRepository;
+
+    private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final UserRoleRepository userRoleRepository;
+
+    private static final String PASSWORD_CHARACTERS =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+    private static final SecureRandom PASSWORD_RANDOM =
+            new SecureRandom();
     public LeadImportJobResponse uploadFile(
             MultipartFile file,
             String assignmentType,
@@ -76,7 +101,7 @@ public class LeadImportService {
                     .importedBy(importer)
                     .assignmentType(assignmentType)
                     .assignedEmployee(assignedEmployee)
-                    .status("UPLOADED")
+                    .status(LeadImportJobStatus.UPLOADED)
                     .build();
 
             LeadImportJob savedJob = leadImportJobRepository.save(job);
@@ -104,7 +129,7 @@ public class LeadImportService {
 
                     .originalFileName(savedJob.getOriginalFileName())
 
-                    .status(savedJob.getStatus())
+                    .status(savedJob.getStatus().name())
 
                     .totalRecords(savedJob.getTotalRecords())
 
@@ -451,9 +476,7 @@ public class LeadImportService {
                         - invalidRecords
         );
 
-        job.setStatus(
-                "CLEANED"
-        );
+        job.setStatus(LeadImportJobStatus.CLEANED);
 
         leadImportJobRepository
                 .save(job);
@@ -635,9 +658,9 @@ public class LeadImportService {
     public Integer importLeads(Long importJobId) {
 
 
-                List<LeadImportStaging> records =
-                        leadImportStagingRepository
-                                .findByImportJob_ImportJobIdAndIsDuplicateFalseAndIsInvalidFalseOrderByStagingIdAsc(importJobId);
+        List<LeadImportStaging> records =
+                leadImportStagingRepository
+                        .findByImportJob_ImportJobIdAndIsDuplicateFalseAndIsInvalidFalseOrderByStagingIdAsc(importJobId);
         LeadImportJob importJob =
                 leadImportJobRepository
                         .findById(importJobId)
@@ -709,12 +732,12 @@ public class LeadImportService {
                     phone.setPerson(person);
                     phone.setContactType(phoneType);
                     phone.setContactValue(row.getPhone().trim());
-
+                    phone.setIsPrimary(true);
                     personContactRepository.save(phone);
                 }
-
                 Lead lead = Lead.builder()
                         .person(person)
+                        .createdBy(importJob.getImportedBy())
                         .importJob(importJob)
                         .leadStatus(getLeadStatus("NEW"))
                         .leadPriority(LeadPriority.WARM)
@@ -780,7 +803,7 @@ public class LeadImportService {
         importJob.setFinalRecords(
                 importedCount
         );
-        importJob.setStatus("IMPORTED");
+        importJob.setStatus(LeadImportJobStatus.IMPORTED);
 
         leadImportJobRepository.save(importJob);
 
@@ -906,18 +929,7 @@ public class LeadImportService {
             assignedLeadCount++;
         }
 
-        // =========================================
-        // DISTRIBUTION HISTORY
-        // =========================================
 
-        LeadDistributionHistory history =
-                LeadDistributionHistory.builder()
-                        .importJob(importJob)
-                        .assignedTo(counselor)
-                        .assignedBy(admin)
-                        .build();
-
-        leadDistributionHistoryRepository.save(history);
 
         // =========================================
         // AUDIT LOG
@@ -992,7 +1004,7 @@ public class LeadImportService {
 
                 .originalFileName(job.getOriginalFileName())
 
-                .status(job.getStatus())
+                .status(job.getStatus().name())
 
                 .totalRecords(job.getTotalRecords())
 
@@ -1007,7 +1019,8 @@ public class LeadImportService {
 
     private Employee getNextEmployee(int index) {
 
-        List<Employee> employees = employeeRepository.findAllCounsellors();
+        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+        List<Employee> employees = employeeRepository.findAllCounsellorsAndTeamLeads();
 
         if (employees.isEmpty()) {
             throw new RuntimeException("No counsellors found");
@@ -1024,9 +1037,9 @@ public class LeadImportService {
                 leadImportJobRepository
                         .findFirstByStatusInOrderByImportJobIdDesc(
                                 List.of(
-                                        "UPLOADED",
-                                        "CLEANED",
-                                        "IMPORTED"
+                                        LeadImportJobStatus.UPLOADED,
+                                        LeadImportJobStatus.CLEANED,
+                                        LeadImportJobStatus.IMPORTED
                                 )
                         )
                         .orElse(null);
@@ -1038,13 +1051,78 @@ public class LeadImportService {
         return LeadImportJobResponse.builder()
                 .importJobId(job.getImportJobId())
                 .originalFileName(job.getOriginalFileName())
-                .status(job.getStatus())
+                .status(job.getStatus().name())
                 .totalRecords(job.getTotalRecords())
                 .duplicateRecords(job.getDuplicateRecords())
                 .invalidRecords(job.getInvalidRecords())
                 .finalRecords(job.getFinalRecords())
                 .build();
     }
+    private String generateLeadPassword() {
+
+        StringBuilder password =
+                new StringBuilder("EVA");
+
+        for (int i = 0; i < 6; i++) {
+
+            password.append(
+                    PASSWORD_CHARACTERS.charAt(
+                            PASSWORD_RANDOM.nextInt(
+                                    PASSWORD_CHARACTERS.length()
+                            )
+                    )
+            );
+        }
+
+        return password.toString();
+    }
+
+
+    private void assignLeadRole(User user) {
+
+        Role role =
+                roleRepository
+                        .findByRoleName("LEAD")
+                        .orElseThrow(
+                                () ->
+                                        new RuntimeException(
+                                                "LEAD role not found"
+                                        )
+                        );
+
+        UserRole userRole = new UserRole();
+
+        userRole.setUser(user);
+        userRole.setRole(role);
+
+        userRoleRepository.save(userRole);
+    }
+
+
+    private void ensureLeadRole(User user) {
+
+        Role role =
+                roleRepository
+                        .findByRoleName("LEAD")
+                        .orElseThrow(
+                                () ->
+                                        new RuntimeException(
+                                                "LEAD role not found"
+                                        )
+                        );
+
+        UserRole userRole =
+                userRoleRepository
+                        .findByUser(user)
+                        .orElseGet(UserRole::new);
+
+        userRole.setUser(user);
+        userRole.setRole(role);
+
+        userRoleRepository.save(userRole);
+    }
+
+
     private LeadStatusMaster getLeadStatus(String statusName) {
 
         return leadStatusMasterRepository

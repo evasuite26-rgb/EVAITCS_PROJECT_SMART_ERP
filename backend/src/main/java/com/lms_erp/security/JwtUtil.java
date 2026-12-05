@@ -4,10 +4,11 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Value;
-import jakarta.annotation.PostConstruct;
+
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -15,11 +16,6 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
-    /**
-     * ===========================================================
-     * SECRET KEY
-     * ===========================================================
-     */
     @Value("${jwt.secret}")
     private String secretKey;
 
@@ -27,54 +23,59 @@ public class JwtUtil {
 
     @PostConstruct
     public void init() {
+        if (secretKey == null || secretKey.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException(
+                    "JWT secret must contain at least 32 bytes."
+            );
+        }
 
         key = Keys.hmacShaKeyFor(
                 secretKey.getBytes(StandardCharsets.UTF_8)
         );
     }
 
-    /**
-     * ===========================================================
-     * GENERATE JWT TOKEN
-     * ===========================================================
-     */
     public String generateToken(UserDetails userDetails) {
+        return generateToken(userDetails, null, null);
+    }
 
+    public String generateToken(UserDetails userDetails, String activeRole) {
+        return generateToken(userDetails, activeRole, null);
+    }
+
+    // Added by Shweta - 2026-11-12
+    public String generateToken(
+            UserDetails userDetails,
+            String activeRole,
+            String sessionUuid
+    ) {
         Date now = new Date();
 
-        Date expiry =
-                new Date(
-                        now.getTime()
-                                + SecurityConstants.EXPIRATION_TIME
-                );
+        Date expiry = new Date(
+                now.getTime() + SecurityConstants.EXPIRATION_TIME
+        );
 
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(userDetails.getUsername())
                 .issuer(SecurityConstants.ISSUER)
                 .issuedAt(now)
-                .expiration(expiry)
-                .signWith(key)
-                .compact();
+                .expiration(expiry);
+
+        if (activeRole != null && !activeRole.isBlank()) {
+            builder.claim("activeRole", activeRole);
+        }
+
+        if (sessionUuid != null && !sessionUuid.isBlank()) {
+            builder.claim("sid", sessionUuid);
+        }
+
+        return builder.signWith(key).compact();
     }
 
-    /**
-     * ===========================================================
-     * EXTRACT USERNAME
-     * ===========================================================
-     */
     public String extractUsername(String token) {
-
-        return extractClaims(token)
-                .getSubject();
+        return extractClaims(token).getSubject();
     }
 
-    /**
-     * ===========================================================
-     * EXTRACT CLAIMS
-     * ===========================================================
-     */
     public Claims extractClaims(String token) {
-
         return Jwts.parser()
                 .verifyWith(key)
                 .build()
@@ -82,42 +83,23 @@ public class JwtUtil {
                 .getPayload();
     }
 
-    /**
-     * ===========================================================
-     * TOKEN VALIDATION
-     * ===========================================================
-     */
-    public boolean validateToken(
-            String token,
-            UserDetails userDetails
-    ) {
+    public String extractSessionUuid(String token) {
+        return extractClaims(token).get("sid", String.class);
+    }
 
+    public boolean validateToken(String token, UserDetails userDetails) {
         try {
+            String username = extractUsername(token);
 
-            String username =
-                    extractUsername(token);
-
-            return username.equals(
-                    userDetails.getUsername()
-            ) &&
-                    !isTokenExpired(token);
-
-        } catch (JwtException | IllegalArgumentException e) {
-
+            return username.equals(userDetails.getUsername())
+                    && !isTokenExpired(token);
+        } catch (JwtException | IllegalArgumentException ex) {
             return false;
         }
     }
-    /**
-     * ===========================================================
-     * TOKEN EXPIRATION
-     * ===========================================================
-     */
-    public boolean isTokenExpired(
-            String token
-    ) {
 
-        return extractClaims(token)
-                .getExpiration()
-                .before(new Date());
+    public boolean isTokenExpired(String token) {
+        Date expiry = extractClaims(token).getExpiration();
+        return expiry == null || expiry.before(new Date());
     }
 }

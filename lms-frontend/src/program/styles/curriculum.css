@@ -1,0 +1,1653 @@
+/* ==========================================================================
+   Perfect & Compact Curriculum Management Stylesheet
+   ========================================================================== */
+
+:root {
+    --curr-primary: #2563eb;
+    --curr-primary-hover: #1d4ed8;
+    --curr-primary-light: #eff6ff;
+    --curr-primary-border: #93c5fd;
+
+    --curr-danger: #dc2626;
+    --curr-danger-hover: #b91c1c;
+    --curr-danger-light: #fef2f2;
+    --curr-danger-border: #fca5a5;
+
+    --curr-success: #16a34a;
+    --curr-success-light: #f0fdf4;
+
+    --curr-bg: #ffffff;
+    --curr-card-bg: #ffffff;
+
+    --curr-text-main: #0f172a;
+    --curr-text-muted: #64748b;
+    --curr-border: #e2e8f0;
+
+    --curr-radius-sm: 6px;
+    --curr-radius-md: 8px;
+    --curr-radius-lg: 12px;
+
+    --curr-shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+    --curr-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07);
+
+    --curr-transition: all 0.2s ease-in-out;
+}
+
+/* Base Layout */
+.curriculum-page,
+.curriculum-version-details {
+    background-color: #ffffff !important;
+    padding: 16px;
+    color: var(--curr-text-main);
+    font-family: inherit;
+}
+
+/* Topbar & Headers */
+.page-topbar,
+.curriculum-header {
+    background: #ffffff;
+    border: 1.5px solid var(--curr-border);
+    border-top: 4px solid var(--curr-primary);
+    border-radius: var(--curr-radius-md);
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--curr-shadow-sm);
+}
+
+.page-topbar h1,
+.curriculum-header h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--curr-text-main);
+    margin: 0 0 2px 0;
+}
+
+/* Curriculum Version Info Card */
+.curriculum-version-details > div:nth-child(2) {
+    background: #ffffff !important;
+    border: 1.5px solid var(--curr-primary) !important;
+    border-top: 4px solid var(--curr-primary) !important;
+    border-radius: 10px !important;
+    padding: 16px 20px !important;
+    margin-bottom: 16px !important;
+    box-shadow: var(--curr-shadow-sm) !important;
+}
+
+/* ==========================================================================
+   Strictly Restricted Green Status & Meta Badges (No Numbers)
+   ========================================================================== */
+.curriculum-version-details > div:nth-child(2) .curriculum-meta span,
+.status,
+.version-badge,
+.weeks-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 4px 10px !important;
+    border-radius: 99px !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    background-color: #f0fdf4 !important;
+    color: #16a34a !important;
+    border: 1px solid #bbf7d0 !important;
+}
+
+.status.archived {
+    background-color: #f1f5f9 !important;
+    color: #64748b !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+/* ==========================================================================
+   Milestones & Week Cards (Blue Top Accent)
+   ========================================================================== */
+.milestones-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+}
+
+.milestone-card,
+.week-card {
+    background: #ffffff;
+    border: 1.5px solid var(--curr-border);
+    border-top: 4px solid var(--curr-primary) !important;
+    border-radius: var(--curr-radius-md);
+    padding: 16px;
+    box-shadow: var(--curr-shadow-sm);
+    transition: var(--curr-transition);
+}
+
+.milestone-card:hover,
+.week-card:hover {
+    border-color: var(--curr-primary-border);
+    border-top-color: var(--curr-primary) !important;
+    box-shadow: var(--curr-shadow-md);
+}
+
+.milestone-card-heading,
+.week-number-label {
+    font-size: 0.725rem;
+    font-weight: 700;
+    color: var(--curr-primary);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.milestone-card h4,
+.week-card h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--curr-text-main);
+    margin: 0 0 6px 0;
+}
+
+.milestone-card p,
+.week-card p {
+    font-size: 0.825rem;
+    color: var(--curr-text-muted);
+    margin: 0 0 10px 0;
+}
+
+.milestone-final-label {
+    display: inline-block;
+    background: var(--curr-success-light);
+    color: var(--curr-success);
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 99px;
+    margin-bottom: 8px;
+}
+
+/* ==========================================================================
+   Topics & Subtopics Compact Layout
+   ========================================================================== */
+.curriculum-week-section .section-header,
+.curriculum-milestone-section .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--curr-border);
+}
+
+.topic-item {
+    background: #f8fafc;
+    border: 1px solid var(--curr-border);
+    border-radius: var(--curr-radius-sm);
+    padding: 12px 14px;
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.topic-content {
+    display: flex;
+    gap: 10px;
+    flex: 1;
+}
+
+.topic-content > span {
+    font-weight: 700;
+    color: var(--curr-primary);
+    font-size: 0.9rem;
+}
+
+.topic-main strong {
+    font-size: 0.9rem;
+    color: var(--curr-text-main);
+    display: block;
+    margin-bottom: 2px;
+}
+
+.subtopic-block {
+    background: #ffffff;
+    border: 1px solid var(--curr-border);
+    border-radius: var(--curr-radius-sm);
+    padding: 10px 12px;
+    margin-top: 8px;
+}
+
+.subtopic-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--curr-text-muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.subtopic-list {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.subtopic-list li {
+    font-size: 0.85rem;
+    margin-bottom: 6px;
+    color: var(--curr-text-main);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+/* ==========================================================================
+   Modals & Forms (Blue Borders & Clean Dark Slate Labels)
+   ========================================================================== */
+.form-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(2px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 16px;
+}
+
+.form-modal {
+    width: 100%;
+    max-width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+}
+
+.curriculum-form {
+    background: #ffffff !important;
+    border: 1.5px solid var(--curr-primary) !important;
+    border-top: 5px solid var(--curr-primary) !important;
+    border-radius: var(--curr-radius-md) !important;
+    padding: 20px !important;
+    box-shadow: var(--curr-shadow-md) !important;
+}
+
+.form-header {
+    margin-bottom: 14px !important;
+    padding-bottom: 8px !important;
+    border-bottom: 1px solid var(--curr-border);
+}
+
+.form-header h2 {
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+    color: var(--curr-text-main) !important;
+    margin: 0 0 2px 0 !important;
+}
+
+/* Force all form labels to clean professional dark slate (No Red) */
+.curriculum-form label,
+.form-group label,
+form label {
+    font-size: 0.825rem !important;
+    font-weight: 600 !important;
+    color: #1e293b !important;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px !important;
+    margin-bottom: 16px !important;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px !important;
+}
+
+.form-group.full-width {
+    grid-column: span 2;
+}
+
+.form-group input[type="text"],
+.form-group input[type="number"],
+.form-group select,
+.form-group textarea {
+    width: 100% !important;
+    height: 38px !important;
+    padding: 6px 10px !important;
+    border: 1px solid var(--curr-border) !important;
+    border-radius: var(--curr-radius-sm) !important;
+    font-size: 0.875rem !important;
+    color: var(--curr-text-main) !important;
+    background-color: #ffffff !important;
+    box-sizing: border-box !important;
+}
+
+.form-group textarea {
+    height: auto !important;
+    min-height: 70px !important;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none !important;
+    border-color: var(--curr-primary) !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+.field-error {
+    color: #e11d48 !important;
+    font-size: 0.75rem !important;
+    font-weight: 500 !important;
+    margin-top: 2px !important;
+}
+
+.auto-generated-badge {
+    background: var(--curr-primary-light) !important;
+    color: var(--curr-primary) !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    padding: 2px 6px !important;
+    border-radius: 4px !important;
+    border: 1px solid var(--curr-primary-border) !important;
+}
+
+/* Form Actions / Buttons */
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px !important;
+    border-top: 1px solid var(--curr-border);
+    padding-top: 12px !important;
+}
+
+.form-actions button[type="button"] {
+    background-color: #ffffff;
+    color: var(--curr-text-muted);
+    border: 1px solid var(--curr-border);
+    padding: 6px 14px !important;
+    border-radius: var(--curr-radius-sm);
+    font-weight: 600;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: var(--curr-transition);
+}
+
+.form-actions button[type="button"]:hover {
+    background-color: #f1f5f9;
+    color: var(--curr-text-main);
+}
+
+.form-actions button[type="submit"],
+.primary-button,
+.section-header button,
+.table-header button {
+    background-color: var(--curr-primary) !important;
+    color: #ffffff !important;
+    border: 1px solid transparent !important;
+    padding: 6px 16px !important;
+    border-radius: var(--curr-radius-sm) !important;
+    font-weight: 600 !important;
+    font-size: 0.8rem !important;
+    cursor: pointer;
+    box-shadow: var(--curr-shadow-sm);
+    transition: var(--curr-transition);
+}
+
+.form-actions button[type="submit"]:hover,
+.primary-button:hover,
+.section-header button:hover {
+    background-color: var(--curr-primary-hover) !important;
+}
+
+/* Edit & Delete Action Buttons inside Lists */
+.action-buttons,
+.milestone-actions,
+.topic-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.action-buttons button,
+.milestone-actions button,
+.topic-actions button,
+.subtopic-heading button {
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--curr-radius-sm);
+    cursor: pointer;
+    transition: var(--curr-transition);
+    border: 1px solid transparent;
+}
+
+/* Edit / View Button Style */
+.action-buttons button:nth-child(1),
+.action-buttons button:nth-child(2),
+.topic-actions button:first-child,
+.milestone-actions button:first-child {
+    background-color: #ffffff !important;
+    color: var(--curr-primary) !important;
+    border: 1px solid var(--curr-primary-border) !important;
+}
+
+.action-buttons button:nth-child(1):hover,
+.action-buttons button:nth-child(2):hover,
+.topic-actions button:first-child:hover,
+.milestone-actions button:first-child:hover {
+    background-color: var(--curr-primary-light) !important;
+}
+
+/* Delete Button Style */
+.action-buttons button:last-child,
+.milestone-actions button:last-child,
+.topic-actions button:last-child {
+    background-color: #ffffff !important;
+    color: var(--curr-danger) !important;
+    border: 1px solid var(--curr-danger-border) !important;
+}
+
+.action-buttons button:last-child:hover,
+.milestone-actions button:last-child:hover,
+.topic-actions button:last-child:hover {
+    background-color: var(--curr-danger-light) !important;
+}
+
+.back-button {
+    background: transparent !important;
+    border: none !important;
+    color: var(--curr-primary) !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem !important;
+    cursor: pointer;
+    padding: 0 !important;
+}
+
+.back-button:hover {
+    text-decoration: underline !important;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 24px 16px;
+    color: var(--curr-text-muted);
+    background: var(--curr-card-bg);
+    border: 1px dashed var(--curr-border);
+    border-radius: var(--curr-radius-sm);
+    margin-top: 12px;
+    font-size: 0.85rem;
+}
+
+/* ==========================================================================
+   Fixed Modal Dialog (Sirf Top Par Blue Line Accent)
+   ========================================================================== */
+
+.curriculum-form {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;      /* Light border on Left, Right & Bottom */
+    border-top: 4px solid #2563eb !important;  /* Sirf Top Par Blue Accent Line */
+    border-radius: 12px !important;
+    padding: 20px 24px !important;
+    max-width: 100% !important;
+    margin: 0 auto;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* ==========================================================================
+   Page Topbar & Page Actions (Fix for Edit Version Button)
+   ========================================================================== */
+
+.page-topbar {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    padding: 14px 20px !important;
+    margin-bottom: 20px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+.page-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+/* Edit Version & Secondary Topbar Buttons Style Fix */
+.page-actions button {
+    font-family: inherit !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    padding: 7px 14px !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease-in-out !important;
+    background-color: #ffffff !important;
+    color: #2563eb !important;
+    border: 1px solid #93c5fd !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+}
+
+.page-actions button:hover {
+    background-color: #eff6ff !important;
+    border-color: #2563eb !important;
+}
+
+/* Primary Button Fix (Publish Button) */
+.page-actions button.primary-button,
+.page-actions button:last-child {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    border: 1px solid #2563eb !important;
+}
+
+.page-actions button.primary-button:hover,
+.page-actions button:last-child:hover {
+    background-color: #1d4ed8 !important;
+}
+
+
+/* ==========================================================================
+   Curriculum Header Meta Badges Fix (Version 2, 9 Weeks, DRAFT)
+   ========================================================================== */
+
+.curriculum-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-top: 4px solid #2563eb !important;
+    border-radius: 10px !important;
+    padding: 16px 20px !important;
+    margin-bottom: 20px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Spacing between Meta Badges */
+.curriculum-meta {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important; /* Space between badges */
+}
+
+/* Individual Badge Pills Styling */
+.curriculum-meta span {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 5px 12px !important;
+    border-radius: 99px !important;
+    font-size: 0.775rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.02em !important;
+    background-color: #f0fdf4 !important; /* Soft Green Background */
+    color: #16a34a !important;            /* Crisp Green Text */
+    border: 1px solid #bbf7d0 !important;   /* Subtle Green Border */
+    white-space: nowrap !important;
+}
+
+
+/* ==========================================================================
+   Modal Dialog Style (Only Top Blue Line Accent)
+   ========================================================================== */
+
+.curriculum-form {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-top: 4px solid #2563eb !important; /* Sirf Top Par Blue Line */
+    border-radius: 12px !important;
+    padding: 20px 24px !important;
+    max-width: 100% !important;
+    margin: 0 auto;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1) !important;
+}
+/* ==========================================================================
+   Fix: Force Modal Input Labels to Pure Black (#000000)
+   ========================================================================== */
+
+/* Target version form labels and force black text color */
+.curriculum-form label,
+.curriculum-form label span,
+.form-group label,
+.form-group label span,
+form label,
+form label span {
+    color: #000000 !important;
+    font-weight: 600 !important;
+}
+
+/* Ensure auto-generated badge inside label remains blue */
+.curriculum-form label span[aria-hidden="true"],
+.curriculum-form label span:last-child {
+    color: #1d4ed8 !important; /* Blue for AUTO badge text */
+}
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+.curriculum-page,.program-layout{font-family:"Plus Jakarta Sans",sans-serif;color:#0f172a;background:#f8fafc;min-height:100vh}
+.curriculum-page{padding:28px;box-sizing:border-box}
+.page-topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}
+.page-topbar h1{margin:8px 0 4px;font-size:25px}
+.page-topbar p{margin:0;color:#64748b;font-size:14px}
+.page-topbar.compact{margin-bottom:18px}
+.back-button{border:0;background:transparent;color:#475569;cursor:pointer;padding:4px 0;font-weight:600}
+.page-actions{display:flex;gap:8px;align-items:center}
+.primary-button,.curriculum-page button{border:1px solid #dbe3ef;background:#fff;color:#334155;border-radius:7px;padding:9px 14px;cursor:pointer;font-weight:600}
+.primary-button{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+.curriculum-page button:disabled{opacity:.55;cursor:not-allowed}
+.error-message,.program-error{background:#fff1f2;border:1px solid #fecdd3;color:#be123c;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+.page-loading,.page-error,.program-page-state{padding:50px;text-align:center;color:#64748b}
+.curriculum-version-table{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.table-header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid #e2e8f0}
+.table-header h2{margin:0;font-size:18px}.table-header p{margin:4px 0 0;color:#64748b;font-size:13px}
+.table-wrapper{overflow-x:auto}.curriculum-version-table table{width:100%;border-collapse:collapse}
+.curriculum-version-table th,.curriculum-version-table td{text-align:left;padding:13px 16px;border-bottom:1px solid #eef2f7;font-size:13px}
+.curriculum-version-table th{background:#f8fafc;color:#64748b;text-transform:uppercase;font-size:11px;letter-spacing:.05em}
+.curriculum-version-table tr:last-child td{border-bottom:0}
+.status{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.status.draft{background:#fff7ed;color:#c2410c}.status.published{background:#ecfdf5;color:#047857}.status.archived{background:#f1f5f9;color:#64748b}
+.action-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.empty-state{padding:35px;text-align:center;color:#64748b;background:#fff;border:1px dashed #cbd5e1;border-radius:10px}
+.curriculum-version-details{display:flex;flex-direction:column;gap:18px}
+.curriculum-header{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;display:flex;justify-content:space-between;gap:20px}
+.curriculum-header h2{margin:0 0 6px}.curriculum-header p{margin:0;color:#64748b}
+.curriculum-meta{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.curriculum-meta span{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:600}
+.curriculum-week-section,.curriculum-milestone-section{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.section-header h3,.section-header h4{margin:0}
+.weeks-list,.milestones-list,.topics-list{display:flex;flex-direction:column;gap:10px}
+.week-card,.milestone-card{border:1px solid #e2e8f0;border-radius:9px;padding:15px}
+.week-header,.milestone-card,.topic-item{display:flex;justify-content:space-between;gap:14px}
+.week-header h4,.milestone-card h4{margin:5px 0}.week-header span,.milestone-card span{font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase}
+.week-card>p{color:#64748b;font-size:13px;margin:10px 0}
+.week-info{font-size:12px;color:#475569;margin-bottom:14px}
+.week-actions,.topic-actions,.milestone-actions{display:flex;gap:6px}
+.curriculum-topic-section{margin-top:14px;padding-top:14px;border-top:1px solid #eef2f7}
+.topic-item{align-items:flex-start;padding:11px 0;border-bottom:1px solid #f1f5f9}
+.topic-item:last-child{border-bottom:0}.topic-content{display:flex;gap:9px;min-width:0}
+.topic-content>span{color:#64748b;font-size:12px;font-weight:700}.topic-content strong{font-size:13px}
+.topic-content p{margin:4px 0 0;color:#64748b;font-size:12px}
+.milestone-card{align-items:center}.milestone-card p{margin:3px 0;color:#64748b;font-size:12px}
+.curriculum-form{width:min(760px,100%);background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.08);overflow:hidden}
+.form-header{padding:18px 20px;border-bottom:1px solid #e2e8f0}.form-header h2{margin:0;font-size:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px}
+.form-group{display:flex;flex-direction:column;gap:6px}.form-group.full-width{grid-column:1/-1}
+.form-group label{font-size:12px;font-weight:700;color:#334155}
+.form-group input,.form-group textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:7px;padding:10px 11px;font:inherit;font-size:13px;outline:none}
+.form-group textarea{resize:vertical}.form-group input:focus,.form-group textarea:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.field-error{color:#dc2626;font-size:11px}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 20px 20px}
+.form-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:1000;overflow:auto}
+.form-modal{max-width:800px;width:100%}
+.program-content{max-width:1280px;width:100%;margin:auto;padding:28px;box-sizing:border-box}
+.program-page-header h2{margin:0;font-size:24px}.program-page-header p{margin:5px 0 0;color:#64748b;font-size:13px}
+.program-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}
+.program-stat-card{text-align:left;border:1px solid #e2e8f0;border-radius:10px;background:#fff;padding:14px 16px;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+.program-stat-card strong{display:block;font-size:21px;margin-top:4px}.program-stat-card span{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase}.program-stat-card small{display:block;margin-top:5px;color:#64748b}.program-stat-card.selected{border-width:2px}
+.program-stat-card.blue.selected{border-color:#3b82f6}.program-stat-card.green.selected{border-color:#10b981}.program-stat-card.red.selected{border-color:#ef4444}
+.program-list-heading{display:flex;justify-content:space-between;margin:16px 0 10px}.program-list-heading h3{margin:0;font-size:15px}.program-list-heading p{margin:3px 0;color:#64748b;font-size:12px}
+.table-container{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:visible;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.program-table{width:100%;border-collapse:collapse}.program-table th,.program-table td{padding:13px 16px;border-bottom:1px solid #eef2f7;text-align:left;font-size:13px}.program-table th{background:#f8fafc;color:#64748b;font-size:11px;text-transform:uppercase}
+.program-table tr:last-child td{border-bottom:0}.td-id{color:#94a3b8}.td-name{font-weight:600}.code-badge{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:5px;padding:4px 8px;font-size:11px}
+.status-active,.status-inactive{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700}.status-active{background:#ecfdf5;color:#15803d}.status-inactive{background:#fef2f2;color:#b91c1c}
+.action-cell{display:flex;align-items:center;justify-content:flex-end;gap:6px;position:relative}.launch-batch-btn,.curriculum-btn{border:1px solid #dbe3ef;background:#fff;border-radius:6px;padding:7px 10px;cursor:pointer;font-size:11px;font-weight:600}.launch-batch-btn{background:#2563eb;color:#fff;border-color:#2563eb}
+.action-menu-btn{width:31px;height:31px;border:1px solid #dbe3ef;background:#fff;border-radius:6px;cursor:pointer}.action-menu-btn:disabled,.launch-batch-btn:disabled{opacity:.4;cursor:not-allowed}
+.action-dropdown-wrapper{position:relative}.dropdown-content-menu{position:absolute;right:0;top:38px;min-width:170px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 12px 25px rgba(15,23,42,.12);z-index:100}.dropdown-content-menu button{display:block;width:100%;padding:10px 12px;border:0;background:#fff;text-align:left;cursor:pointer}.dropdown-content-menu button:hover{background:#f8fafc}.delete-dropdown-item{color:#dc2626!important;border-top:1px solid #eef2f7!important}
+.table-empty{padding:45px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#fff}.table-empty h3{margin:0 0 5px}.table-empty p{margin:0;color:#64748b;font-size:13px}
+@media(max-width:800px){.program-stats,.form-grid{grid-template-columns:1fr}.form-group.full-width{grid-column:auto}.page-topbar,.curriculum-header{flex-direction:column}.action-cell{justify-content:flex-start}.curriculum-page{padding:16px}.program-content{padding:16px}}
+
+/* Nested topic/subtopic editor */
+.topic-main{min-width:0;flex:1}.subtopic-block{margin-top:12px;padding:11px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px}.subtopic-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.04em}.subtopic-heading button{font-size:11px;padding:6px 9px}.subtopic-empty{font-size:12px;color:#94a3b8;margin:10px 0 2px!important}.subtopic-list{margin:10px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:8px}.subtopic-list li{padding:8px 0;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.subtopic-list li:last-child{border-bottom:0;padding-bottom:0}.subtopic-list li strong{font-size:12px}.subtopic-list li p{margin:4px 0 0;color:#64748b;font-size:12px}.subtopic-list .topic-actions{flex-shrink:0}.subtopic-list .topic-actions button{font-size:11px;padding:5px 8px}
+
+/* Milestone cards aligned with the student dashboard milestone style */
+.milestone-section-subtitle{margin:5px 0 0;color:#64748b;font-size:13px}
+.milestone-dashboard-style{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px}
+.milestone-admin-card{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:170px;border:1px solid #cbd5e1;border-top:5px solid #4774f5;border-radius:14px;padding:18px;background:#f8fbff;box-shadow:0 3px 12px rgba(15,23,42,.05)}
+.milestone-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.milestone-card-index{font-size:12px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:.03em}
+.milestone-range{display:inline-flex;align-items:center;background:#eaf1ff;color:#2457bd;border:1px solid #c8d9ff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.milestone-admin-card h4{font-size:17px;color:#172554;margin:0 0 8px}
+.milestone-admin-card p{font-size:13px;color:#64748b;margin:0}
+.milestone-final-label{display:inline-block;margin-top:10px;font-size:11px;font-weight:800;color:#047857;background:#d1fae5;border-radius:999px;padding:5px 9px}
+.milestone-admin-card .milestone-actions{margin-top:auto;justify-content:flex-end}
+.milestone-empty-state{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 18px;text-align:center}
+.milestone-empty-state span{color:#64748b;font-size:13px}
+.milestone-preview-card{margin:16px 0 20px;padding:16px 18px;border:1px solid #cbd5e1;border-top:5px solid #4774f5;border-radius:13px;background:#f8fbff;display:flex;flex-direction:column;gap:10px}
+.milestone-preview-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.milestone-preview-card strong{font-size:17px;color:#172554}
+.milestone-window{font-size:13px;color:#64748b}
+.auto-generated-badge{display:inline-block;margin-left:6px;padding:3px 8px;border-radius:999px;background:#eaf1ff;color:#2457bd;font-size:10px;font-weight:800;letter-spacing:.04em}
+.auto-generated-value{min-height:40px;display:flex;align-items:center;padding:9px 12px;background:#f1f6ff;border:1px solid #cbd9ef;border-radius:8px;color:#1e3a8a;font-weight:700}
+.milestone-editor-form .form-header p{color:#64748b;font-size:13px;margin:7px 0 0}
+@media(max-width:640px){.milestone-dashboard-style{grid-template-columns:1fr}.milestone-card-heading{align-items:flex-start;flex-direction:column}.milestone-admin-card{min-height:unset}}
+/* Force all form labels to Pure Black (#000000) */
+.curriculum-form label,
+.form-group label,
+form label {
+    font-size: 0.825rem !important;
+    font-weight: 600 !important;
+    color: #000000 !important;
+}
+/* ==========================================================================
+   Curriculum Versions List Page & Table Refinements
+   ========================================================================== */
+
+/* Main Page Container Fix */
+.curriculum-page {
+    background-color: #f8fafc !important;
+    padding: 24px 32px !important;
+    min-height: 100vh;
+}
+
+/* Topbar Header Card Container */
+.curriculum-page > .page-topbar:first-child {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-top: 4px solid var(--curr-primary) !important;
+    border-radius: 12px !important;
+    padding: 20px 24px !important;
+    margin-bottom: 24px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+
+.curriculum-page > .page-topbar:first-child h1 {
+    font-size: 1.35rem !important;
+    font-weight: 700 !important;
+    color: var(--curr-text-main) !important;
+    margin: 4px 0 2px 0 !important;
+}
+
+.curriculum-page > .page-topbar:first-child p {
+    color: var(--curr-text-muted) !important;
+    font-size: 0.85rem !important;
+    margin: 0 !important;
+}
+
+/* Create Version Primary Button */
+.curriculum-page > .page-topbar:first-child .primary-button {
+    background-color: var(--curr-primary) !important;
+    color: #ffffff !important;
+    border: none !important;
+    padding: 9px 18px !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2) !important;
+    transition: var(--curr-transition) !important;
+}
+
+.curriculum-page > .page-topbar:first-child .primary-button:hover {
+    background-color: var(--curr-primary-hover) !important;
+}
+
+/* Curriculum Versions Table Wrapper Card */
+.curriculum-version-table {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    overflow: hidden !important;
+    margin-top: 10px !important;
+}
+
+/* Table Header Row */
+.curriculum-version-table th {
+    background-color: #f8fafc !important;
+    color: #64748b !important;
+    font-size: 0.725rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    padding: 14px 20px !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+/* Table Data Cells */
+.curriculum-version-table td {
+    padding: 16px 20px !important;
+    font-size: 0.875rem !important;
+    color: var(--curr-text-main) !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    vertical-align: middle !important;
+}
+
+.curriculum-version-table tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Status Pill inside Table */
+.curriculum-version-table .status.draft {
+    background-color: #fff7ed !important;
+    color: #c2410c !important;
+    border: 1px solid #fed7aa !important;
+    padding: 4px 12px !important;
+    border-radius: 99px !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+}
+
+/* Actions Column & Buttons inside Table */
+.curriculum-version-table .action-buttons {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.curriculum-version-table .action-buttons button {
+    font-family: inherit !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    transition: var(--curr-transition) !important;
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+}
+
+.curriculum-version-table .action-buttons button:hover {
+    background-color: #f8fafc !important;
+    border-color: #94a3b8 !important;
+    color: var(--curr-text-main) !important;
+}
+
+/* Specific styling for Publish / Primary action button inside table actions */
+.curriculum-version-table .action-buttons button:last-child {
+    background-color: #ffffff !important;
+    color: var(--curr-primary) !important;
+    border-color: #93c5fd !important;
+}
+
+.curriculum-version-table .action-buttons button:last-child:hover {
+    background-color: var(--curr-primary-light) !important;
+    border-color: var(--curr-primary) !important;
+}
+/* ==========================================================================
+   Program Curriculum Top Header & Create Version Button Styling
+   ========================================================================== */
+
+.curriculum-page > .page-topbar {
+    background: #ffffff !important;
+    border: 1.5px solid #2563eb !important;
+    border-top: 4px solid #2563eb !important;
+    border-radius: 12px !important;
+    padding: 20px 24px !important;
+    margin-bottom: 24px !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+
+.curriculum-page > .page-topbar h1 {
+    font-size: 1.35rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    margin: 4px 0 2px 0 !important;
+}
+
+.curriculum-page > .page-topbar p {
+    color: #64748b !important;
+    font-size: 0.85rem !important;
+    margin: 0 !important;
+}
+
+/* Upper Create Version Button Styling */
+.curriculum-page > .page-topbar button,
+.table-header button {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    border: none !important;
+    padding: 9px 18px !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2) !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+.curriculum-page > .page-topbar button:hover,
+.table-header button:hover {
+    background-color: #1d4ed8 !important;
+}
+
+/* ==========================================================================
+   Curriculum Versions Table & Action Buttons Styling
+   ========================================================================== */
+
+.curriculum-version-table {
+    background: #ffffff !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+    overflow: hidden !important;
+    margin-top: 10px !important;
+}
+
+.curriculum-version-table th {
+    background-color: #f8fafc !important;
+    color: #64748b !important;
+    font-size: 0.725rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    padding: 14px 20px !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.curriculum-version-table td {
+    padding: 16px 20px !important;
+    font-size: 0.875rem !important;
+    color: #0f172a !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    vertical-align: middle !important;
+}
+
+.curriculum-version-table tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Status Badges Styling inside Table */
+.curriculum-version-table .status.draft {
+    background-color: #fff7ed !important;
+    color: #c2410c !important;
+    border: 1px solid #fed7aa !important;
+    padding: 4px 12px !important;
+    border-radius: 99px !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+}
+
+.curriculum-version-table .status.published {
+    background-color: #f0fdf4 !important;
+    color: #16a34a !important;
+    border: 1px solid #bbf7d0 !important;
+    padding: 4px 12px !important;
+    border-radius: 99px !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+}
+
+/* Action Buttons inside Table Rows */
+.curriculum-version-table .action-buttons {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+.curriculum-version-table .action-buttons button {
+    font-family: inherit !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease-in-out !important;
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+}
+
+.curriculum-version-table .action-buttons button:hover {
+    background-color: #f8fafc !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+}
+
+/* Publish button specific highlight style */
+.curriculum-version-table .action-buttons button:nth-child(3) {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border-color: #93c5fd !important;
+}
+
+.curriculum-version-table .action-buttons button:nth-child(3):hover {
+    background-color: #dbeafe !important;
+}
+/* ==========================================================================
+   Forced Specificity Fix for Table Border & Specific Action Buttons
+   ========================================================================== */
+
+/* 1. Table par Blue Border (Top par thick blue line accent + light blue border around) */
+div.curriculum-version-table {
+    border: 1.5px solid #93c5fd !important;
+    border-top: 4px solid #2563eb !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.08) !important;
+    background: #ffffff !important;
+    overflow: hidden !important;
+}
+
+/* 2. Action Buttons Styling (View = Light Orange, Edit = Green, Publish/Archive = Blue/Grey) */
+
+/* View Button (Light Orange) */
+div.curriculum-version-table .action-buttons button:nth-child(1) {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border: 1px solid #93c5fd !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    padding: 6px 14px !important;
+}
+
+div.curriculum-version-table .action-buttons button:nth-child(1):hover {
+    background-color: #dbeafe !important;
+}
+
+/* Edit Button (Green) */
+div.curriculum-version-table .action-buttons button:nth-child(2) {
+    background-color: #f0fdf4 !important;
+    color: #16a34a !important;
+    border: 1px solid #86efac !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    padding: 6px 14px !important;
+}
+
+div.curriculum-version-table .action-buttons button:nth-child(2):hover {
+    background-color: #dcfce7 !important;
+}
+
+/* Publish / Archive Button (Blue Accent) */
+div.curriculum-version-table .action-buttons button:nth-child(3) {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border: 1px solid #93c5fd !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    padding: 6px 14px !important;
+}
+
+div.curriculum-version-table .action-buttons button:nth-child(3):hover {
+    background-color: #dbeafe !important;
+}
+
+/* ==========================================================================
+   Compact Modal Popup Box Styling
+   ========================================================================== */
+
+/* Modal Container (Width reduce and centering) */
+.form-modal {
+    width: 100% !important;
+    max-width: 520px !important; /* Screen par width ko compact range par strict rakha hai */
+    margin: 0 auto !important;
+}
+
+/* Modal Form Box (Compact Padding & Height Control) */
+.curriculum-form {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-top: 4px solid #2563eb !important; /* Only Top Blue Line Accent */
+    border-radius: 12px !important;
+    padding: 18px 20px !important;            /* Reduced inner padding */
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Header Compact Spacing */
+.form-header {
+    margin-bottom: 12px !important;
+    padding-bottom: 6px !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.form-header h2 {
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    margin: 0 0 2px 0 !important;
+}
+
+/* Form Fields & Spacing Optimization */
+.form-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px 14px !important;                 /* Reduced gap between fields */
+    margin-bottom: 14px !important;
+}
+
+/* Labels Forced to Pure Black */
+.curriculum-form label,
+.form-group label,
+form label {
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    color: #000000 !important;
+    margin-bottom: 3px !important;
+}
+
+/* Input & Textarea Height Optimization */
+.form-group input[type="text"],
+.form-group input[type="number"],
+.form-group select {
+    height: 36px !important;
+    padding: 6px 10px !important;
+    font-size: 0.85rem !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+}
+
+.form-group textarea {
+    min-height: 60px !important;               /* Reduced textarea extra height */
+    padding: 8px 10px !important;
+    font-size: 0.85rem !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+}
+
+/* Form Action Buttons Container */
+.form-actions {
+    display: flex !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    border-top: 1px solid #e2e8f0 !important;
+    padding-top: 10px !important;
+}
+/* ==========================================================================
+   Super Compact Week Form Modal Fix (No Scrollbar, Sleek Layout)
+   ========================================================================== */
+
+.week-modal-compact {
+    max-width: 440px !important;
+    padding: 18px 20px !important;
+    margin: 0 auto !important;
+    border-radius: 12px !important;
+}
+
+.compact-week-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 12px !important;
+    margin-bottom: 16px !important;
+}
+
+.week-modal-compact .form-group input {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 6px 10px !important;
+    font-size: 0.875rem !important;
+    border-radius: 6px !important;
+    border: 1px solid #cbd5e1 !important;
+    box-sizing: border-box !important;
+}
+
+.week-modal-compact .read-only-input {
+    background-color: #f1f5f9 !important;
+    color: #1e3a8a !important;
+    font-weight: 700 !important;
+    border-color: #cbd5e1 !important;
+}
+
+.week-modal-compact label {
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    color: #000000 !important;
+    margin-bottom: 2px !important;
+}
+
+.week-modal-compact .help-text {
+    font-size: 0.725rem !important;
+    color: #64748b !important;
+    margin-top: 2px !important;
+}
+/* ==========================================================================
+   Clean White Background & WhatsApp Green Topic Titles Layout
+   ========================================================================== */
+
+/* Remove greyish background and make topic item pure white with clean border */
+.topic-item-inline {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    padding: 12px 16px !important;
+    margin-top: 10px !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 16px !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+}
+
+.topic-content-inline {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex: 1 !important;
+}
+
+/* Number styling (1, 2, 3...) */
+.topic-content-inline .topic-index {
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    color: #64748b !important;
+    min-width: 20px !important;
+}
+
+.topic-main-content {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+    flex: 1 !important;
+}
+
+/* WhatsApp Green Color for Topic Name */
+.whatsapp-green-title {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    color: #075e54 !important; /* WhatsApp Dark Green shade */
+}
+
+/* Action buttons aligned neatly next to the topic name */
+.topic-item-inline .topic-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+}
+/* ==========================================================================
+   Super Compact & Sleek Accordion / Topic List Fix
+   ========================================================================== */
+
+/* Outer Week Box Container - Reduced Padding & Border */
+.trainer-week-card,
+.week-card-accordion,
+div.curriculum-version-table {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    margin-bottom: 12px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* Accordion Header (Software Engineering Foundations...) - Compact Height */
+.week-accordion-header,
+.week-header-compact {
+    padding: 10px 14px !important; /* Reduced top-bottom padding */
+    font-size: 0.875rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    background: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+}
+
+/* 7/7 or 3/4 Badge Compact */
+.week-count-badge,
+.badge-count {
+    font-size: 0.725rem !important;
+    font-weight: 700 !important;
+    padding: 2px 8px !important;
+    border-radius: 99px !important;
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+    border: 1px solid #bfdbfe !important;
+}
+
+/* Topic Item Rows - Tight Padding & Compact Spacing */
+.topic-item-inline,
+.topic-row-item {
+    background: #ffffff !important;
+    border: none !important;
+    border-bottom: 1px solid #f8fafc !important;
+    padding: 6px 14px !important; /* Reduced vertical padding from 12px to 6px */
+    margin-top: 0 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    box-shadow: none !important;
+}
+
+.topic-item-inline:last-child {
+    border-bottom: none !important;
+}
+
+/* Topic Content & Checkbox Alignment */
+.topic-content-inline {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important; /* Reduced gap */
+    flex: 1 !important;
+}
+
+/* Checkbox Icon Size Adjust */
+.topic-content-inline input[type="checkbox"],
+.topic-checkbox {
+    width: 15px !important;
+    height: 15px !important;
+    cursor: pointer !important;
+    accent-color: #2563eb !important;
+}
+
+/* WhatsApp Dark Green Title - Smaller Font Size & Sleek Weight */
+.whatsapp-green-title,
+.topic-title-text {
+    font-size: 0.825rem !important; /* Reduced from 0.95rem to 0.825rem */
+    font-weight: 600 !important;
+    color: #0d9488 !important; /* Elegant Teal-Green instead of oversized dark green */
+    line-height: 1.2 !important;
+}
+
+/* Completed Status Pill - Small & Sleek */
+.status-completed-badge,
+.completed-pill,
+.topic-item-inline .status {
+    font-size: 0.675rem !important; /* Small font size */
+    font-weight: 700 !important;
+    padding: 2px 8px !important;   /* Minimal padding */
+    border-radius: 99px !important;
+    background-color: #f0fdf4 !important;
+    color: #16a34a !important;
+    border: 1px solid #bbf7d0 !important;
+}/* ==========================================================================
+   Clean & Professional Milestone Modal Styles
+   ========================================================================== */
+
+.milestone-modal-clean {
+    max-width: 480px !important;
+    padding: 20px !important;
+    margin: 0 auto !important;
+    border-radius: 12px !important;
+}
+
+.compact-milestone-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 12px !important;
+    margin-bottom: 16px !important;
+}
+
+.milestone-modal-clean .form-group input,
+.milestone-modal-clean .form-group select {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 6px 10px !important;
+    font-size: 0.875rem !important;
+    border-radius: 6px !important;
+    border: 1px solid #cbd5e1 !important;
+    box-sizing: border-box !important;
+}
+
+.milestone-modal-clean .disabled-input {
+    background-color: #f1f5f9 !important;
+    color: #475569 !important;
+    font-weight: 600 !important;
+}
+
+.milestone-modal-clean label {
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    color: #000000 !important;
+    margin-bottom: 3px !important;
+}
+
+
+/* Program Module visual refinements requested for curriculum content */
+.curriculum-week-section {
+    border-top: 4px solid #2563eb !important;
+}
+.curriculum-week-section > .section-header > div > .curriculum-weeks-count {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #008000;
+    border-radius: 6px;
+    padding: 4px 9px;
+    color: #008000;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+.week-topic-count {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #008000;
+    border-radius: 6px;
+    padding: 3px 8px;
+    color: #008000;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+.week-expand-hint {
+    color: #dc2626 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+}
+.topic-content-inline .topic-index {
+    color: #000 !important;
+}
+.topic-content-inline .whatsapp-green-title {
+    color: #008000 !important;
+}
+.week-accordion-trigger,
+.week-accordion-trigger span {
+    color: #111827;
+}
+.week-accordion-trigger .week-number-label {
+    color: #64748b;
+}
+.page-topbar {
+    align-items: center;
+}
+@media (max-width: 640px) {
+    .curriculum-week-section > .section-header {
+        align-items: flex-start;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+}
+
+
+/* Program curriculum version status badges: keep UI colors aligned with DB/Java enum. */
+.curriculum-page .status.draft {
+    background-color: #fff7ed !important;
+    color: #c2410c !important;
+    border: 1px solid #fed7aa !important;
+}
+.curriculum-page .status.published {
+    background-color: #ecfdf5 !important;
+    color: #047857 !important;
+    border: 1px solid #a7f3d0 !important;
+}
+.curriculum-page .status.archived {
+    background-color: #f1f5f9 !important;
+    color: #64748b !important;
+    border: 1px solid #cbd5e1 !important;
+}
+.curriculum-page .status.unknown {
+    background-color: #fef2f2 !important;
+    color: #b91c1c !important;
+    border: 1px solid #fecaca !important;
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+/* Many rules above use !important (padding, overflow, grids), so the
+   responsive overrides below use it too. */
+
+@media (min-width: 1600px) {
+    .curriculum-page {
+        max-width: 1500px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+@media (max-width: 1100px) {
+    .curriculum-page {
+        padding: 20px !important;
+    }
+}
+
+@media (max-width: 900px) {
+    /* "overflow: hidden !important" above stopped the version table from scrolling */
+    .curriculum-version-table,
+    div.curriculum-version-table {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .curriculum-version-table table {
+        min-width: 640px;
+    }
+
+    .page-topbar {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .page-actions,
+    .week-actions,
+    .topic-actions,
+    .milestone-actions {
+        flex-wrap: wrap;
+    }
+
+    .table-header,
+    .section-header {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    .curriculum-page {
+        padding: 14px 12px !important;
+    }
+
+    .curriculum-page > .page-topbar:first-child,
+    .curriculum-page > .page-topbar,
+    .page-topbar {
+        padding: 14px !important;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .curriculum-header {
+        padding: 14px !important;
+        flex-direction: column;
+    }
+
+    .curriculum-meta span {
+        white-space: normal !important;
+    }
+
+    .curriculum-version-table th {
+        padding: 10px 12px !important;
+    }
+
+    .curriculum-version-table td {
+        padding: 12px !important;
+    }
+
+    .curriculum-form {
+        padding: 16px !important;
+    }
+
+    .form-grid,
+    .compact-week-grid,
+    .compact-milestone-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .form-group.full-width {
+        grid-column: auto;
+    }
+
+    .week-modal-compact,
+    .milestone-modal-clean {
+        padding: 16px !important;
+    }
+
+    .week-header,
+    .week-accordion-header,
+    .week-header-compact,
+    .topic-item,
+    .topic-item-inline,
+    .milestone-card,
+    .subtopic-list li {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .milestones-list,
+    .milestone-dashboard-style {
+        grid-template-columns: 1fr;
+    }
+
+    .form-modal-backdrop {
+        padding: 10px;
+    }
+
+    .form-modal {
+        max-height: 92vh;
+    }
+}
+
+@media (max-width: 480px) {
+    .curriculum-page {
+        padding: 10px 8px !important;
+    }
+
+    .page-topbar h1 {
+        font-size: 20px;
+    }
+
+    .week-card,
+    .milestone-card,
+    .curriculum-week-section,
+    .curriculum-milestone-section {
+        padding: 12px;
+    }
+
+    .topic-item-inline {
+        padding: 10px !important;
+    }
+
+    .form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .form-actions button {
+        width: 100%;
+    }
+
+    .subtopic-block {
+        padding: 8px 10px;
+    }
+}

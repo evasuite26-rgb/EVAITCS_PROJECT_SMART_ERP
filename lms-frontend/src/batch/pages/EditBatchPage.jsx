@@ -5,7 +5,7 @@ import {
     getBatchDetails,
     updateBatch,
     getActivePrograms,
-    getAvailableTrainersForEdit
+    getAvailableTrainersForEdit,
 } from "../services/batchService";
 
 import "../styles/editBatch.css";
@@ -51,29 +51,29 @@ export default function EditBatchPage() {
             return "";
         }
 
-        const date = new Date(startDate);
+        const date = new Date(`${String(startDate).slice(0, 10)}T00:00:00Z`);
         const value = Number(durationValue);
 
         switch (durationType.toUpperCase()) {
 
             case "DAY":
             case "DAYS":
-                date.setDate(date.getDate() + value);
+                date.setUTCDate(date.getUTCDate() + value);
                 break;
 
             case "WEEK":
             case "WEEKS":
-                date.setDate(date.getDate() + (value * 7));
+                date.setUTCDate(date.getUTCDate() + value * 7);
                 break;
 
             case "MONTH":
             case "MONTHS":
-                date.setMonth(date.getMonth() + value);
+                date.setUTCMonth(date.getUTCMonth() + value);
                 break;
 
             case "YEAR":
             case "YEARS":
-                date.setFullYear(date.getFullYear() + value);
+                date.setUTCFullYear(date.getUTCFullYear() + value);
                 break;
 
             default:
@@ -361,6 +361,16 @@ export default function EditBatchPage() {
                                 ))}
                             </select>
                         </div>
+                        {/* COUNSELLOR */}
+                        {/*<div className="form-group">*/}
+                        {/*    <label>Counsellor</label>*/}
+                        {/*    <input*/}
+                        {/*        type="text"*/}
+                        {/*        value="Automatically assigned by system"*/}
+                        {/*        readOnly*/}
+                        {/*        disabled*/}
+                        {/*    />*/}
+                        {/*</div>*/}
 
                         {/* START DATE */}
                         <div className="form-group">

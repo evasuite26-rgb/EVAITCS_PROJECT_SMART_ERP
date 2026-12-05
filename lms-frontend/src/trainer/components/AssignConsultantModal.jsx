@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import employeeService from "../../employee/services/employeeService";
 import { assignCOUNSELLOR } from "../services/dropRequestService";
 
-import "../styles/dropRequest.css";
-
+import "../styles/dropsRequests.css";
 
 function AssignConsultantModal({
                                  request,

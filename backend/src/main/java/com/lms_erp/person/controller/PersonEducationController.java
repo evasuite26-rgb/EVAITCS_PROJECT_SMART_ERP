@@ -17,7 +17,8 @@ public class PersonEducationController {
     private final PersonEducationService personEducationService;
 
     @PostMapping("/person/{personId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
             "(hasRole('STUDENT') and @personEducationService.isOwner(#personId))")
     public ResponseEntity<PersonEducationDto> addEducation(
             @PathVariable Long personId,
@@ -29,7 +30,8 @@ public class PersonEducationController {
     }
 
     @GetMapping("/person/{personId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
             "(hasRole('STUDENT') and @personEducationService.isOwner(#personId))")
     public ResponseEntity<List<PersonEducationDto>> getEducations(
             @PathVariable Long personId) {
@@ -40,7 +42,8 @@ public class PersonEducationController {
     }
 
     @PutMapping("/{educationId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
             "(hasRole('STUDENT') and " +
             "@personEducationService.isEducationOwner(#educationId))")
     public ResponseEntity<PersonEducationDto> updateEducation(
@@ -53,7 +56,8 @@ public class PersonEducationController {
     }
 
     @DeleteMapping("/{educationId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
             "(hasRole('STUDENT') and " +
             "@personEducationService.isEducationOwner(#educationId))")
     public ResponseEntity<Void> deleteEducation(

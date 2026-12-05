@@ -18,7 +18,10 @@ public class RoleController {
     @GetMapping
     public List<Role> getAllRoles() {
 
-        return roleRepository.findAll();
+        return roleRepository.findAll().stream()
+                .filter(role -> role.getRoleName() == null
+                        || !"SUPER_ADMIN".equalsIgnoreCase(role.getRoleName().trim()))
+                .toList();
     }
 
     @GetMapping("/{roleId}")

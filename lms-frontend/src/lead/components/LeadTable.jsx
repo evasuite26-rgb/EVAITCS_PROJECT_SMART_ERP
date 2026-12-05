@@ -3,6 +3,12 @@ import { useNavigate } from "react-router-dom";
 import "../../shared/styles/sidebar.css";
 import api from "../../api/axios";
 import "../styles/lead.css";
+import {
+    parseUtcDateTime,
+    formatUtcDateTime
+} from "../../shared/utils/formatDate";
+// Added by Srishti Nigam - 24 Nov 2026 - isCounsellorRole helper (COUNSELLOR_TEAM_LEAD)
+import { isCounsellorRole } from "../../shared/utils/constants";
 function LeadTable({ leads, onAddFollowup }) {
 
   // =====================================
@@ -73,11 +79,11 @@ function LeadTable({ leads, onAddFollowup }) {
                                 !reminder.completed &&
                                 reminder.reminderTime
                         )
-                        .sort(
-                            (a, b) =>
-                                new Date(a.reminderTime) -
-                                new Date(b.reminderTime)
-                        );
+                       .sort(
+    (a, b) =>
+        (parseUtcDateTime(a.reminderTime)?.getTime() ?? 0) -
+        (parseUtcDateTime(b.reminderTime)?.getTime() ?? 0)
+);
 
 
                 // =====================================
@@ -194,7 +200,8 @@ function LeadTable({ leads, onAddFollowup }) {
     // COUNSELLOR
     // =====================================
 
-    if (role === "COUNSELLOR") {
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+    if (isCounsellorRole(role)) {
 
       navigate(
           `/COUNSELLOR/lead/${personId}`
@@ -219,44 +226,14 @@ function LeadTable({ leads, onAddFollowup }) {
   // =====================================
   // FORMAT NEXT FOLLOWUP
   // =====================================
-
-  const formatNextFollowup = (reminderTime) => {
-
+// Added by Shweta - 2026-11-02
+const formatNextFollowup = (reminderTime) => {
     if (!reminderTime) {
-
-      return "No Followup";
-
+        return "No Followup";
     }
 
-
-    const date =
-        new Date(reminderTime);
-
-
-    if (
-        Number.isNaN(
-            date.getTime()
-        )
-    ) {
-
-      return "No Followup";
-
-    }
-
-
-    return date.toLocaleString(
-        [],
-        {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit"
-        }
-    );
-
-  };
-
+    return formatUtcDateTime(reminderTime);
+};
 
   // =====================================
   // UI

@@ -18,13 +18,9 @@ import java.util.List;
 public class FollowupController {
 
     private final FollowupService followupService;
-
-    // =====================================================
-    // ADD FOLLOW-UP
-    // =====================================================
-
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<String> addFollowup(
             @Valid
             @RequestBody FollowupRequest request
@@ -35,12 +31,9 @@ public class FollowupController {
         return ResponseEntity.ok("Follow-up added successfully");
     }
 
-    // =====================================================
-    // GET FOLLOW-UP HISTORY OF A LEAD
-    // =====================================================
-
     @GetMapping("/lead/{leadId}")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<FollowupResponse>> getLeadFollowups(
             @PathVariable Long leadId
     ) {
@@ -55,7 +48,8 @@ public class FollowupController {
     // =====================================================
 
     @GetMapping("/my-followups")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadFollowup>> getMyFollowups() {
 
         return ResponseEntity.ok(
@@ -68,7 +62,8 @@ public class FollowupController {
     // =====================================================
 
     @GetMapping("/pending")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadFollowup>> getPendingFollowups() {
 
         return ResponseEntity.ok(

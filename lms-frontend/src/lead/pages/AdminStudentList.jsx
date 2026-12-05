@@ -1,153 +1,59 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import api from "../../api/axios";
 
-
 export default function AdminStudentList() {
-
     const [students, setStudents] = useState([]);
-
     const [search, setSearch] = useState("");
     const [admissionDate, setAdmissionDate] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [hasSearched, setHasSearched] = useState(false);
 
-    const [appliedSearch, setAppliedSearch] = useState("");
+    const handleSearch = async () => {
+        const keyword = search.trim();
 
-    const [appliedAdmissionDate, setAppliedAdmissionDate] = useState("");
+        if (!keyword && !admissionDate) {
+            setStudents([]);
+            setHasSearched(false);
+            return;
+        }
 
-    const [loading, setLoading] = useState(true);
+        setLoading(true);
+        setHasSearched(true);
 
+        try {
+            const params = {};
 
-    // =========================================================
-    // GET ENROLLED STUDENTS
-    // =========================================================
+            if (keyword) {
+                params.search = keyword;
+            }
 
-    useEffect(() => {
+            if (admissionDate) {
+                params.admissionDate = admissionDate;
+            }
 
-        api.get("/admin/students")
-
-            .then(res => {
-
-                setStudents(res.data || []);
-                setLoading(false);
-
-            })
-
-            .catch(err => {
-
-                console.error(
-                    "Error fetching enrolled students:",
-                    err
-                );
-
-                setLoading(false);
-
+            const res = await api.get("/admin/students", {
+                params
             });
 
-    }, []);
-
-
-    // =========================================================
-    // SEARCH
-    // =========================================================
-
-    const handleSearch = () => {
-
-        setAppliedSearch(search.trim());
-        setAppliedAdmissionDate(admissionDate);
-
+            setStudents(res.data || []);
+        } catch (error) {
+            console.error("Error fetching enrolled students:", error);
+            setStudents([]);
+        } finally {
+            setLoading(false);
+        }
     };
-
-
-    // =========================================================
-    // CLEAR
-    // =========================================================
 
     const handleClear = () => {
-
         setSearch("");
         setAdmissionDate("");
-
-        setAppliedSearch("");
-        setAppliedAdmissionDate("");
-
+        setStudents([]);
+        setHasSearched(false);
     };
 
-
-    // =========================================================
-    // FILTER STUDENTS
-    // =========================================================
-
-    const filteredStudents = students.filter(student => {
-
-        const keyword =
-            appliedSearch.toLowerCase().trim();
-
-
-        // -----------------------------
-        // Name / Email
-        // -----------------------------
-
-        const matchesSearch =
-            !keyword ||
-            student.studentName
-                ?.toLowerCase()
-                .includes(keyword) ||
-            student.email
-                ?.toLowerCase()
-                .includes(keyword);
-
-
-        // -----------------------------
-        // Admission Date
-        // -----------------------------
-
-        const matchesAdmissionDate =
-            !appliedAdmissionDate ||
-            student.admissionDate === appliedAdmissionDate;
-
-
-        return (
-            matchesSearch &&
-            matchesAdmissionDate
-        );
-
-    });
-
-
-    // =========================================================
-    // LOADING
-    // =========================================================
-
-    if (loading) {
-
-        return (
-            <div className="loading-container">
-                Loading Enrolled Students...
-            </div>
-        );
-
-    }
-
-
-    // =========================================================
-    // UI
-    // =========================================================
-
     return (
-
         <div className="admin-list-container">
-
-            {/* =================================================
-                HEADING
-            ================================================= */}
-
-            <h2>
-                Enrolled Students
-            </h2>
-
-
-            {/* =================================================
-                FILTERS
-            ================================================= */}
+            <h2>Enrolled Students</h2>
 
             <div
                 style={{
@@ -158,11 +64,6 @@ export default function AdminStudentList() {
                     flexWrap: "wrap"
                 }}
             >
-
-                {/* =========================
-        SEARCH BY NAME / EMAIL
-    ========================= */}
-
                 <input
                     type="text"
                     placeholder="Search by name or email..."
@@ -182,11 +83,6 @@ export default function AdminStudentList() {
                     }}
                 />
 
-
-                {/* =========================
-        ADMISSION DATE
-    ========================= */}
-
                 <input
                     type="date"
                     value={admissionDate}
@@ -205,11 +101,6 @@ export default function AdminStudentList() {
                         cursor: "pointer"
                     }}
                 />
-
-
-                {/* =========================
-        SEARCH BUTTON
-    ========================= */}
 
                 <button
                     type="button"
@@ -231,11 +122,6 @@ export default function AdminStudentList() {
                     Search
                 </button>
 
-
-                {/* =========================
-        CLEAR BUTTON
-    ========================= */}
-
                 <button
                     type="button"
                     onClick={handleClear}
@@ -255,105 +141,72 @@ export default function AdminStudentList() {
                 >
                     Clear
                 </button>
-
             </div>
-            {/* =================================================
-                TABLE
-            ================================================= */}
 
-            <table className="student-table">
+            {loading && (
+                <div className="loading-container">
+                    Searching Enrolled Students...
+                </div>
+            )}
 
-                <thead>
+            {!loading && !hasSearched && (
+                <div className="no-student-data">
+                    Use the search filters to view enrolled students.
+                </div>
+            )}
 
-                <tr>
-
-                    <th>
-                        Person ID
-                    </th>
-
-                    <th>
-                        Name
-                    </th>
-
-                    <th>
-                        Email
-                    </th>
-
-                    <th>
-                        Batch
-                    </th>
-
-                    <th>
-                        Status
-                    </th>
-
-                </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                {filteredStudents.length === 0 ? (
-
+            {!loading && hasSearched && (
+                <table className="student-table">
+                    <thead>
                     <tr>
-
-                        <td
-                            colSpan="5"
-                            className="no-student-data"
-                        >
-                            {students.length === 0
-                                ? "No enrolled students found in the system."
-                                : "No matching student records found."
-                            }
-                        </td>
-
+                        <th>Person ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Batch</th>
+                        <th>Status</th>
                     </tr>
+                    </thead>
 
-                ) : (
-
-                    filteredStudents.map(student => (
-
-                        <tr key={student.personId}>
-
-                            <td>
-                                {student.personId}
+                    <tbody>
+                    {students.length === 0 ? (
+                        <tr>
+                            <td
+                                colSpan="5"
+                                className="no-student-data"
+                            >
+                                No matching student records found.
                             </td>
-
-                            <td>
-                                {student.studentName || "N/A"}
-                            </td>
-
-                            <td>
-                                {student.email || "N/A"}
-                            </td>
-
-                            <td>
-                                {student.batchName || "Not Assigned"}
-                            </td>
-
-                            <td>
-
-                                <span className="status-badge enrolled">
-
-                                    {student.status || "ENROLLED"}
-
-                                </span>
-
-                            </td>
-
                         </tr>
+                    ) : (
+                        students.map(student => (
+                            <tr key={student.personId}>
+                                <td>
+                                    {student.personId}
+                                </td>
 
-                    ))
+                                <td>
+                                    {student.studentName || "N/A"}
+                                </td>
 
-                )}
+                                <td>
+                                    {student.email || "N/A"}
+                                </td>
 
-                </tbody>
+                                <td>
+                                    {student.batchName || "Not Assigned"}
+                                </td>
 
-            </table>
-
+                                <td>
+                                        <span className="status-badge enrolled">
+                                           {student.applicationStage || "ENROLLED"}
+                                        </span>
+                                </td>
+                            </tr>
+                        ))
+                    )}
+                    </tbody>
+                </table>
+            )}
         </div>
-
     );
-
 }

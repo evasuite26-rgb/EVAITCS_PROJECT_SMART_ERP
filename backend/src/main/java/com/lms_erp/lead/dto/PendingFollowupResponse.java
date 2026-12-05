@@ -17,4 +17,6 @@ public class PendingFollowupResponse {
     private LocalDateTime reminderTime;
 
     private Boolean completed;
+
+    private String reminderStatus;
 }

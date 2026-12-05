@@ -1,0 +1,529 @@
+/* ==========================================================================
+   DROP REQUEST FLOW LAYOUT STYLES — POLISHED & COMPACT UI
+   Refined Typography (Inter Stack), Crisp Contrast, High-Density Spacing
+   ========================================================================== */
+
+:root {
+    --drop-ink-900: #0f172a;
+    --drop-ink-700: #334155;
+    --drop-ink-500: #64748b;
+    --drop-ink-400: #94a3b8;
+
+    --drop-border: #e2e8f0;
+    --drop-border-strong: #cbd5e1;
+    --drop-surface: #ffffff;
+    --drop-canvas: #f8fafc;
+
+    --drop-blue-600: #2563eb;
+    --drop-blue-700: #1d4ed8;
+    --drop-blue-100: rgba(37, 99, 235, 0.12);
+
+    --drop-radius-sm: 6px;
+    --drop-radius-md: 8px;
+    --drop-radius-lg: 10px;
+
+    --drop-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --drop-shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+    --drop-shadow-lg: 0 16px 28px -4px rgba(15, 23, 42, 0.16);
+
+    --drop-font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ==========================================================================
+   Page Container (Card Style with Blue Top Border)
+   ========================================================================== */
+
+.page,
+.trainer-drop-request-page {
+    padding: 20px 24px;
+    max-width: 1320px;
+    margin: 20px auto;
+    font-family: var(--drop-font);
+    color: var(--drop-ink-700);
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    background-color: var(--drop-surface);
+    border: 1px solid var(--drop-border);
+    border-top: 4px solid var(--drop-blue-600);
+    border-radius: var(--drop-radius-lg);
+    box-shadow: var(--drop-shadow-md);
+}
+
+.page h2,
+.trainer-drop-request-page h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0 0 16px;
+    color: var(--drop-ink-900);
+    letter-spacing: -0.01em;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--drop-border);
+}
+
+.page hr,
+.trainer-drop-request-page hr {
+    display: none;
+}
+
+/* ==========================================================================
+   Data Table
+   ========================================================================== */
+
+.drop-request-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background-color: var(--drop-surface);
+    border: 1px solid var(--drop-border);
+    border-radius: var(--drop-radius-md);
+    overflow: hidden;
+    box-shadow: var(--drop-shadow-sm);
+    margin-bottom: 16px;
+    text-align: left;
+    font-size: 12.5px;
+}
+
+.drop-request-table th {
+    background-color: var(--drop-canvas);
+    color: var(--drop-ink-500);
+    font-weight: 700;
+    font-size: 11px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--drop-border);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.drop-request-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 12.5px;
+    color: var(--drop-ink-900);
+    vertical-align: middle;
+    line-height: 1.35;
+}
+
+.drop-request-table tbody tr {
+    transition: background-color 0.12s ease;
+}
+
+.drop-request-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.drop-request-table tbody tr:hover {
+    background-color: var(--drop-canvas);
+}
+
+.drop-table-empty {
+    padding: 24px 16px !important;
+    text-align: center;
+    color: var(--drop-ink-400);
+    font-size: 12.5px;
+    background-color: var(--drop-surface);
+}
+
+/* ==========================================================================
+   Status Badges
+   ========================================================================== */
+
+.drop-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.drop-status-badge::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.85;
+    flex-shrink: 0;
+}
+
+.status-pending {
+    background-color: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.status-assigned {
+    background-color: #f0f9ff;
+    color: #0284c7;
+    border: 1px solid #bae6fd;
+}
+
+.status-completed {
+    background-color: #eef2ff;
+    color: #4f46e5;
+    border: 1px solid #c7d2fe;
+}
+
+.status-approved {
+    background-color: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+
+.status-rejected {
+    background-color: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.status-cancelled,
+.status-default {
+    background-color: #f1f5f9;
+    color: var(--drop-ink-700);
+    border: 1px solid var(--drop-border-strong);
+}
+
+/* ==========================================================================
+   Interactive Modals & Overlays
+   ========================================================================== */
+
+/* ==========================================================================
+   Interactive Modals & Overlays (Centered Popup)
+   ========================================================================== */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2.5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 14px;
+    animation: drop-fade-in 0.15s ease;
+}
+
+@keyframes drop-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes drop-pop-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.drop-modal,
+.drop-details-modal,
+.modal {
+    background: var(--drop-surface);
+    width: 100%;
+    max-width: 480px;
+    border-radius: var(--drop-radius-lg);
+    padding: 20px 22px;
+    box-shadow: var(--drop-shadow-lg);
+    border: 1px solid var(--drop-border);
+    position: relative;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    animation: drop-pop-in 0.15s ease;
+    margin: auto;
+}
+@keyframes drop-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes drop-pop-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+
+/* Form Controls Inside Modals */
+.drop-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.drop-form label,
+.modal p strong,
+.modal label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--drop-ink-500);
+    margin-bottom: 1px;
+    display: block;
+}
+
+.drop-form input[readonly],
+.drop-form textarea[readonly] {
+    background-color: var(--drop-canvas);
+    color: var(--drop-ink-500);
+    border-color: var(--drop-border);
+    cursor: default;
+}
+
+.drop-form select:disabled,
+.drop-form input:disabled,
+.drop-form textarea:disabled {
+    background-color: var(--drop-canvas);
+    color: var(--drop-ink-400);
+    border-color: var(--drop-border);
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.drop-form input,
+.drop-form textarea,
+.drop-form select,
+.modal select,
+.modal textarea {
+    width: 100%;
+    height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--drop-border-strong);
+    border-radius: var(--drop-radius-sm);
+    font-size: 12.5px;
+    font-family: inherit;
+    color: var(--drop-ink-900);
+    background-color: var(--drop-surface);
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.drop-form input:focus,
+.drop-form textarea:focus,
+.drop-form select:focus,
+.modal select:focus,
+.modal textarea:focus {
+    border-color: var(--drop-blue-600);
+    box-shadow: 0 0 0 2px var(--drop-blue-100);
+}
+
+.drop-form textarea,
+.modal textarea {
+    height: 56px;
+    min-height: 52px;
+    padding: 6px 10px;
+    resize: vertical;
+}
+
+/* Details Presentation Rules */
+.drop-details-modal p,
+.modal p {
+    margin: 3px 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--drop-ink-700);
+    display: flex;
+    align-items: baseline;
+}
+
+.drop-details-modal p strong,
+.modal p strong {
+    min-width: 130px;
+    flex-shrink: 0;
+    color: var(--drop-ink-900);
+}
+
+/* Radio Buttons */
+.modal div label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--drop-ink-900);
+    cursor: pointer;
+    margin: 0;
+}
+
+.modal div input[type="radio"] {
+    margin-right: 0;
+    width: 14px;
+    height: 14px;
+    accent-color: var(--drop-blue-600);
+    cursor: pointer;
+}
+
+/* ==========================================================================
+   Action Buttons
+   ========================================================================== */
+
+.view-btn,
+.save-btn,
+.cancel-btn,
+.close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: var(--drop-radius-sm);
+    cursor: pointer;
+    border: 1px solid transparent;
+    font-family: inherit;
+    transition: all 0.15s ease-in-out;
+    box-sizing: border-box;
+    line-height: 1;
+}
+
+.view-btn,
+.cancel-btn {
+    background-color: var(--drop-surface);
+    color: var(--drop-ink-700);
+    border-color: var(--drop-border-strong);
+}
+
+.view-btn:hover,
+.cancel-btn:hover {
+    background-color: var(--drop-canvas);
+    color: var(--drop-ink-900);
+    border-color: var(--drop-ink-500);
+}
+
+.save-btn {
+    background-color: var(--drop-blue-600);
+    color: #ffffff;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+}
+
+.save-btn:hover:not(:disabled) {
+    background-color: var(--drop-blue-700);
+}
+
+.save-btn:disabled {
+    background-color: #93c5fd;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.close-btn {
+    width: 100%;
+    margin-top: 14px;
+    background-color: var(--drop-canvas);
+    color: var(--drop-ink-700);
+    border-color: var(--drop-border-strong);
+}
+
+.close-btn:hover {
+    background-color: #e2e8f0;
+    color: var(--drop-ink-900);
+}
+
+.drop-actions,
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f5f9;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    .page,
+    .trainer-drop-request-page {
+        padding: 12px;
+        margin: 10px;
+    }
+
+    .drop-request-table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .drop-modal,
+    .drop-details-modal,
+    .modal {
+        max-width: 92vw;
+        padding: 14px;
+    }
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.drop-request-table {
+    -webkit-overflow-scrolling: touch;
+}
+
+.modal-overlay {
+    box-sizing: border-box;
+}
+
+.drop-modal,
+.drop-details-modal,
+.modal {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+@media (max-width: 1024px) {
+    .page,
+    .trainer-drop-request-page {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 768px) {
+    .drop-actions,
+    .modal-actions {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .drop-details-modal p strong,
+    .modal p strong {
+        display: block;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .page,
+    .trainer-drop-request-page {
+        padding: 10px;
+        margin: 6px;
+    }
+
+    .modal-actions,
+    .drop-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .modal-actions button,
+    .drop-actions button {
+        width: 100%;
+        height: 36px;
+    }
+
+    .drop-request-table th,
+    .drop-request-table td {
+        padding: 8px 10px;
+    }
+}

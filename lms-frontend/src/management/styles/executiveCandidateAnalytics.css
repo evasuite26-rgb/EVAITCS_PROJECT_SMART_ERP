@@ -1,0 +1,530 @@
+/* Added by Shweta - 2026-11-20 */
+/* Rebuilt by Shweta - 2026-11-25 : tabbed candidate performance page */
+
+.hr-candidate-analytics {
+    color: #1d2b43;
+}
+
+/* ---------- thin transparent scrollbars ---------- */
+
+.hrca-scroll,
+.hrca-tabs {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(120, 130, 150, 0.35) transparent;
+}
+
+.hrca-scroll::-webkit-scrollbar,
+.hrca-tabs::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+    background: transparent;
+}
+
+.hrca-scroll::-webkit-scrollbar-track,
+.hrca-tabs::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.hrca-scroll::-webkit-scrollbar-thumb,
+.hrca-tabs::-webkit-scrollbar-thumb {
+    background: rgba(120, 130, 150, 0.35);
+    border-radius: 10px;
+}
+
+/* ---------- reporting period strip ---------- */
+
+.hrca-period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
+    margin-bottom: 14px;
+    padding: 10px 15px;
+    background: #fff;
+    border: 1px solid #e7ebf2;
+    border-radius: 10px;
+}
+
+.hrca-period span {
+    color: #7d899d;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.hrca-period strong {
+    color: #26354d;
+    font-size: 12px;
+}
+
+.hrca-period small {
+    margin-left: auto;
+    color: #929cab;
+    font-size: 10px;
+}
+
+/* ---------- KPI cards (small) ---------- */
+
+.hrca-kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.hrca-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 14px;
+    background: #fff;
+    border: 1px solid #e7ebf2;
+    border-left: 3px solid #4169df;
+    border-radius: 9px;
+}
+
+.hrca-kpi span {
+    color: #7d899d;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.hrca-kpi strong {
+    color: #25344d;
+    font-size: 20px;
+    line-height: 1.15;
+}
+
+.hrca-kpi small {
+    color: #98a2b3;
+    font-size: 10px;
+}
+
+.hrca-kpi-purple { border-left-color: #7b57c9; }
+.hrca-kpi-green { border-left-color: #15966a; }
+.hrca-kpi-orange { border-left-color: #e08a1e; }
+
+/* ---------- tabs ---------- */
+
+.hrca-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    padding: 4px;
+    overflow-x: auto;
+    background: #eef1f6;
+    border-radius: 10px;
+}
+
+.hrca-tabs button {
+    flex: 1;
+    padding: 8px 16px;
+    color: #66748a;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.hrca-tabs button:hover {
+    color: #25344d;
+}
+
+.hrca-tabs button.is-active {
+    color: #25344d;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(27, 39, 67, 0.1);
+}
+
+/* ---------- panels ---------- */
+
+.hrca-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.hrca-panel {
+    min-width: 0;
+    margin-bottom: 14px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid #e7ebf2;
+    border-radius: 12px;
+    box-shadow: 0 2px 9px rgba(27, 39, 67, 0.025);
+}
+
+.hrca-grid-2 > .hrca-panel {
+    margin-bottom: 0;
+}
+
+.hrca-panel-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.hrca-panel-heading h2 {
+    margin: 0;
+    color: #25344d;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.hrca-panel-heading p {
+    margin: 4px 0 0;
+    color: #8792a5;
+    font-size: 10px;
+}
+
+.hrca-panel-heading > span {
+    flex-shrink: 0;
+    padding: 4px 9px;
+    color: #53617a;
+    background: #f4f6fa;
+    border: 1px solid #e8ebf1;
+    border-radius: 20px;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.hrca-empty {
+    display: grid;
+    min-height: 90px;
+    place-items: center;
+    color: #8b95a5;
+    font-size: 11px;
+    text-align: center;
+}
+
+/* ---------- mini stat row ---------- */
+
+.hrca-mini-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.hrca-mini-row > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 13px;
+    background: #f8f9fc;
+    border: 1px solid #edf0f5;
+    border-radius: 8px;
+}
+
+.hrca-mini-row span {
+    color: #7c899d;
+    font-size: 10px;
+}
+
+.hrca-mini-row strong {
+    color: #27364f;
+    font-size: 16px;
+}
+
+/* ---------- tables with inner scroll ---------- */
+
+.hrca-scroll {
+    max-height: 250px;
+    overflow: auto;
+}
+
+.hrca-scroll-tall {
+    max-height: 340px;
+}
+
+.hrca-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.hrca-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 9px 10px;
+    color: #7b879a;
+    background: #f8f9fc;
+    border-bottom: 1px solid #e9edf3;
+    font-size: 9px;
+    font-weight: 750;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.hrca-table td {
+    padding: 10px;
+    color: #48566e;
+    border-bottom: 1px solid #edf0f4;
+    font-size: 11px;
+}
+
+.hrca-table td strong {
+    color: #2b3a53;
+}
+
+.hrca-chip {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+/* ---------- lifecycle stage list ---------- */
+
+.hrca-stage-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 280px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(120, 130, 150, 0.35) transparent;
+}
+
+.hrca-stage-list button {
+    display: grid;
+    grid-template-columns: 1fr auto 46px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 6px;
+    color: #536078;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid #edf0f4;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    text-align: left;
+}
+
+.hrca-stage-list button:hover {
+    background: #f6f8fc;
+}
+
+.hrca-stage-list strong {
+    color: #26364f;
+    font-size: 13px;
+}
+
+.hrca-stage-list i {
+    color: #4169df;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 700;
+    text-align: right;
+}
+
+/* ---------- candidate register ---------- */
+
+.hrca-filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.hrca-filter label {
+    color: #7d899d;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.hrca-filter select {
+    min-width: 220px;
+    padding: 7px 10px;
+    color: #354359;
+    background: #fff;
+    border: 1px solid #dfe5ee;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 11px;
+}
+
+.hrca-candidates {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hrca-candidates li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(120px, 0.8fr);
+    align-items: center;
+    gap: 14px;
+    padding: 12px 4px;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.hrca-avatar {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    color: #3159c8;
+    background: #eaf0fd;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.hrca-candidate-main,
+.hrca-candidate-stage,
+.hrca-candidate-score {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.hrca-candidate-main strong {
+    overflow: hidden;
+    color: #26364f;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hrca-candidate-main small,
+.hrca-candidate-stage small,
+.hrca-candidate-score small {
+    overflow: hidden;
+    color: #929cab;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hrca-stage-pill {
+    align-self: flex-start;
+    padding: 3px 9px;
+    color: #3159c8;
+    background: #eef3fe;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.hrca-candidate-score {
+    align-items: flex-end;
+}
+
+.hrca-candidate-score strong {
+    color: #26364f;
+    font-size: 12px;
+}
+
+/* ---------- load more ---------- */
+
+.hrca-load-more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.hrca-load-more span {
+    color: #8792a5;
+    font-size: 10px;
+}
+
+.hrca-load-more button {
+    padding: 8px 18px;
+    color: #3159c8;
+    background: #eef3fe;
+    border: 1px solid #d5e0fb;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.hrca-load-more button:hover:not(:disabled) {
+    color: #fff;
+    background: #3159c8;
+}
+
+.hrca-load-more button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+/* ---------- footer ---------- */
+
+.hrca-footer-links {
+    display: flex;
+    margin: 6px 0 12px;
+}
+
+.hrca-footer-links a {
+    color: #3159c8;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.hrca-footer-links a:hover {
+    text-decoration: underline;
+}
+
+.hrca-disclaimer {
+    padding: 11px 14px;
+    color: #778398;
+    background: #f7f8fb;
+    border: 1px solid #e9edf3;
+    border-radius: 8px;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1000px) {
+    .hrca-kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .hrca-mini-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 800px) {
+    .hrca-grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .hrca-candidates li {
+        grid-template-columns: 40px 1fr;
+    }
+
+    .hrca-candidate-stage,
+    .hrca-candidate-score {
+        grid-column: 2;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 520px) {
+    .hrca-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hrca-period small {
+        margin-left: 0;
+    }
+}

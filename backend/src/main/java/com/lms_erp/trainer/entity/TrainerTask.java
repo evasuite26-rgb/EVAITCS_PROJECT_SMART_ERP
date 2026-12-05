@@ -49,7 +49,7 @@ public class TrainerTask {
     private LocalDate dueDate;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
+    @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
     private TaskStatus status = TaskStatus.PENDING;
 

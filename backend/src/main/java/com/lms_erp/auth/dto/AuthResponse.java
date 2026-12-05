@@ -1,6 +1,7 @@
 package com.lms_erp.auth.dto;
 
 import lombok.*;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -14,6 +15,8 @@ public class AuthResponse {
 
     private String role;
 
+    private List<String> roles;
+
     private Long userId;
 
     private String firstName;
@@ -25,4 +28,5 @@ public class AuthResponse {
     private Boolean mustChangePassword;
 
     private Long personId;
+    private String designation;
 }

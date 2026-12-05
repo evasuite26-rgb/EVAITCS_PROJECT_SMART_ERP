@@ -15,7 +15,7 @@ import departmentService from "../services/departmentService";
 import designationService from "../services/designationService";
 import employeeStatusService from "../services/employeeStatusService";
 import workModeService from "../services/workModeService";
-import shiftService from "../services/shiftService";
+
 import locationService from "../services/locationService";
 
 // =====================================================
@@ -33,6 +33,7 @@ import addressTypeService from "../../person/services/addressTypeService";
 // =====================================================
 
 import PageTitle from "../../shared/components/PageTitle";
+import { validateAdminPassword } from "../utils/employeeValidation";
 
 // =====================================================
 // STYLES
@@ -45,12 +46,12 @@ import "../styles/employee.css";
 // =====================================================
 
 const getInitialFormData = (
-    primaryEmailTypeId = null,
-    primaryPhoneTypeId = null,
-    alternateEmailTypeId = null,
-    alternatePhoneTypeId = null,
-    permanentAddressTypeId = null,
-    currentAddressTypeId = null
+  primaryEmailTypeId = null,
+  primaryPhoneTypeId = null,
+  alternateEmailTypeId = null,
+  alternatePhoneTypeId = null,
+  permanentAddressTypeId = null,
+  currentAddressTypeId = null,
 ) => ({
   // =================================================
   // PERSON
@@ -68,13 +69,18 @@ const getInitialFormData = (
 
   nationalityId: "",
 
-  isMarried: false,
-
   // =================================================
   // EMPLOYEE
   // =================================================
 
   employeeCode: "",
+
+  workEmailLocal: "",
+
+  // Admin-defined initial login password (never stored in plain text)
+  password: "",
+
+  confirmPassword: "",
 
   joiningDate: "",
 
@@ -86,19 +92,14 @@ const getInitialFormData = (
   employmentType: "",
 
   // OPTIONAL
-  employeeStatusId: "",
 
   // OPTIONAL
   workModeId: "",
 
   // OPTIONAL
-  shiftId: "",
-
-  // OPTIONAL
   locationId: "",
 
   // OPTIONAL
-  probationEndDate: "",
 
   // =================================================
   // CONTACTS
@@ -270,14 +271,9 @@ const getInitialFormData = (
   // DOCUMENTS
   // =================================================
 
-  documents: [
-    {
-      documentType: "",
-      documentNumber: "",
-      fileName: "",
-      file: null,
-    },
-  ],
+  // DocumentSection creates the required Resume and Education slots.
+  // Start empty so an unused placeholder is not submitted or validated.
+  documents: [],
 
   // =================================================
   // EMERGENCY CONTACTS
@@ -317,94 +313,61 @@ function AddEmployeePage() {
   // EMPLOYEE MASTER DATA
   // =================================================
   const { showToast } = useToast();
-  const [departments, setDepartments] =
-      useState([]);
+  const [departments, setDepartments] = useState([]);
 
-  const [designations, setDesignations] =
-      useState([]);
+  const [designations, setDesignations] = useState([]);
 
-  const [employeeStatuses, setEmployeeStatuses] =
-      useState([]);
+  const [employeeStatuses, setEmployeeStatuses] = useState([]);
 
-  const [workModes, setWorkModes] =
-      useState([]);
+  const [workModes, setWorkModes] = useState([]);
 
-  const [shifts, setShifts] =
-      useState([]);
-
-  const [locations, setLocations] =
-      useState([]);
+  const [locations, setLocations] = useState([]);
 
   // =================================================
   // PERSON MASTER DATA
   // =================================================
 
-  const [genders, setGenders] =
-      useState([]);
+  const [genders, setGenders] = useState([]);
 
-  const [nationalities, setNationalities] =
-      useState([]);
+  const [nationalities, setNationalities] = useState([]);
 
   // =================================================
   // ADDRESS TYPE IDS
   // =================================================
 
-  const [
-    permanentAddressTypeId,
-    setPermanentAddressTypeId,
-  ] = useState(null);
+  const [permanentAddressTypeId, setPermanentAddressTypeId] = useState(null);
 
-  const [
-    currentAddressTypeId,
-    setCurrentAddressTypeId,
-  ] = useState(null);
+  const [currentAddressTypeId, setCurrentAddressTypeId] = useState(null);
 
   // =================================================
   // CONTACT TYPE IDS
   // =================================================
 
-  const [
-    primaryEmailTypeId,
-    setPrimaryEmailTypeId,
-  ] = useState(null);
+  const [primaryEmailTypeId, setPrimaryEmailTypeId] = useState(null);
 
-  const [
-    primaryPhoneTypeId,
-    setPrimaryPhoneTypeId,
-  ] = useState(null);
+  const [primaryPhoneTypeId, setPrimaryPhoneTypeId] = useState(null);
 
-  const [
-    alternateEmailTypeId,
-    setAlternateEmailTypeId,
-  ] = useState(null);
+  const [alternateEmailTypeId, setAlternateEmailTypeId] = useState(null);
 
-  const [
-    alternatePhoneTypeId,
-    setAlternatePhoneTypeId,
-  ] = useState(null);
+  const [alternatePhoneTypeId, setAlternatePhoneTypeId] = useState(null);
 
   // =================================================
   // FORM DATA
   // =================================================
 
-  const [formData, setFormData] =
-      useState(
-          getInitialFormData()
-      );
+  const [formData, setFormData] = useState(getInitialFormData());
 
   // =================================================
   // EMAIL ERROR
   // =================================================
 
-  const [emailError, setEmailError] =
-      useState("");
+  const [emailError, setEmailError] = useState("");
 
   // =================================================
   // LOADING
   // =================================================
 
-  const [loadingMasters, setLoadingMasters] =
-      useState(true);
+  const [loadingMasters, setLoadingMasters] = useState(true);
 
   // =================================================
   // LOAD MASTER DATA
@@ -420,9 +383,9 @@ function AddEmployeePage() {
 
   const normalizeName = (value) => {
     return String(value || "")
-        .trim()
-        .toUpperCase()
-        .replace(/[\s-]+/g, "_");
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, "_");
   };
 
   // =====================================================
@@ -453,8 +416,6 @@ function AddEmployeePage() {
 
         workModeService.getAllWorkModes(),
 
-        shiftService.getAllShifts(),
-
         locationService.getAllLocations(),
 
         genderService.getAllGenders(),
@@ -470,280 +431,184 @@ function AddEmployeePage() {
       // EXTRACT DATA
       // =================================================
 
-      const departmentData =
-          departmentResponse?.data || [];
+      const departmentData = departmentResponse?.data || [];
 
-      const designationData =
-          designationResponse?.data || [];
+      const designationData = designationResponse?.data || [];
 
-      const employeeStatusData =
-          employeeStatusResponse?.data || [];
+      const employeeStatusData = employeeStatusResponse?.data || [];
 
-      const workModeData =
-          workModeResponse?.data || [];
+      const workModeData = workModeResponse?.data || [];
 
-      const shiftData =
-          shiftResponse?.data || [];
+      const shiftData = shiftResponse?.data || [];
 
-      const locationData =
-          locationResponse?.data || [];
+      const locationData = locationResponse?.data || [];
 
-      const genderData =
-          genderResponse?.data || [];
+      const genderData = genderResponse?.data || [];
 
-      const nationalityData =
-          nationalityResponse?.data || [];
+      const nationalityData = nationalityResponse?.data || [];
 
-      const contactTypeData =
-          contactTypeResponse?.data || [];
+      const contactTypeData = contactTypeResponse?.data || [];
 
-      const addressTypeData =
-          addressTypeResponse?.data || [];
+      const addressTypeData = addressTypeResponse?.data || [];
 
       // =================================================
       // SAVE EMPLOYEE MASTERS
       // =================================================
 
-      setDepartments(
-          departmentData
-      );
+      setDepartments(departmentData);
 
-      setDesignations(
-          designationData
-      );
+      setDesignations(designationData);
 
-      setEmployeeStatuses(
-          employeeStatusData
-      );
+      setEmployeeStatuses(employeeStatusData);
 
-      setWorkModes(
-          workModeData
-      );
+      setWorkModes(workModeData);
 
-      setShifts(
-          shiftData
-      );
-
-      setLocations(
-          locationData
-      );
+      setLocations(locationData);
 
       // =================================================
       // SAVE PERSON MASTERS
       // =================================================
 
-      setGenders(
-          genderData
-      );
+      setGenders(genderData);
 
-      setNationalities(
-          nationalityData
-      );
+      setNationalities(nationalityData);
 
       // =================================================
       // FIND ADDRESS TYPE IDS
       // =================================================
 
-      const permanentAddress =
-          addressTypeData.find(
-              (type) =>
-                  normalizeName(
-                      type?.addressTypeName
-                  ) === "PERMANENT"
-          );
+      const permanentAddress = addressTypeData.find(
+        (type) => normalizeName(type?.addressTypeName) === "PERMANENT",
+      );
 
-      const currentAddress =
-          addressTypeData.find(
-              (type) =>
-                  normalizeName(
-                      type?.addressTypeName
-                  ) === "CURRENT"
-          );
+      const currentAddress = addressTypeData.find(
+        (type) => normalizeName(type?.addressTypeName) === "CURRENT",
+      );
 
-      const permanentId =
-          permanentAddress?.addressTypeId ??
-          null;
+      const permanentId = permanentAddress?.addressTypeId ?? null;
 
-      const currentId =
-          currentAddress?.addressTypeId ??
-          null;
+      const currentId = currentAddress?.addressTypeId ?? null;
 
       // =================================================
       // SAVE ADDRESS TYPE IDS
       // =================================================
 
-      setPermanentAddressTypeId(
-          permanentId
-      );
+      setPermanentAddressTypeId(permanentId);
 
-      setCurrentAddressTypeId(
-          currentId
-      );
+      setCurrentAddressTypeId(currentId);
 
       // =================================================
       // FIND CONTACT TYPE ID
       // =================================================
 
-      const findContactTypeId = (
-          ...possibleNames
-      ) => {
-        const normalizedNames =
-            possibleNames.map(
-                (name) =>
-                    normalizeName(name)
-            );
-
-        const found =
-            contactTypeData.find(
-                (item) =>
-                    normalizedNames.includes(
-                        normalizeName(
-                            item?.contactTypeName
-                        )
-                    )
-            );
-
-        return (
-            found?.contactTypeId ??
-            null
+      const findContactTypeId = (...possibleNames) => {
+        const normalizedNames = possibleNames.map((name) =>
+          normalizeName(name),
         );
+
+        const found = contactTypeData.find((item) =>
+          normalizedNames.includes(normalizeName(item?.contactTypeName)),
+        );
+
+        return found?.contactTypeId ?? null;
       };
 
       // =================================================
       // PRIMARY EMAIL
       // =================================================
 
-      const primaryEmailId =
-          findContactTypeId(
-              "PRIMARY_EMAIL",
-              "PRIMARY EMAIL",
-              "EMAIL"
-          );
+      const primaryEmailId = findContactTypeId(
+        "PRIMARY_EMAIL",
+        "PRIMARY EMAIL",
+        "EMAIL",
+      );
 
       // =================================================
       // PRIMARY PHONE
       // =================================================
 
-      const primaryPhoneId =
-          findContactTypeId(
-              "PRIMARY_PHONE",
-              "PRIMARY PHONE",
-              "PHONE",
-              "MOBILE"
-          );
+      const primaryPhoneId = findContactTypeId(
+        "PRIMARY_PHONE",
+        "PRIMARY PHONE",
+        "PHONE",
+        "MOBILE",
+      );
 
       // =================================================
       // ALTERNATE EMAIL
       // =================================================
 
-      const alternateEmailId =
-          findContactTypeId(
-              "ALTERNATE_EMAIL",
-              "ALTERNATE EMAIL",
-              "SECONDARY_EMAIL",
-              "SECONDARY EMAIL"
-          );
+      const alternateEmailId = findContactTypeId(
+        "ALTERNATE_EMAIL",
+        "ALTERNATE EMAIL",
+        "SECONDARY_EMAIL",
+        "SECONDARY EMAIL",
+      );
 
       // =================================================
       // ALTERNATE PHONE
       // =================================================
 
-      const alternatePhoneId =
-          findContactTypeId(
-              "ALTERNATE_PHONE",
-              "ALTERNATE PHONE",
-              "SECONDARY_PHONE",
-              "SECONDARY PHONE"
-          );
+      const alternatePhoneId = findContactTypeId(
+        "ALTERNATE_PHONE",
+        "ALTERNATE PHONE",
+        "SECONDARY_PHONE",
+        "SECONDARY PHONE",
+      );
 
       // =================================================
       // SAVE CONTACT TYPE IDS
       // =================================================
 
-      setPrimaryEmailTypeId(
-          primaryEmailId
-      );
+      setPrimaryEmailTypeId(primaryEmailId);
 
-      setPrimaryPhoneTypeId(
-          primaryPhoneId
-      );
+      setPrimaryPhoneTypeId(primaryPhoneId);
 
-      setAlternateEmailTypeId(
-          alternateEmailId
-      );
+      setAlternateEmailTypeId(alternateEmailId);
 
-      setAlternatePhoneTypeId(
-          alternatePhoneId
-      );
+      setAlternatePhoneTypeId(alternatePhoneId);
 
       // =================================================
       // INITIALIZE FORM
       // =================================================
 
       setFormData(
-          getInitialFormData(
-              primaryEmailId,
-              primaryPhoneId,
-              alternateEmailId,
-              alternatePhoneId,
-              permanentId,
-              currentId
-          )
+        getInitialFormData(
+          primaryEmailId,
+          primaryPhoneId,
+          alternateEmailId,
+          alternatePhoneId,
+          permanentId,
+          currentId,
+        ),
       );
 
       // =================================================
       // DEBUG
       // =================================================
 
-      console.log(
-          "EMPLOYEE MASTER DATA LOADED"
-      );
+      console.log("EMPLOYEE MASTER DATA LOADED");
 
-      console.log(
-          "Permanent Address Type ID:",
-          permanentId
-      );
+      console.log("Permanent Address Type ID:", permanentId);
 
-      console.log(
-          "Current Address Type ID:",
-          currentId
-      );
+      console.log("Current Address Type ID:", currentId);
 
-      console.log(
-          "Primary Email Type ID:",
-          primaryEmailId
-      );
+      console.log("Primary Email Type ID:", primaryEmailId);
 
-      console.log(
-          "Primary Phone Type ID:",
-          primaryPhoneId
-      );
+      console.log("Primary Phone Type ID:", primaryPhoneId);
 
-      console.log(
-          "Alternate Email Type ID:",
-          alternateEmailId
-      );
+      console.log("Alternate Email Type ID:", alternateEmailId);
 
-      console.log(
-          "Alternate Phone Type ID:",
-          alternatePhoneId
-      );
-
+      console.log("Alternate Phone Type ID:", alternatePhoneId);
     } catch (error) {
-
-      console.error(
-          "Failed to load employee master data:",
-          error
-      );
+      console.error("Failed to load employee master data:", error);
 
       showToast(
-          error?.response?.data?.message ||
+        error?.response?.data?.message ||
           "Failed to load employee master data.",
-          "error"
+        "error",
       );
-
     } finally {
-
       setLoadingMasters(false);
     }
   };
@@ -753,21 +618,12 @@ function AddEmployeePage() {
   // =====================================================
 
   const handleChange = (e) => {
-
-    const {
-      name,
-      value,
-      type,
-      checked,
-    } = e.target;
+    const { name, value, type, checked } = e.target;
 
     setFormData((prev) => ({
       ...prev,
-
-      [name]:
-          type === "checkbox"
-              ? checked
-              : value,
+      [name]: type === "checkbox" ? checked : value,
+      ...(name === "departmentId" ? { designationId: "" } : {}),
     }));
   };
 
@@ -776,31 +632,16 @@ function AddEmployeePage() {
   // =====================================================
 
   const cleanContacts = () => {
+    return (formData.contacts || []).map((contact) => ({
+      contactTypeId: contact?.contactTypeId
+        ? Number(contact.contactTypeId)
+        : null,
 
-    return (
-        formData.contacts || []
-    ).map((contact) => ({
+      contactValue: String(contact?.contactValue || "").trim(),
 
-      contactTypeId:
-          contact?.contactTypeId
-              ? Number(
-                  contact.contactTypeId
-              )
-              : null,
+      isPrimary: Boolean(contact?.isPrimary),
 
-      contactValue:
-          String(
-              contact?.contactValue || ""
-          ).trim(),
-
-      isPrimary:
-          Boolean(
-              contact?.isPrimary
-          ),
-
-      countryId:
-          contact?.countryId ??
-          null,
+      countryId: contact?.countryId ?? null,
     }));
   };
 
@@ -841,66 +682,38 @@ function AddEmployeePage() {
   // =====================================================
 
   const cleanAddresses = () => {
-
-    return (
-        formData.addresses || []
-    ).map((address) => {
-
-      const zipcode =
-          String(
-              address?.zipcode ||
-              address?.zipCode ||
-              ""
-          )
-              .replace(/\D/g, "")
-              .slice(0, 10)
-              .trim();
+    return (formData.addresses || []).map((address) => {
+      const zipcode = String(address?.zipcode || address?.zipCode || "")
+        .replace(/\D/g, "")
+        .slice(0, 10)
+        .trim();
 
       return {
-
         // =============================================
         // ADDRESS TYPE
         // =============================================
 
-        addressTypeId:
-            address?.addressTypeId
-                ? Number(
-                    address.addressTypeId
-                )
-                : null,
+        addressTypeId: address?.addressTypeId
+          ? Number(address.addressTypeId)
+          : null,
 
         // =============================================
         // ADDRESS
         // =============================================
 
-        addressLine1:
-            String(
-                address?.addressLine1 || ""
-            ).trim(),
+        addressLine1: String(address?.addressLine1 || "").trim(),
 
-        addressLine2:
-            String(
-                address?.addressLine2 || ""
-            ).trim(),
+        addressLine2: String(address?.addressLine2 || "").trim(),
 
         // =============================================
         // LOCATION
         // =============================================
 
-        city:
-            String(
-                address?.city || ""
-            ).trim(),
+        city: String(address?.city || "").trim(),
 
-        state:
-            String(
-                address?.state || ""
-            ).trim(),
+        state: String(address?.state || "").trim(),
 
-        country:
-            String(
-                address?.country || ""
-            ).trim(),
+        country: String(address?.country || "").trim(),
 
         // =============================================
         // ZIPCODE
@@ -922,28 +735,14 @@ function AddEmployeePage() {
   // =====================================================
 
   const cleanEducations = () => {
+    return (formData.educations || []).map((education) => ({
+      qualification: String(education?.qualification || "").trim(),
 
-    return (
-        formData.educations || []
-    ).map((education) => ({
+      instituteName: String(education?.instituteName || "").trim(),
 
-      qualification:
-          String(
-              education?.qualification || ""
-          ).trim(),
+      fieldOfStudy: String(education?.fieldOfStudy || "").trim(),
 
-      instituteName:
-          String(
-              education?.instituteName || ""
-          ).trim(),
-
-      fieldOfStudy:
-          String(
-              education?.fieldOfStudy || ""
-          ).trim(),
-
-      passingYear:
-          education?.passingYear || "",
+      passingYear: education?.passingYear || "",
     }));
   };
 
@@ -952,41 +751,20 @@ function AddEmployeePage() {
   // =====================================================
 
   const cleanWorkExperiences = () => {
+    return (formData.workExperiences || []).map((experience) => ({
+      companyName: String(experience?.companyName || "").trim(),
 
-    return (
-        formData.workExperiences || []
-    ).map((experience) => ({
+      designation: String(experience?.designation || "").trim(),
 
-      companyName:
-          String(
-              experience?.companyName || ""
-          ).trim(),
+      startDate: experience?.startDate || "",
 
-      designation:
-          String(
-              experience?.designation || ""
-          ).trim(),
+      endDate: experience?.endDate || "",
 
-      startDate:
-          experience?.startDate || "",
+      currentlyWorking: Boolean(experience?.currentlyWorking),
 
-      endDate:
-          experience?.endDate || "",
+      skillsUsed: String(experience?.skillsUsed || "").trim(),
 
-      currentlyWorking:
-          Boolean(
-              experience?.currentlyWorking
-          ),
-
-      skillsUsed:
-          String(
-              experience?.skillsUsed || ""
-          ).trim(),
-
-      jobDescription:
-          String(
-              experience?.jobDescription || ""
-          ).trim(),
+      jobDescription: String(experience?.jobDescription || "").trim(),
     }));
   };
 
@@ -995,28 +773,14 @@ function AddEmployeePage() {
   // =====================================================
 
   const cleanVisas = () => {
+    return (formData.visas || []).map((visa) => ({
+      visaType: String(visa?.visaType || "").trim(),
 
-    return (
-        formData.visas || []
-    ).map((visa) => ({
+      eadType: String(visa?.eadType || "").trim(),
 
-      visaType:
-          String(
-              visa?.visaType || ""
-          ).trim(),
+      otherEadType: String(visa?.otherEadType || "").trim(),
 
-      eadType:
-          String(
-              visa?.eadType || ""
-          ).trim(),
-
-      otherEadType:
-          String(
-              visa?.otherEadType || ""
-          ).trim(),
-
-      visaExpiryDate:
-          visa?.visaExpiryDate || "",
+      visaExpiryDate: visa?.visaExpiryDate || "",
     }));
   };
 
@@ -1025,33 +789,29 @@ function AddEmployeePage() {
   // =====================================================
 
   const cleanDocuments = () => {
+    return (formData.documents || [])
+      .filter((document) => {
+        if (!document) return false;
+        return Boolean(
+          document.personDocumentId ||
+          document.documentType ||
+          document.fileName ||
+          document.fileUrl ||
+          document.file,
+        );
+      })
+      .map((document) => ({
+        // Existing document ID
+        personDocumentId: document?.personDocumentId || null,
 
-    return (
-        formData.documents || []
-    ).map((document) => ({
+        documentType: String(document?.documentType || "").trim(),
 
-      // Existing document ID
-      personDocumentId:
-          document?.personDocumentId || null,
+        fileName: document?.fileName || "",
 
-      documentType:
-          String(
-              document?.documentType || ""
-          ).trim(),
-
-      documentNumber:
-          String(
-              document?.documentNumber || ""
-          ).trim(),
-
-      fileName:
-          document?.fileName || "",
-
-      // IMPORTANT:
-      // Keep the actual File object
-      file:
-          document?.file || null,
-    }));
+        // IMPORTANT:
+        // Keep the actual File object
+        file: document?.file || null,
+      }));
   };
 
   // =====================================================
@@ -1059,64 +819,30 @@ function AddEmployeePage() {
   // =====================================================
 
   const cleanEmergencyContacts = () => {
-
-    return (
-        formData.emergencyContacts || []
-    ).map((contact) => {
-
-      const zipcode =
-          String(
-              contact?.zipcode ||
-              contact?.zipCode ||
-              ""
-          )
-              .replace(/\D/g, "")
-              .slice(0, 10)
-              .trim();
+    return (formData.emergencyContacts || []).map((contact) => {
+      const zipcode = String(contact?.zipcode || contact?.zipCode || "")
+        .replace(/\D/g, "")
+        .slice(0, 10)
+        .trim();
 
       return {
+        contactName: String(contact?.contactName || "").trim(),
 
-        contactName:
-            String(
-                contact?.contactName || ""
-            ).trim(),
+        relationship: String(contact?.relationship || "").trim(),
 
-        relationship:
-            String(
-                contact?.relationship || ""
-            ).trim(),
+        phoneNumber: String(contact?.phoneNumber || "")
+          .replace(/\D/g, "")
+          .slice(0, 10),
 
-        phoneNumber:
-            String(
-                contact?.phoneNumber || ""
-            )
-                .replace(/\D/g, "")
-                .slice(0, 10),
+        addressLine1: String(contact?.addressLine1 || "").trim(),
 
-        addressLine1:
-            String(
-                contact?.addressLine1 || ""
-            ).trim(),
+        addressLine2: String(contact?.addressLine2 || "").trim(),
 
-        addressLine2:
-            String(
-                contact?.addressLine2 || ""
-            ).trim(),
+        city: String(contact?.city || "").trim(),
 
-        city:
-            String(
-                contact?.city || ""
-            ).trim(),
+        state: String(contact?.state || "").trim(),
 
-        state:
-            String(
-                contact?.state || ""
-            ).trim(),
-
-        country:
-            String(
-                contact?.country || ""
-            ).trim(),
+        country: String(contact?.country || "").trim(),
 
         // BACKEND FIELD
         zipcode,
@@ -1129,7 +855,6 @@ function AddEmployeePage() {
   // =====================================================
 
   const handleSubmit = async (e) => {
-
     e.preventDefault();
 
     // =================================================
@@ -1137,12 +862,26 @@ function AddEmployeePage() {
     // =================================================
 
     if (emailError) {
+      showToast("Please fix the email error before saving.", "error");
 
+      return;
+    }
+
+    const companyEmailLocal = String(formData.workEmailLocal || "").trim();
+    if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(companyEmailLocal)) {
       showToast(
-          "Please fix the email error before saving.",
-          "error"
+        "Enter a valid company email username before @evaitcs.com.",
+        "error",
       );
+      return;
+    }
 
+    const passwordError = validateAdminPassword(
+      formData.password,
+      formData.confirmPassword,
+    );
+    if (passwordError) {
+      showToast(passwordError, "error");
       return;
     }
 
@@ -1150,40 +889,24 @@ function AddEmployeePage() {
     // PRIMARY PHONE
     // =================================================
 
-    const primaryPhone =
-        String(
-            formData.contacts?.[1]
-                ?.contactValue || ""
-        )
-            .replace(/\D/g, "")
-            .trim();
+    const primaryPhone = String(formData.contacts?.[1]?.contactValue || "")
+      .replace(/\D/g, "")
+      .trim();
 
     // =================================================
     // ALTERNATE PHONE
     // =================================================
 
-    const alternatePhone =
-        String(
-            formData.contacts?.[3]
-                ?.contactValue || ""
-        )
-            .replace(/\D/g, "")
-            .trim();
+    const alternatePhone = String(formData.contacts?.[3]?.contactValue || "")
+      .replace(/\D/g, "")
+      .trim();
 
     // =================================================
     // PRIMARY PHONE VALIDATION
     // =================================================
 
-    if (
-        !/^\d{10}$/.test(
-            primaryPhone
-        )
-    ) {
-
-      showToast(
-          "Primary Phone Number must be exactly 10 digits.",
-          "error"
-      );
+    if (!/^\d{10}$/.test(primaryPhone)) {
+      showToast("Primary Phone Number must be exactly 10 digits.", "error");
 
       return;
     }
@@ -1192,17 +915,8 @@ function AddEmployeePage() {
     // ALTERNATE PHONE VALIDATION
     // =================================================
 
-    if (
-        alternatePhone &&
-        !/^\d{10}$/.test(
-            alternatePhone
-        )
-    ) {
-
-      showToast(
-          "Alternate Phone Number must be exactly 10 digits.",
-          "error"
-      );
+    if (alternatePhone && !/^\d{10}$/.test(alternatePhone)) {
+      showToast("Alternate Phone Number must be exactly 10 digits.", "error");
 
       return;
     }
@@ -1211,30 +925,17 @@ function AddEmployeePage() {
     // EMERGENCY PHONE VALIDATION
     // =================================================
 
-    const emergencyContacts =
-        formData.emergencyContacts || [];
+    const emergencyContacts = formData.emergencyContacts || [];
 
-    for (
-        const contact of emergencyContacts
-        ) {
+    for (const contact of emergencyContacts) {
+      const phone = String(contact?.phoneNumber || "")
+        .replace(/\D/g, "")
+        .trim();
 
-      const phone =
-          String(
-              contact?.phoneNumber || ""
-          )
-              .replace(/\D/g, "")
-              .trim();
-
-      if (
-          phone &&
-          !/^\d{10}$/.test(
-              phone
-          )
-      ) {
-
+      if (phone && !/^\d{10}$/.test(phone)) {
         showToast(
-            "Emergency Contact Phone Number must be exactly 10 digits.",
-            "error"
+          "Emergency Contact Phone Number must be exactly 10 digits.",
+          "error",
         );
 
         return;
@@ -1245,46 +946,31 @@ function AddEmployeePage() {
     // PREPARE DATA
     // =================================================
 
-    const contacts =
-        cleanContacts();
+    const contacts = cleanContacts();
 
-    const addresses =
-        cleanAddresses();
+    const addresses = cleanAddresses();
 
-    const educations =
-        cleanEducations();
+    const educations = cleanEducations();
 
-    const workExperiences =
-        cleanWorkExperiences();
+    const workExperiences = cleanWorkExperiences();
 
-    const visas =
-        cleanVisas();
+    const visas = cleanVisas();
 
-    const documents =
-        cleanDocuments();
+    const documents = cleanDocuments();
 
-    const cleanedEmergencyContacts =
-        cleanEmergencyContacts();
+    const cleanedEmergencyContacts = cleanEmergencyContacts();
 
     // =================================================
     // ZIP CODE SAFETY CHECK
     // =================================================
 
-    for (
-        let i = 0;
-        i < addresses.length;
-        i++
-    ) {
-
-      const zipcode =
-          String(
-              addresses[i]?.zipcode ||
-              addresses[i]?.zipCode ||
-              ""
-          )
-              .replace(/\D/g, "")
-              .slice(0, 10)
-              .trim();
+    for (let i = 0; i < addresses.length; i++) {
+      const zipcode = String(
+        addresses[i]?.zipcode || addresses[i]?.zipCode || "",
+      )
+        .replace(/\D/g, "")
+        .slice(0, 10)
+        .trim();
 
       // =============================================
       // REQUIRED ZIP
@@ -1292,12 +978,8 @@ function AddEmployeePage() {
 
       if (!zipcode) {
         showToast(
-            `${
-                i === 0
-                    ? "Permanent"
-                    : "Current"
-            } Address Zip Code is required.`,
-            "error"
+          `${i === 0 ? "Permanent" : "Current"} Address Zip Code is required.`,
+          "error",
         );
 
         return;
@@ -1307,8 +989,7 @@ function AddEmployeePage() {
       // FORCE FINAL BACKEND FIELD
       // =============================================
 
-      addresses[i].zipcode =
-          zipcode;
+      addresses[i].zipcode = zipcode;
     }
 
     // =================================================
@@ -1316,119 +997,57 @@ function AddEmployeePage() {
     // =================================================
 
     const payload = {
-
       // =============================================
       // PERSON
       // =============================================
 
-      firstName:
-          String(
-              formData.firstName || ""
-          ).trim(),
+      firstName: String(formData.firstName || "").trim(),
 
-      middleName:
-          String(
-              formData.middleName || ""
-          ).trim(),
+      middleName: String(formData.middleName || "").trim(),
 
-      lastName:
-          String(
-              formData.lastName || ""
-          ).trim(),
+      lastName: String(formData.lastName || "").trim(),
 
-      genderId:
-          formData.genderId
-              ? Number(
-                  formData.genderId
-              )
-              : null,
+      genderId: formData.genderId ? Number(formData.genderId) : null,
 
-      birthYear:
-          formData.birthYear
-              ? Number(
-                  formData.birthYear
-              )
-              : null,
+      birthYear: formData.birthYear ? Number(formData.birthYear) : null,
 
-      nationalityId:
-          formData.nationalityId
-              ? Number(
-                  formData.nationalityId
-              )
-              : null,
-
-      isMarried:
-          Boolean(
-              formData.isMarried
-          ),
+      nationalityId: formData.nationalityId
+        ? Number(formData.nationalityId)
+        : null,
 
       // =============================================
       // EMPLOYEE
       // =============================================
 
-      employeeCode:
-          String(
-              formData.employeeCode || ""
-          ).trim(),
+      employeeCode: String(formData.employeeCode || "").trim(),
 
-      joiningDate:
-          formData.joiningDate ||
-          null,
+      workEmail: `${String(formData.workEmailLocal || "")
+        .trim()
+        .toLowerCase()}@evaitcs.com`,
 
-      departmentId:
-          formData.departmentId
-              ? Number(
-                  formData.departmentId
-              )
-              : null,
+      password: formData.password,
 
-      designationId:
-          formData.designationId
-              ? Number(
-                  formData.designationId
-              )
-              : null,
+      confirmPassword: formData.confirmPassword,
+
+      joiningDate: formData.joiningDate || null,
+
+      departmentId: formData.departmentId
+        ? Number(formData.departmentId)
+        : null,
+
+      designationId: formData.designationId
+        ? Number(formData.designationId)
+        : null,
 
       // =============================================
       // OPTIONAL EMPLOYMENT FIELDS
       // =============================================
 
-      employmentType:
-          String(
-              formData.employmentType || ""
-          ).trim() || null,
+      employmentType: String(formData.employmentType || "").trim() || null,
 
-      employeeStatusId:
-          formData.employeeStatusId
-              ? Number(
-                  formData.employeeStatusId
-              )
-              : null,
+      workModeId: formData.workModeId ? Number(formData.workModeId) : null,
 
-      workModeId:
-          formData.workModeId
-              ? Number(
-                  formData.workModeId
-              )
-              : null,
-
-      shiftId:
-          formData.shiftId
-              ? Number(
-                  formData.shiftId
-              )
-              : null,
-
-      locationId:
-          formData.locationId
-              ? Number(
-                  formData.locationId
-              )
-              : null,
-
-      probationEndDate:
-          formData.probationEndDate ||
-          null,
+      locationId: formData.locationId ? Number(formData.locationId) : null,
 
       // =============================================
       // CONTACTS
@@ -1470,140 +1089,102 @@ function AddEmployeePage() {
       // EMERGENCY CONTACTS
       // =============================================
 
-      emergencyContacts:
-      cleanedEmergencyContacts,
+      emergencyContacts: cleanedEmergencyContacts,
     };
-// =====================================================
-// CREATE MULTIPART FORM DATA
-// =====================================================
+    // =====================================================
+    // CREATE MULTIPART FORM DATA
+    // =====================================================
 
     const multipartData = new FormData();
 
     multipartData.append(
-        "employee",
-        new Blob(
-            [
-              JSON.stringify({
-                ...payload,
-                documents: documents.map((document) => ({
-                  personDocumentId:
-                  document.personDocumentId,
+      "employee",
+      new Blob(
+        [
+          JSON.stringify({
+            ...payload,
+            documents: documents.map((document) => ({
+              personDocumentId: document.personDocumentId,
 
-                  documentType:
-                  document.documentType,
+              documentType: document.documentType,
 
-                  documentNumber:
-                  document.documentNumber,
-
-                  fileName:
-                  document.fileName,
-                })),
-              }),
-            ],
-            {
-              type: "application/json",
-            }
-        )
+              fileName: document.fileName,
+            })),
+          }),
+        ],
+        {
+          type: "application/json",
+        },
+      ),
     );
 
-// =====================================================
-// ADD ACTUAL FILES
-// =====================================================
+    // =====================================================
+    // ADD ACTUAL FILES
+    // =====================================================
 
     documents.forEach((document) => {
-
       if (document.file instanceof File) {
-
-        multipartData.append(
-            "documents",
-            document.file
-        );
+        multipartData.append("documents", document.file);
       }
     });
     // =================================================
     // DEBUG PAYLOAD
     // =================================================
 
-    console.log(
-        "===================================="
-    );
+    console.log("====================================");
+
+    console.log("CREATE EMPLOYEE PAYLOAD");
 
     console.log(
-        "CREATE EMPLOYEE PAYLOAD"
+      JSON.stringify(
+        {
+          ...payload,
+          password: "[REDACTED]",
+          confirmPassword: "[REDACTED]",
+        },
+        null,
+        2,
+      ),
     );
 
-    console.log(
-        JSON.stringify(
-            payload,
-            null,
-            2
-        )
-    );
+    console.log("====================================");
 
-    console.log(
-        "===================================="
-    );
+    console.log("FINAL ADDRESS PAYLOAD:");
 
-    console.log(
-        "FINAL ADDRESS PAYLOAD:"
-    );
+    console.log(JSON.stringify(payload.addresses, null, 2));
 
-    console.log(
-        JSON.stringify(
-            payload.addresses,
-            null,
-            2
-        )
-    );
+    console.log("PERMANENT ZIP:", payload.addresses?.[0]?.zipcode);
 
-    console.log(
-        "PERMANENT ZIP:",
-        payload.addresses?.[0]?.zipcode
-    );
+    console.log("CURRENT ZIP:", payload.addresses?.[1]?.zipcode);
 
-    console.log(
-        "CURRENT ZIP:",
-        payload.addresses?.[1]?.zipcode
-    );
-
-    console.log(
-        "===================================="
-    );
+    console.log("====================================");
 
     // =================================================
     // CREATE EMPLOYEE
     // =================================================
 
-
-
-      try {
-
-        await employeeService.createEmployee(
-            multipartData
-        );
+    try {
+      await employeeService.createEmployee(multipartData);
 
       // =============================================
       // SUCCESS
       // =============================================
 
-        showToast(
-            "Employee Created Successfully.",
-            "success"
-        );
+      showToast("Employee Created Successfully.", "success");
 
       // =============================================
       // RESET
       // =============================================
 
       setFormData(
-          getInitialFormData(
-              primaryEmailTypeId,
-              primaryPhoneTypeId,
-              alternateEmailTypeId,
-              alternatePhoneTypeId,
-              permanentAddressTypeId,
-              currentAddressTypeId
-          )
+        getInitialFormData(
+          primaryEmailTypeId,
+          primaryPhoneTypeId,
+          alternateEmailTypeId,
+          alternatePhoneTypeId,
+          permanentAddressTypeId,
+          currentAddressTypeId,
+        ),
       );
 
       setEmailError("");
@@ -1612,28 +1193,19 @@ function AddEmployeePage() {
       // REDIRECT
       // =============================================
 
-      window.location.href =
-          "/admin/employees";
-
+      window.location.href = "/admin/employees";
     } catch (error) {
+      console.error("Employee creation failed:", error);
 
-      console.error(
-          "Employee creation failed:",
-          error
-      );
-
-      console.error(
-          "SERVER RESPONSE:",
-          error?.response?.data
-      );
+      console.error("SERVER RESPONSE:", error?.response?.data);
 
       const message =
-          error?.response?.data?.message ||
-          error?.response?.data?.error ||
-          error?.response?.data?.detail ||
-          "Failed to Create Employee.";
+        error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.response?.data?.detail ||
+        "Failed to Create Employee.";
 
-        showToast(message, "error");
+      showToast(message, "error");
     }
   };
 
@@ -1642,28 +1214,21 @@ function AddEmployeePage() {
   // =====================================================
 
   if (loadingMasters) {
-
     return (
-        <div className="add-employee-page">
-
-          <div className="page-header">
-
-            <PageTitle
-                title="Add Employee"
-            />
-
-          </div>
-
-          <div
-              style={{
-                padding: "30px",
-                textAlign: "center",
-              }}
-          >
-            Loading employee form...
-          </div>
-
+      <div className="add-employee-page">
+        <div className="page-header">
+          <PageTitle title="Add Employee" />
         </div>
+
+        <div
+          style={{
+            padding: "30px",
+            textAlign: "center",
+          }}
+        >
+          Loading employee form...
+        </div>
+      </div>
     );
   }
 
@@ -1672,116 +1237,64 @@ function AddEmployeePage() {
   // =====================================================
 
   return (
-      <div className="add-employee-page">
+    <div className="add-employee-page">
+      {/* ================================================= */}
+      {/* PAGE HEADER */}
+      {/* ================================================= */}
 
-        {/* ================================================= */}
-        {/* PAGE HEADER */}
-        {/* ================================================= */}
-
-        <div className="page-header">
-
-          <PageTitle
-              title="Add Employee"
-          />
-
-        </div>
-
-        {/* ================================================= */}
-        {/* EMPLOYEE FORM */}
-        {/* ================================================= */}
-
-        <EmployeeForm
-
-            // =============================================
-            // FORM DATA
-            // =============================================
-
-            formData={
-              formData
-            }
-
-            setFormData={
-              setFormData
-            }
-
-            // =============================================
-            // GENERIC CHANGE
-            // =============================================
-
-            handleChange={
-              handleChange
-            }
-
-            // =============================================
-            // SUBMIT
-            // =============================================
-
-            handleSubmit={
-              handleSubmit
-            }
-
-            // =============================================
-            // ADD MODE
-            // =============================================
-
-            isUpdate={
-              false
-            }
-
-            // =============================================
-            // EMAIL ERROR
-            // =============================================
-
-            emailError={
-              emailError
-            }
-
-            setEmailError={
-              setEmailError
-            }
-
-            // =============================================
-            // PERSON MASTERS
-            // =============================================
-
-            genders={
-              genders
-            }
-
-            nationalities={
-              nationalities
-            }
-
-            // =============================================
-            // EMPLOYEE MASTERS
-            // =============================================
-
-            departments={
-              departments
-            }
-
-            designations={
-              designations
-            }
-
-            employeeStatuses={
-              employeeStatuses
-            }
-
-            workModes={
-              workModes
-            }
-
-            shifts={
-              shifts
-            }
-
-            locations={
-              locations
-            }
-        />
-
+      <div className="page-header">
+        <PageTitle title="Add Employee" />
       </div>
+
+      {/* ================================================= */}
+      {/* EMPLOYEE FORM */}
+      {/* ================================================= */}
+
+      <EmployeeForm
+        // =============================================
+        // FORM DATA
+        // =============================================
+
+        formData={formData}
+        setFormData={setFormData}
+        // =============================================
+        // GENERIC CHANGE
+        // =============================================
+
+        handleChange={handleChange}
+        // =============================================
+        // SUBMIT
+        // =============================================
+
+        handleSubmit={handleSubmit}
+        // =============================================
+        // ADD MODE
+        // =============================================
+
+        isUpdate={false}
+        // =============================================
+        // EMAIL ERROR
+        // =============================================
+
+        emailError={emailError}
+        setEmailError={setEmailError}
+        // =============================================
+        // PERSON MASTERS
+        // =============================================
+
+        genders={genders}
+        nationalities={nationalities}
+        // =============================================
+        // EMPLOYEE MASTERS
+        // =============================================
+
+        departments={departments}
+        designations={designations}
+        employeeStatuses={employeeStatuses}
+        workModes={workModes}
+        locations={locations}
+      />
+    </div>
   );
 }
 

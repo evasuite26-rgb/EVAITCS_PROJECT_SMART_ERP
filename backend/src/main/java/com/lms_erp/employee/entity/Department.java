@@ -1,5 +1,6 @@
 package com.lms_erp.employee.entity;
 
+import com.lms_erp.common.UtcDateTime;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -32,6 +33,6 @@ public class Department {
 
     @PrePersist
     public void prePersist() {
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = UtcDateTime.now();
     }
 }

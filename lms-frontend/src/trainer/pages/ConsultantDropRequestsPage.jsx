@@ -3,10 +3,10 @@ import React, { useEffect, useState } from "react";
 import PageTitle from "../../shared/components/PageTitle";
 import DropRequestTable from "../components/DropRequestTable";
 import RecommendationModal from "../components/RecommendationModal";
-
+import { formatUtcDateTime } from "../../shared/utils/formatDate";
 import dropRequestService from "../services/dropRequestService";
 
-import "../styles/dropRequest.css";
+import "../styles/dropsRequests.css";
 
 
 function COUNSELLORDropRequestsPage() {
@@ -348,10 +348,10 @@ function COUNSELLORDropRequestsPage() {
 
                       {
                         selectedRequest.requestedAt
-                            ? new Date(
-                                selectedRequest.requestedAt
-                            ).toLocaleString()
-                            : "-"
+                           ? formatUtcDateTime(
+            selectedRequest.requestedAt
+        )
+        : "-"
                       }
                     </p>
 
@@ -363,9 +363,9 @@ function COUNSELLORDropRequestsPage() {
 
                       {
                         selectedRequest.assignedAt
-                            ? new Date(
-                                selectedRequest.assignedAt
-                            ).toLocaleString()
+                           ? formatUtcDateTime(
+            selectedRequest.assignedAt
+        )
                             : "-"
                       }
                     </p>
@@ -378,9 +378,9 @@ function COUNSELLORDropRequestsPage() {
 
                       {
                         selectedRequest.reviewedAt
-                            ? new Date(
-                                selectedRequest.reviewedAt
-                            ).toLocaleString()
+                          ? formatUtcDateTime(
+            selectedRequest.reviewedAt
+        )
                             : "-"
                       }
                     </p>

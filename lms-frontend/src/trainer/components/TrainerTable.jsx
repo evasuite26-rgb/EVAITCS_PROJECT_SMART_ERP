@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import Sidebar from "../../shared/components/Sidebar";
 import Navbar from "../../shared/components/Navbar";
-import "../styles/trainer.css";
+import "../styles/trainers.css";
 import "../../shared/styles/sidebar.css";
 
 export default function TrainerTable({ trainers }) {

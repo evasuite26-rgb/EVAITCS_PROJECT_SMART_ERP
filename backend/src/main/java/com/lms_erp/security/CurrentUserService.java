@@ -65,16 +65,74 @@ public class CurrentUserService {
     // CHECK ROLE
     // =====================================================
 
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+    /**
+     * COUNSELLOR_TEAM_LEAD has the same access as COUNSELLOR, so asking for
+     * "COUNSELLOR" is also satisfied by a COUNSELLOR_TEAM_LEAD user.
+     */
     public boolean hasRole(String roleName) {
+        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+        if (roleName == null || roleName.isBlank()) {
+            return false;
+        }
+        if ("COUNSELLOR".equalsIgnoreCase(roleName.trim())) {
+            return hasExactRole("COUNSELLOR") || hasExactRole("COUNSELLOR_TEAM_LEAD");
+        }
+        return hasExactRole(roleName);
+    }
+
+    // Added by Srishti Nigam - 26 Nov 2026 - true only for COUNSELLOR_TEAM_LEAD (not plain COUNSELLOR)
+    public boolean isCounsellorTeamLead() {
+        return hasExactRole("COUNSELLOR_TEAM_LEAD");
+    }
+
+    public boolean hasAdminAccess() {
+
+        return hasRole("ADMIN")
+                || hasRole("MANAGEMENT");
+    }
+
+    private boolean hasExactRole(String roleName) {
+        if (roleName == null || roleName.isBlank()) {
+            return false;
+        }
+
+        String requestedRole = roleName.trim();
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        // A SUPER_ADMIN's selected dashboard role is session-scoped. Once a
+        // selected-role token is active, only that role is allowed by service
+        // checks; do not fall back to unrelated roles persisted on the account.
+        if (authentication != null && authentication.isAuthenticated()
+                && authentication.getAuthorities() != null) {
+            boolean hasSuperAdminInDatabase = userRoleRepository
+                    .findAllByUserUserId(getCurrentUserId())
+                    .stream()
+                    .anyMatch(userRole -> userRole.getRole() != null
+                            && "SUPER_ADMIN".equalsIgnoreCase(userRole.getRole().getRoleName()));
+
+            boolean hasSuperAdminAuthority = authentication.getAuthorities().stream()
+                    .anyMatch(authority -> "ROLE_SUPER_ADMIN".equalsIgnoreCase(authority.getAuthority()));
+
+            if (hasSuperAdminInDatabase && !hasSuperAdminAuthority) {
+                return authentication.getAuthorities().stream()
+                        .anyMatch(authority -> ("ROLE_" + requestedRole)
+                                .equalsIgnoreCase(authority.getAuthority()));
+            }
+
+            if (authentication.getAuthorities().stream().anyMatch(authority ->
+                    ("ROLE_" + requestedRole).equalsIgnoreCase(authority.getAuthority()))) {
+                return true;
+            }
+        }
 
         return userRoleRepository
                 .findAllByUserUserId(getCurrentUserId())
                 .stream()
-                .anyMatch(userRole ->
-                        userRole.getRole()
-                                .getRoleName()
-                                .equalsIgnoreCase(roleName)
-                );
+                .anyMatch(userRole -> userRole.getRole() != null
+                        && userRole.getRole().getRoleName() != null
+                        && userRole.getRole().getRoleName().equalsIgnoreCase(requestedRole));
     }
 
 

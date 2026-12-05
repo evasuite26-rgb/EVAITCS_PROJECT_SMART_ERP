@@ -65,24 +65,14 @@ public class TrainerDropRequestController {
     // COUNSELLOR - GET ASSIGNED REQUESTS
     // =====================================================
 
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     @GetMapping("/counselor/{counselorPersonId}")
     public List<StudentDropRequestResponse> getCounselorRequests(
             @PathVariable Long counselorPersonId
     ) {
 
-        System.out.println(
-                "========================================"
-        );
 
-        System.out.println(
-                "COUNSELLOR REQUEST API HIT"
-        );
-
-        System.out.println(
-                "Counsellor Person ID = "
-                        + counselorPersonId
-        );
 
         return trainerDropRequestService.getCounselorRequests(
                 counselorPersonId
@@ -94,7 +84,8 @@ public class TrainerDropRequestController {
     // COUNSELLOR - SUBMIT RECOMMENDATION
     // =====================================================
 
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     @PutMapping("/{dropRequestId}/recommendation/{counselorPersonId}")
     public StudentDropRequestResponse submitRecommendation(
             @PathVariable Long dropRequestId,
@@ -162,7 +153,8 @@ public class TrainerDropRequestController {
     // GET SINGLE REQUEST
     // =====================================================
 
-    @PreAuthorize("hasAnyRole('ADMIN','TRAINER','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','TRAINER','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     @GetMapping("/{dropRequestId}")
     public StudentDropRequestResponse getRequest(
             @PathVariable Long dropRequestId
@@ -171,5 +163,18 @@ public class TrainerDropRequestController {
         return trainerDropRequestService.getRequest(
                 dropRequestId
         );
+    }
+
+    // =====================================================
+// ADMIN - COUNSELLOR COMPLETED REQUESTS
+// =====================================================
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/counselor-completed")
+    public List<StudentDropRequestResponse>
+    getCounselorCompletedRequests() {
+
+        return trainerDropRequestService
+                .getCounselorCompletedRequests();
     }
 }

@@ -1,6 +1,7 @@
 package com.lms_erp.student.service;
 
 import com.lms_erp.batch.entity.Batch;
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.person.entity.Person;
 import com.lms_erp.person.entity.PersonContact;
 import com.lms_erp.person.repository.PersonContactRepository;
@@ -137,7 +138,10 @@ public class StudentDashboardService {
                     .orElse(null);
 
             if (studentBatch != null) {
-
+                // Batch ID new addeded by me
+                response.setBatchId(
+                        studentBatch.getBatch().getBatchId()
+                );
                 // Batch Start Date
                 if (studentBatch.getBatch().getStartDate() != null) {
 
@@ -162,7 +166,7 @@ public class StudentDashboardService {
                 }
 
                 // Dashboard Type Mapping
-                LocalDate today = LocalDate.now();
+                LocalDate today = UtcDateTime.now().toLocalDate();
                 LocalDate batchStartDate = studentBatch.getBatch().getStartDate();
 
                 if (today.isBefore(batchStartDate)) {

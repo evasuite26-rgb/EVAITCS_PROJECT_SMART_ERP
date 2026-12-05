@@ -25,27 +25,17 @@ public class DashboardController {
 
     private final CurrentUserService currentUserService;
 
-
-    // =====================================================
-    // ADMIN DASHBOARD
-    // =====================================================
-
     @GetMapping("/admin")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<Map<String, Object>> adminDashboard() {
 
         return ResponseEntity.ok(
                 dashboardService.adminDashboard()
         );
     }
-
-
-    // =====================================================
-    // COUNSELLOR DASHBOARD
-    // =====================================================
-
     @GetMapping("/counsellor")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<CounsellorDashboardResponse>
     counsellorDashboard() {
 
@@ -61,13 +51,9 @@ public class DashboardController {
         );
     }
 
-
-    // =====================================================
-    // EMPLOYEE DASHBOARD
-    // =====================================================
-
     @GetMapping("/employee/{employeeId}")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<MyEmployeeDashboardResponse>
     employeeDashboard(
             @PathVariable Long employeeId
@@ -80,13 +66,9 @@ public class DashboardController {
         );
     }
 
-
-    // =====================================================
-    // LEAD ANALYTICS
-    // =====================================================
-
     @GetMapping("/lead-analytics")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<LeadAnalyticsResponse>
     getLeadAnalytics(
 
@@ -110,11 +92,6 @@ public class DashboardController {
 
         LocalDateTime end = null;
 
-
-        // =================================================
-        // FROM DATE
-        // =================================================
-
         if (
                 fromDate != null
                         && !fromDate.isBlank()
@@ -125,23 +102,6 @@ public class DashboardController {
                             .parse(fromDate)
                             .atStartOfDay();
         }
-
-
-        // =================================================
-        // TO DATE
-        //
-        // +1 day makes the end date inclusive.
-        //
-        // Example:
-        //
-        // toDate = 2026-08-13
-        //
-        // end = 2026-08-14 00:00:00
-        //
-        // Query can therefore use:
-        //
-        // createdAt < end
-        // =================================================
 
         if (
                 toDate != null
@@ -154,11 +114,6 @@ public class DashboardController {
                             .plusDays(1)
                             .atStartOfDay();
         }
-
-
-        // =================================================
-        // CALL SERVICE
-        // =================================================
 
         return ResponseEntity.ok(
                 dashboardService.getLeadAnalytics(

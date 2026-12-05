@@ -1,5 +1,6 @@
 package com.lms_erp.student.invitation;
 
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.student.entity.ApplicationStageMaster;
 import com.lms_erp.student.entity.StudentApplication;
 import com.lms_erp.student.repository.ApplicationStageRepository;
@@ -9,18 +10,20 @@ import com.lms_erp.user.repository.UserRepository;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
 import java.time.LocalDateTime;
-import java.util.UUID;
+import java.util.Set;
 
+// Added by Shweta - 2026-10-29
 @Service
 @RequiredArgsConstructor
-public class InvitationTokenServiceImpl implements InvitationTokenService {
+public class InvitationTokenServiceImpl
+        implements InvitationTokenService {
 
     private final ApplicationInvitationTokenRepository tokenRepository;
     private final UserRepository userRepository;
@@ -31,12 +34,20 @@ public class InvitationTokenServiceImpl implements InvitationTokenService {
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
+    @Value("${app.student-invitation-validity-days:7}")
+    private long invitationValidityDays;
+
+    private static final Set<String> ACTIVE_APPLICATION_STAGES =
+            Set.of(
+                    "REGISTERED",
+                    "APPLICATION_STARTED",
+                    "DRAFT",
+                    "RECHECK_REQUIRED"
+            );
+
     @PostConstruct
-    private void validateFrontendUrl() {
-
-        if (frontendUrl == null ||
-                frontendUrl.isBlank()) {
-
+    private void validateConfiguration() {
+        if (frontendUrl == null || frontendUrl.isBlank()) {
             throw new IllegalStateException(
                     "app.frontend-url must be configured"
             );
@@ -45,191 +56,265 @@ public class InvitationTokenServiceImpl implements InvitationTokenService {
         frontendUrl = frontendUrl.trim();
 
         if (frontendUrl.endsWith("/")) {
-            frontendUrl =
-                    frontendUrl.substring(
-                            0,
-                            frontendUrl.length() - 1
-                    );
+            frontendUrl = frontendUrl.substring(
+                    0, frontendUrl.length() - 1
+            );
+        }
+
+        if (invitationValidityDays <= 0) {
+            throw new IllegalStateException(
+                    "Invitation validity must be greater than zero"
+            );
         }
     }
 
+    // Generate a fresh invitation.
     @Override
     @Transactional
-    public String generateInvitationLink(StudentApplication studentApplication) {
+    public String generateInvitationLink(
+            StudentApplication application
+    ) {
+        validateApplicationStage(application);
 
-        ApplicationInvitationToken invitation = tokenRepository
-                .findByStudentApplication(studentApplication)
-                .orElse(new ApplicationInvitationToken());
+        ApplicationInvitationToken invitation =
+                tokenRepository.findByStudentApplication(application)
+                        .orElseGet(ApplicationInvitationToken::new);
 
-        invitation.setStudentApplication(studentApplication);
-
-        // New token generated only if record doesn't already exist
-        if (invitation.getId() == null) {
-            invitation.setToken(UUID.randomUUID().toString());
-        }
-
-        invitation.setStatus(InvitationStatus.SENT);
-        invitation.setSentAt(LocalDateTime.now());
-        invitation.setAcceptedAt(null);
-        invitation.setExpiryTime(LocalDateTime.now().plusDays(7));
-
-        tokenRepository.save(invitation);
-
-        return frontendUrl + "/application/start/" + invitation.getToken();
+        return rotateToken(invitation, application);
     }
 
+    // Validate only the hashed representation.
     @Override
     @Transactional(readOnly = true)
     public ApplicationInvitationToken validateToken(String token) {
 
-        ApplicationInvitationToken invitationToken = tokenRepository.findByToken(token)
-                .orElseThrow(() -> new RuntimeException("Invalid invitation link"));
+        String tokenHash =
+                InvitationTokenSecurity.hashToken(token);
 
-        StudentApplication application =
-                invitationToken.getStudentApplication();
+        ApplicationInvitationToken invitation =
+                tokenRepository.findByToken(tokenHash)
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Invalid invitation link"
+                                )
+                        );
 
-        String stage =
-                application.getApplicationStage()
-                        .getApplicationStageName();
+        validateApplicationStage(
+                invitation.getStudentApplication()
+        );
 
-        if ("ENROLLED".equals(stage)) {
+        if (invitation.getExpiryTime() == null ||
+                !invitation.getExpiryTime()
+                        .isAfter(UtcDateTime.now())) {
 
-            throw new RuntimeException("Invitation link already used.");
-
+            throw new IllegalStateException(
+                    "Invitation link has expired."
+            );
         }
 
-
-        // Expiry check
-        if (invitationToken.getExpiryTime().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("Invitation link has expired.");
+        if (invitation.getStatus() != InvitationStatus.SENT) {
+            throw new IllegalStateException(
+                    "Invitation is not active."
+            );
         }
 
-// Only SENT invitation can be used
-        if (invitationToken.getStatus() != InvitationStatus.SENT) {
-            throw new RuntimeException("Invitation is not active.");
-        }
-
-        return invitationToken;
+        return invitation;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Long getPersonIdFromToken(String token) {
-        ApplicationInvitationToken invitation = validateToken(token);
-        return invitation.getStudentApplication().getPersonId();
+
+        return validateToken(token)
+                .getStudentApplication()
+                .getPersonId();
     }
 
+    // Password change consumes the invitation.
     @Override
     @Transactional
-    public void changePasswordByInvitation(ChangePasswordByInvitationRequest request) {
+    public void changePasswordByInvitation(
+            ChangePasswordByInvitationRequest request
+    ) {
+        if (request == null ||
+                request.getToken() == null ||
+                request.getNewPassword() == null ||
+                request.getConfirmPassword() == null ||
+                request.getCurrentPassword() == null) {
 
-        // 1. Validates active status, expiry, existence in one call
-        ApplicationInvitationToken invitation = validateToken(request.getToken());
-
-        // 2. Fetch User
-        User user = userRepository.findByPersonPersonId(
-                        invitation.getStudentApplication().getPersonId())
-                .orElseThrow(() -> new RuntimeException("User not found."));
-
-        // 3. Current password verify
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
-            throw new RuntimeException("Current password is incorrect.");
+            throw new IllegalArgumentException(
+                    "All password fields are required."
+            );
         }
 
-        // 4. Confirm password check
-        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
-            throw new RuntimeException("Passwords do not match.");
+        ApplicationInvitationToken invitation =
+                validateToken(request.getToken());
+
+        User user = userRepository
+                .findByPersonPersonId(
+                        invitation.getStudentApplication().getPersonId()
+                )
+                .orElseThrow(() ->
+                        new IllegalStateException("User not found.")
+                );
+
+        if (!passwordEncoder.matches(
+                request.getCurrentPassword(),
+                user.getPassword()
+        )) {
+            throw new IllegalArgumentException(
+                    "Current password is incorrect."
+            );
         }
 
+        if (!request.getNewPassword()
+                .equals(request.getConfirmPassword())) {
 
-        ApplicationStageMaster stage = applicationStageRepository
-                .findByApplicationStageName("APPLICATION_STARTED")
-                .orElseThrow(() -> new RuntimeException("APPLICATION_STARTED stage not found."));
+            throw new IllegalArgumentException(
+                    "Passwords do not match."
+            );
+        }
 
+        ApplicationStageMaster stage =
+                applicationStageRepository
+                        .findByApplicationStageName(
+                                "APPLICATION_STARTED"
+                        )
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        "APPLICATION_STARTED stage not found."
+                                )
+                        );
 
+        LocalDateTime now = UtcDateTime.now();
 
-        // Save new password
-        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setPassword(
+                passwordEncoder.encode(request.getNewPassword())
+        );
         user.setMustChangePassword(false);
-        user.setPasswordChangedAt(LocalDateTime.now());
+        user.setPasswordChangedAt(now);
+        user.setTemporaryPasswordEncrypted(null);
+
         userRepository.save(user);
 
-        // Update application stage
-        StudentApplication application = invitation.getStudentApplication();
+        StudentApplication application =
+                invitation.getStudentApplication();
+
         application.setApplicationStage(stage);
         studentApplicationRepository.save(application);
 
-
-
+        invitation.setStatus(InvitationStatus.ACCEPTED);
+        invitation.setAcceptedAt(now);
+        tokenRepository.save(invitation);
     }
 
     @Override
     @Transactional
-    public void markInvitationSent(StudentApplication studentApplication) {
+    public void markInvitationSent(
+            StudentApplication application
+    ) {
+        ApplicationInvitationToken invitation =
+                tokenRepository.findByStudentApplication(application)
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        "Invitation not found"
+                                )
+                        );
 
-        ApplicationInvitationToken invitation = tokenRepository
-                .findByStudentApplication(studentApplication)
-                .orElseThrow(() -> new RuntimeException("Invitation not found"));
+        if (invitation.getStatus() == InvitationStatus.ACCEPTED) {
+            throw new IllegalStateException(
+                    "Accepted invitation cannot be marked sent."
+            );
+        }
+
+        if (invitation.getExpiryTime() == null ||
+                !invitation.getExpiryTime()
+                        .isAfter(UtcDateTime.now())) {
+            throw new IllegalStateException(
+                    "Cannot mark expired invitation as sent."
+            );
+        }
 
         invitation.setStatus(InvitationStatus.SENT);
-        invitation.setSentAt(LocalDateTime.now());
+        invitation.setSentAt(UtcDateTime.now());
 
         tokenRepository.save(invitation);
     }
 
-    // =====================================================
-// NEW METHOD for temporary fix
-// =====================================================
+    // Hashed tokens cannot be reconstructed from DB.
+    // Listing credentials must not silently rotate links.
+    @Override
+    @Transactional(readOnly = true)
+    public String getOrCreateInvitationLink(
+            StudentApplication application
+    ) {
+        return null;
+    }
 
     @Override
     @Transactional
-    public String getOrCreateInvitationLink(
-            StudentApplication studentApplication
+    public String reactivateInvitationLink(
+            StudentApplication application
     ) {
+        validateApplicationStage(application);
 
-        ApplicationInvitationToken invitation = tokenRepository
-                .findByStudentApplication(studentApplication)
-                .orElse(null);
+        ApplicationInvitationToken invitation =
+                tokenRepository.findByStudentApplication(application)
+                        .orElseGet(ApplicationInvitationToken::new);
 
+        return rotateToken(invitation, application);
+    }
 
-        // Token already exists
-        if (invitation != null
-                && invitation.getToken() != null) {
+    private String rotateToken(
+            ApplicationInvitationToken invitation,
+            StudentApplication application
+    ) {
+        String rawToken =
+                InvitationTokenSecurity.generateToken();
 
-            return frontendUrl
-                    + "/application/start/"
-                    + invitation.getToken();
+        LocalDateTime now = UtcDateTime.now();
+
+        invitation.setStudentApplication(application);
+        invitation.setToken(
+                InvitationTokenSecurity.hashToken(rawToken)
+        );
+        invitation.setStatus(InvitationStatus.SENT);
+        invitation.setSentAt(now);
+        invitation.setAcceptedAt(null);
+        invitation.setExpiryTime(
+                now.plusDays(invitationValidityDays)
+        );
+
+        tokenRepository.saveAndFlush(invitation);
+
+        return buildInvitationLink(rawToken);
+    }
+
+    private void validateApplicationStage(
+            StudentApplication application
+    ) {
+        if (application == null ||
+                application.getApplicationStage() == null ||
+                application.getApplicationStage()
+                        .getApplicationStageName() == null) {
+
+            throw new IllegalStateException(
+                    "Invalid student application."
+            );
         }
 
+        String stage = application.getApplicationStage()
+                .getApplicationStageName()
+                .toUpperCase();
 
-        // Token does not exist → create new token
-        ApplicationInvitationToken newInvitation =
-                new ApplicationInvitationToken();
+        if (!ACTIVE_APPLICATION_STAGES.contains(stage)) {
+            throw new IllegalStateException(
+                    "This application link is no longer active."
+            );
+        }
+    }
 
-        newInvitation.setStudentApplication(studentApplication);
-
-        newInvitation.setToken(
-                UUID.randomUUID().toString()
-        );
-
-        newInvitation.setStatus(
-                InvitationStatus.SENT
-        );
-
-        newInvitation.setSentAt(
-                LocalDateTime.now()
-        );
-
-        newInvitation.setAcceptedAt(null);
-
-        newInvitation.setExpiryTime(
-                LocalDateTime.now().plusDays(7)
-        );
-
-        tokenRepository.save(newInvitation);
-
-
-        return frontendUrl
-                + "/application/start/"
-                + newInvitation.getToken();
+    private String buildInvitationLink(String rawToken) {
+        return frontendUrl + "/application/start/" + rawToken;
     }
 }

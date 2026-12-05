@@ -2,7 +2,9 @@ import React, { useEffect, useState } from "react";
 import api from "../../api/axios";
 import "../styles/studentCredentials.css";
 import { useToast } from "../../shared/components/ToastContext";
-
+import { formatUtcDateTime } from "../../shared/utils/formatDate";
+// Added by Srishti Nigam - 24 Nov 2026 - isCounsellorRole helper (COUNSELLOR_TEAM_LEAD)
+import { isCounsellorRole } from "../../shared/utils/constants";
 export default function StudentSupportPage() {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -34,7 +36,8 @@ export default function StudentSupportPage() {
 
       if (role === "ADMIN") {
         url = "/student/admin/support-tickets";
-      } else if (role === "COUNSELLOR") {
+      } else if (isCounsellorRole(role)) {
+        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
         url = "/student/counselor/support-tickets";
       } else {
         setLoading(false);
@@ -68,30 +71,31 @@ export default function StudentSupportPage() {
       setSelectedTicketId(null);
 
       showToast(
-        "Support ticket has been marked as resolved successfully.",
+        "Support request has been marked as resolved successfully.",
         "success"
       );
     } catch (err) {
-      console.error("Resolve Support Ticket Error:", err);
+      console.error("Resolve Support Request Error:", err);
 
       showToast(
-        "Unable to resolve support ticket.",
+        "Unable to resolve support Request.",
         "error"
       );
     }
   };
 
-  const formatDate = (date) => {
+// Added by Shweta - 2026-11-02
+const formatDate = (date) => {
     if (!date) return "-";
 
-    return new Date(date).toLocaleString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+    return formatUtcDateTime(date, {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
     });
-  };
+};
 
   const formatStudentNumber = (personId, applicationStage) => {
     if (!personId) {
@@ -238,7 +242,7 @@ export default function StudentSupportPage() {
           <div className="resolve-modal">
 
             <h3>
-              Resolve Support Ticket
+              Resolve Support Request
             </h3>
 
             <p>
@@ -246,7 +250,7 @@ export default function StudentSupportPage() {
             </p>
 
             <p className="modal-note">
-              This ticket will be removed from the Open Support Tickets list.
+              This ticket will be removed from the Open Support Requests list.
             </p>
 
             <div className="modal-actions">

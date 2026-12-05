@@ -1,6 +1,7 @@
 package com.lms_erp.student.dto;
 
 import lombok.Data;
+import lombok.ToString;
 
 import java.time.LocalDate;
 
@@ -22,6 +23,8 @@ public class EnrollStudentRequest {
 
     private String employeeCode;
 
+    private String workEmail;
+
     private LocalDate joiningDate;
 
     private Long departmentId;
@@ -34,9 +37,12 @@ public class EnrollStudentRequest {
 
     private Long workModeId;
 
-    private Long shiftId;
+
 
     private Long locationId;
 
     private LocalDate probationEndDate;
+
+    @Deprecated
+    private Long coordinatorPersonId;
 }

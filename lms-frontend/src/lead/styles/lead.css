@@ -1,9 +1,4 @@
-/* ==========================================================================
-   GLOBAL VARIABLES & RESET
-   ========================================================================== */
-/* ==========================================================================
-   UPDATED GLOBAL ROOT VARIABLES
-   ========================================================================== */
+
 :root {
     --primary: #2563eb;
     --primary-hover: #1d4ed8;
@@ -518,30 +513,57 @@
     border-color: #2563eb;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
-
-/* Phone Field (Country Code + Phone) */
-.phone-group {
+/* Phone Field Container */
+.phone-group1 {
     display: flex;
-    gap: 0.25rem;
+    align-items: center;
+    gap: 0.5rem;
     width: 100%;
 }
 
-.phone-group .country-code {
-    width: 68px; /* Compact country dropdown */
+/* Country Code Dropdown Styling */
+.phone-group1 .country-code {
+    width: 85px;
+    height: 42px;
     flex-shrink: 0;
     background-color: #e0f2fe;
-    border-color: #38bdf8;
+    border: 1px solid #bae6fd;
+    border-radius: 8px;
     font-weight: 600;
-    font-size: 0.72rem;
-    color: #0369a1;
-    padding: 0 0.15rem;
+    font-size: 0.85rem;
+    color: #0284c7;
+    padding: 0 0.4rem;
+    cursor: pointer;
+    outline: none;
+    text-align: center;
+
+    /* Default dropdown arrow hide karne ke liye (Optionally) */
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
 }
 
-.phone-group input {
+/* Phone Input Box Styling */
+.phone-group1 input {
     flex: 1;
-    min-width: 0; /* Phone input expands to show full 10-12 digits */
+    min-width: 0;
+    height: 42px;
+    padding: 0 0.75rem;
+    border: 1px solid #d3d9e1;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    color: #334155;
+    outline: none;
+    background-color: #ffffff;
 }
 
+.phone-group1 input::placeholder {
+    color: #94a3b8;
+}
+
+.phone-group1 input:focus {
+    border-color: #3b82f6;
+}
 /* Checkbox Alignment (Left side of last row) */
 .checkbox-group {
     grid-column: span 2; /* 2 columns cover karega */
@@ -2928,5 +2950,175 @@ span.status-badge.email_sent {
     .pending-followup-item button {
         width: 100% !important;
         justify-content: center !important;
+    }
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 25 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.table-wrapper {
+    -webkit-overflow-scrolling: touch;
+}
+
+.modal-overlay {
+    box-sizing: border-box;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+.modal-box {
+    box-sizing: border-box;
+    max-height: 100%;
+    overflow-y: auto;
+}
+
+@media (max-width: 1200px) {
+    .my-leads-page {
+        padding-left: 1.25rem !important;
+        padding-right: 1.25rem !important;
+    }
+
+    .admin-page-font-wrapper {
+        padding: 22px 22px 36px !important;
+    }
+}
+
+@media (max-width: 992px) {
+    .summary-grid {
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    }
+
+    .header-actions {
+        flex-wrap: wrap;
+    }
+
+    .lead-card-wrapper {
+        max-width: 100%;
+    }
+
+    .import-form-grid {
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    /* Every page card header (title on the left, buttons on the right) wraps on small screens */
+    .card-header,
+    .followup-card-wrapper .card-header,
+    .interested-card-wrapper .card-header,
+    .re-engagement-card-wrapper .card-header,
+    .converted-card-wrapper .card-header,
+    .analytics-card-wrapper .card-header,
+    .import-card-wrapper .card-header,
+    .report-card-wrapper .card-header,
+    .notifications-card-wrapper .card-header {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .add-lead-page {
+        padding: 0.5rem 0.25rem;
+    }
+
+    .lead-card-wrapper {
+        padding: 0.85rem 0.9rem;
+    }
+
+    .timeline-header {
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    .info-value {
+        max-width: 100%;
+    }
+
+    .import-actions-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .import-actions-bar .action-buttons-group {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .import-actions-bar .action-buttons-group > * {
+        flex: 1 1 140px;
+    }
+
+    .import-form-grid .upload-btn {
+        max-width: 100%;
+    }
+
+    .lead-table th,
+    .lead-table td {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    .reminder-header {
+        flex-wrap: wrap;
+    }
+
+    .section-title,
+    .notification-section .section-header {
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .summary-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+    }
+
+    .summary-card {
+        padding: 0.65rem 0.75rem;
+        gap: 0.5rem;
+    }
+
+    .modal-box {
+        padding: 1rem;
+    }
+
+    .modal-actions {
+        flex-direction: column-reverse;
+    }
+
+    .modal-actions button {
+        width: 100%;
+    }
+
+    .phone-group1 .country-code {
+        width: 72px;
+    }
+
+    .add-lead-page {
+        padding: 0.25rem 0;
+    }
+
+    .lead-card-wrapper {
+        border-radius: 10px;
+        padding: 0.75rem;
+    }
+
+    .import-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .header-actions {
+        width: 100%;
+    }
+
+    .header-actions > * {
+        flex: 1 1 auto;
+    }
+
+    .admin-page-font-wrapper {
+        padding: 14px 10px 26px !important;
     }
 }

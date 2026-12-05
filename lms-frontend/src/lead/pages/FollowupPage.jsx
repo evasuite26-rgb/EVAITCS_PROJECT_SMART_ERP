@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { getFollowups } from "../services/followupService";
-
+import { formatUtcDateTime } from "../../shared/utils/formatDate";
 import PageTitle from "../../shared/components/PageTitle";
 
 import "../styles/lead.css";
@@ -184,9 +184,7 @@ function FollowupPage() {
                                             {
                                                 f.scheduledTime
                                                     ?
-                                                    new Date(
-                                                        f.scheduledTime
-                                                    ).toLocaleString()
+                                                   formatUtcDateTime(f.scheduledTime)
                                                     :
                                                     "-"
                                             }

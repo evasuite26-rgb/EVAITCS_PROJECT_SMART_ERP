@@ -11,6 +11,10 @@ const getAllDesignations = () => {
     );
 };
 
+const getDesignationsByDepartment = (departmentId) => {
+    return api.get(`${BASE_URL}/department/${departmentId}`);
+};
+
 const getDesignationById = (designationId) => {
 
     return api.get(
@@ -47,6 +51,7 @@ const deleteDesignation = (designationId) => {
 const designationService = {
 
     getAllDesignations,
+    getDesignationsByDepartment,
     getDesignationById,
     createDesignation,
     updateDesignation,

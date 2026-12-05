@@ -1,362 +1,730 @@
-/* ==========================================================================
-   SCOPED PAGE FONT CONFIGURATION (Only applies to this Admin Dashboard)
-   ========================================================================== */
-.admin-page-font-wrapper {
-    font-family: 'Cambria';
+:root {
+    --admin-blue: #2563eb;
+    --admin-blue-dark: #1d4ed8;
+    --admin-blue-soft: #eff6ff;
+
+    --admin-red: #dc2626;
+    --admin-red-dark: #b91c1c;
+    --admin-red-soft: #fef2f2;
+
+    --admin-green: #059669;
+    --admin-green-soft: #ecfdf5;
+
+    --admin-orange: #d97706;
+    --admin-orange-soft: #fffbeb;
+
+    --admin-text: #26364d;
+    --admin-heading: #1e293b;
+    --admin-muted: #64748b;
+    --admin-border: #dce3ec;
+
+    --admin-white: #ffffff;
+    --admin-page: #ffffff;
+
+    --admin-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
 }
 
-/* Enforcing the scoped font family to form elements inside this page */
-.admin-page-font-wrapper input,
-.admin-page-font-wrapper select,
-.admin-page-font-wrapper textarea,
-.admin-page-font-wrapper button {
-    font-family: 'Cambria';
-}
+/* =========================================================
+   GLOBAL ADMIN PAGE
+   ========================================================= */
 
-/* ==========================================================================
-   GLOBAL PAGE FIX (Scoped via parent layout wrapper instead of pure body)
-   ========================================================================== */
-.admin-list-container,
-.admin-details-container {
-    margin: 0;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-/* ==========================================================================
-   ADMIN LIST PAGE
-   ========================================================================== */
+.admin-page-font-wrapper,
 .admin-list-container {
     width: 100%;
     min-height: 100vh;
-    padding: 0px;
     box-sizing: border-box;
-    background: #f8fafc;
-    overflow-y: auto;
-    overflow-x: hidden;
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
 }
 
-/* ==========================================================================
-   PAGE TITLE
-   ========================================================================== */
+.admin-page-font-wrapper {
+    padding: 24px 28px 40px !important;
+    background: #ffffff !important;
+    color: var(--admin-text);
+}
+
+.admin-list-container {
+    max-width: 1250px;
+    margin: 0 auto;
+    padding: 0;
+    background: #ffffff !important;
+}
+
+/* =========================================================
+   LIST PAGE HEADING
+   IMPORTANT:
+   - NO BOX
+   - NO GRADIENT
+   - NO BLUE BAR
+   - NO CARD BACKGROUND
+   ========================================================= */
+
 .admin-page-title {
-    font-size: 28px;
-    font-weight: 700;
-    margin-bottom: 35px;
-    color: #0f172a;
-    letter-spacing: -0.5px;
+    margin: 0 0 24px !important;
+    padding: 0 !important;
+
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+
+    color: #1f2937 !important;
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 27px !important;
+    font-weight: 600 !important;
+    line-height: 1.25;
+    letter-spacing: 0 !important;
 }
 
-/* ==========================================================================
-   GRID
-   ========================================================================== */
+.admin-page-title::before,
+.admin-page-title::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* =========================================================
+   APPLICATION LIST GRID
+   ========================================================= */
+
 .application-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(3, minmax(250px, 1fr));
+    gap: 20px;
+    align-items: stretch;
 }
 
-/* ==========================================================================
+/* =========================================================
    APPLICATION CARD
-   ========================================================================== */
+   NO TOP BLUE/PURPLE GRADIENT
+   ========================================================= */
+
 .application-card {
-    background: #ffffff;
-    border-radius: 18px;
-    padding: 24px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-    transition: 0.3s ease;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    min-height: 245px;
+
+    padding: 21px !important;
+
+    border: 1px solid #dfe5ed !important;
+    border-radius: 12px !important;
+
+    background: #ffffff !important;
+    box-shadow: var(--admin-shadow) !important;
+
     overflow: hidden;
+
+    transition:
+            box-shadow 0.2s ease,
+            border-color 0.2s ease,
+            transform 0.2s ease;
+}
+
+/* Completely remove old gradient/top strip */
+.application-card::before,
+.application-card::after {
+    display: none !important;
+    content: none !important;
 }
 
 .application-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+    border-color: #c9d5e4 !important;
+    box-shadow: 0 7px 20px rgba(15, 23, 42, 0.08) !important;
 }
 
-/* ==========================================================================
-   CARD HEADER & TITLE
-   ========================================================================== */
+/* =========================================================
+   CARD HEADER
+   ========================================================= */
+
 .card-header-flex {
     display: flex;
-    justify-content: space-between;
     align-items: flex-start;
-    gap: 12px;
-    margin-bottom: 16px;
+    justify-content: space-between;
+
+    gap: 14px;
+    margin: 0 0 18px !important;
 }
 
-.application-card h3 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    color: #0f172a;
+.card-header-flex h3 {
+    min-width: 0;
+    margin: 0 !important;
+
+    color: #253858 !important;
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 21px !important;
+    font-weight: 600 !important;
+    line-height: 1.3;
+
+    overflow-wrap: anywhere;
 }
+
+/* =========================================================
+   APPLICATION CARD TEXT
+   ========================================================= */
 
 .application-card p {
-    margin: 10px 0;
-    font-size: 14px;
-    color: #475569;
-    word-break: break-word;
+    margin: 9px 0 !important;
+
+    color: #4b5d73 !important;
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 1.55;
+
+    overflow-wrap: anywhere;
 }
 
-/* ==========================================================================
-   STATUS BADGES & COLORS
-   ========================================================================== */
+.application-card p strong {
+    color: #293b54 !important;
+    font-weight: 600 !important;
+}
+
+/* =========================================================
+   STATUS BADGES
+   ========================================================= */
+
 .status-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 7px 14px;
-    border-radius: 50px;
-    font-size: 12px;
-    font-weight: 700;
+
+    flex: 0 0 auto;
+
+    min-height: 29px;
+    padding: 5px 10px;
+
+    border: 1px solid transparent;
+    border-radius: 7px;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.1;
+    letter-spacing: 0 !important;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    white-space: nowrap;
 }
 
-.pending {
-    background: #fef3c7;
-    color: #92400e;
-    border: 1px solid #fde68a;
+.status-badge.pending {
+    color: #1d4ed8 !important;
+    background: #f8fbff !important;
+    border-color: #cbdcf3 !important;
 }
 
-.enrolled {
-    background: #dcfce7;
-    color: #166534;
-    border: 1px solid #86efac;
+.status-badge.enrolled {
+    color: #047857 !important;
+    background: #f2fbf7 !important;
+    border-color: #b7e5d1 !important;
 }
 
-.recheck {
-    background: #fee2e2;
-    color: #991b1b;
-    border: 1px solid #fca5a5;
+.status-badge.recheck {
+    color: #b45309 !important;
+    background: #fffaf0 !important;
+    border-color: #f4d59a !important;
 }
 
-/* ==========================================================================
-   BUTTONS (LIST PAGE & BACK LINK)
-   ========================================================================== */
-.view-btn {
+/* =========================================================
+   VIEW BUTTON
+   ========================================================= */
+
+.view-btn1 {
     width: 100%;
-    margin-top: 20px;
-    padding: 12px;
-    border: none;
-    border-radius: 10px;
-    background: #2563eb;
-    color: white;
-    font-size: 15px;
-    font-weight: 600;
+    min-height: 43px;
+
+    margin-top: auto !important;
+    padding: 9px 15px !important;
+
+    border: 1px solid var(--admin-blue) !important;
+    border-radius: 8px !important;
+
+    background: var(--admin-blue) !important;
+    color: #ffffff !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+
     cursor: pointer;
-    transition: 0.3s ease;
+
+    box-shadow: none !important;
+    transition:
+            background 0.2s ease,
+            border-color 0.2s ease,
+            transform 0.2s ease;
 }
 
-.view-btn:hover {
-    background: #1d4ed8;
+.view-btn1:hover {
+    background: var(--admin-blue-dark) !important;
+    border-color: var(--admin-blue-dark) !important;
+    transform: translateY(-1px);
 }
+
+.view-btn1:active {
+    transform: translateY(0);
+}
+
+/* =========================================================
+   NO DATA
+   ========================================================= */
+
+.no-data-msg {
+    grid-column: 1 / -1;
+
+    padding: 35px 20px;
+
+    text-align: center;
+
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+
+    background: #ffffff;
+    color: var(--admin-muted);
+
+    font-family: Cambria, Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 400;
+
+    box-shadow: none;
+}
+
+/* =========================================================
+   LOADING
+   ========================================================= */
+
+.loading-container {
+    min-height: 60vh;
+
+    display: grid;
+    place-items: center;
+
+    padding: 30px;
+
+    background: #ffffff !important;
+    color: #334155;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+/* =========================================================
+   BACK BUTTON
+   ========================================================= */
 
 .back-link-btn {
-    border: none;
-    background: transparent;
-    color: #475569;
-    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    margin: 0 0 16px;
+    padding: 8px 13px;
+
+    border: 1px solid #d3dce8;
+    border-radius: 7px;
+
+    background: #ffffff;
+    color: #315f9f;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 14px;
     font-weight: 600;
+
     cursor: pointer;
-    margin-bottom: 20px;
-    transition: 0.2s;
+
+    box-shadow: none;
+    transition: all 0.2s ease;
 }
 
 .back-link-btn:hover {
-    color: #2563eb;
+    background: #f8fbff;
+    border-color: #a9bfdc;
+    color: #1d4ed8;
 }
 
-/* ==========================================================================
-   DETAILS PAGE CONTAINER & STRUCT
-   ========================================================================== */
+/* =========================================================
+   FULL APPLICATION DETAILS CONTAINER
+   ========================================================= */
+
 .admin-details-container {
+    position: relative;
+
     width: 100%;
-    max-width: 1250px;
-    margin: 0px auto;
-    padding: 40px;
     box-sizing: border-box;
-    background: #ffffff;
-    border-radius: 20px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
-    overflow-y: visible;
-    overflow-x: hidden;
+
+    padding: 0 !important;
+
+    border: 0 !important;
+    border-radius: 0 !important;
+
+    background: #ffffff !important;
+    box-shadow: none !important;
+
+    overflow: visible !important;
 }
+
+.admin-details-container::before,
+.admin-details-container::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* =========================================================
+   FULL REGISTRATION APPLICATION HEADING
+   SIMPLE TEXT ONLY
+   ========================================================= */
 
 .admin-details-title {
-    font-size: 30px;
-    font-weight: 650;
-    color: #0f172a;
-    margin-bottom: 35px;
-    border-bottom: 1px solid #e2e8f0;
-    padding-bottom: 18px;
+    margin: 0 0 24px !important;
+    padding: 0 !important;
+
+    border: 0 !important;
+    border-radius: 0 !important;
+
+    background: transparent !important;
+    box-shadow: none !important;
+
+    color: #1f2937 !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 27px !important;
+    font-weight: 600 !important;
+    line-height: 1.25;
+
+    letter-spacing: 0 !important;
 }
 
+.admin-details-title::before,
+.admin-details-title::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* =========================================================
+   DETAIL SECTIONS
+   WHITE - CLEAN - NO BLUE BACKGROUND
+   ========================================================= */
+
 .details-section {
-    margin-bottom: 40px;
+    margin: 0 0 18px !important;
+    padding: 18px !important;
+
+    border: 1px solid #e1e7ef !important;
+    border-radius: 10px !important;
+
+    background: #ffffff !important;
+    box-shadow: none !important;
 }
 
 .details-section h3 {
-    font-size: 17px;
-    font-weight: 700;
-    color: #2563eb;
-    margin-bottom: 20px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin: 0 0 15px !important;
+    padding: 0 0 10px !important;
+
+    border-bottom: 1px solid #e8edf3 !important;
+
+    color: #2f4057 !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
 }
+
+/* Small neutral section marker */
+.details-section h3::before {
+    content: "";
+    display: block;
+
+    width: 3px;
+    height: 18px;
+
+    flex: 0 0 3px;
+
+    border-radius: 2px;
+    background: #8aa4c5;
+}
+
+.details-section h3::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* =========================================================
+   DETAIL GRID
+   ========================================================= */
 
 .details-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
 }
 
-/* ==========================================================================
+/* =========================================================
    DETAIL CARDS
-   ========================================================================== */
+   WHITE / LIGHT BORDER ONLY
+   ========================================================= */
+
 .detail-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 16px;
-    overflow-wrap: break-word;
+    min-width: 0;
+
+    padding: 13px !important;
+
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+
+    background: #ffffff !important;
+
+    box-shadow: none !important;
+
+    transition:
+            border-color 0.18s ease,
+            background 0.18s ease;
+}
+
+.detail-card:hover {
+    border-color: #ccd8e6 !important;
+    background: #fcfdff !important;
+    box-shadow: none !important;
 }
 
 .detail-card strong {
     display: block;
-    margin-bottom: 8px;
-    font-size: 12px;
-    text-transform: uppercase;
-    color: #64748b;
-    letter-spacing: 0.5px;
+
+    margin-bottom: 6px;
+
+    color: black!important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+
+    letter-spacing: 0 !important;
+    text-transform: none !important;
 }
 
 .detail-card p {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    color: #0f172a;
-    word-break: break-word;
+    margin: 0 !important;
+
+    color: #26384f !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 1.5;
+
+    overflow-wrap: anywhere;
 }
 
-/* ==========================================================================
-   DOCUMENT BOX & UTILITIES
-   ========================================================================== */
+.details-section > p {
+    margin: 5px 0 0 !important;
+    padding: 12px;
+
+    border: 1px solid #e7ecf2;
+    border-radius: 7px;
+
+    background: #ffffff !important;
+    color: #64748b;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-weight: 400;
+}
+
+/* =========================================================
+   DOCUMENTS
+   ========================================================= */
+
 .document-box {
-    background: #eff6ff;
-    border: 1px dashed #93c5fd;
-    border-radius: 14px;
-    padding: 16px;
-    margin-bottom: 15px;
+    background: #ffffff !important;
 }
 
 .doc-link {
-    color: #2563eb !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 34px;
+    padding: 6px 11px;
+
+    border: 1px solid #cbdcf1;
+    border-radius: 7px;
+
+    background: #f8fbff;
+    color: #2563eb;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 13px;
     font-weight: 600;
-    word-break: break-all;
-    font-size: 14px !important;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
-.app-email {
-    word-break: break-all;
+.doc-link:hover {
+    background: #eff6ff;
+    border-color: #9ebee6;
 }
+
+/* =========================================================
+   STATUS BOX
+   ========================================================= */
 
 .status-box {
-    margin-top: 35px;
-    padding: 20px;
-    border-radius: 14px;
-    background: #f1f5f9;
-    border: 1px solid #cbd5e1;
-    text-align: center;
-    font-size: 17px;
-    font-weight: 700;
-    color: #0f172a;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+
+    margin: 18px 0;
+
+    padding: 13px 15px;
+
+    border: 1px solid #dfe6ee;
+    border-radius: 8px;
+
+    background: #ffffff !important;
+    color: #4b5d73;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 15px;
+    font-weight: 600;
 }
 
-.no-data-msg {
-    text-align: center;
-    padding: 40px;
-    color: #64748b;
-    font-size: 16px;
-    font-style: italic;
+.status-box .status-badge {
+    margin-left: 0 !important;
+    font-size: 12px !important;
+    color: inherit;
 }
 
-/* ==========================================================================
-   PREMIUM ENROLLMENT PANEL
-   ========================================================================== */
+/* =========================================================
+   ENROLLMENT PANEL
+   ========================================================= */
+
 .enrollment-panel {
-    background: linear-gradient(135deg, #ffffff, #f8fafc);
-    border: 1px solid #e2e8f0;
-    border-radius: 18px;
-    padding: 28px;
-    margin-top: 30px;
-    margin-bottom: 30px;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    margin-top: 18px;
+
+    padding: 20px;
+
+    border: 1px solid #dfe6ee !important;
+    border-radius: 10px !important;
+
+    background: #ffffff !important;
+    box-shadow: none !important;
 }
 
 .enrollment-panel h3 {
-    margin: 0 0 20px 0;
-    font-size: 20px;
-    font-weight: 700;
-    color: #0f172a;
+    margin: 0 0 16px !important;
+    padding-bottom: 10px;
+
+    border-bottom: 1px solid #e6ebf1;
+
+    color: #2f4057 !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 19px !important;
+    font-weight: 600 !important;
 }
+
+/* =========================================================
+   LABELS
+   ========================================================= */
 
 .batch-label {
     display: block;
-    margin-bottom: 10px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
 
-.enrollment-panel select {
-    width: 100%;
-    height: 54px;
-    padding: 0 16px;
-    border-radius: 12px;
-    border: 1px solid #cbd5e1;
-    background: white;
-    font-size: 15px;
+    margin: 0 0 7px;
+
+    color: #53657c !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 14px;
     font-weight: 600;
-    color: #334155;
-    transition: all 0.25s ease;
-    outline: none;
-    appearance: none;
 }
 
-.enrollment-panel select:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+/*
+   IMPORTANT:
+   CSS cannot reliably color only the literal "*" inside
+   text such as "Employment Type *" when the star is plain text.
+
+   The employee required fields are therefore kept visually
+   clean here. For an exact RED "*" only, use <span className="required-star">*</span>
+   around each star in JSX.
+*/
+
+.required-star {
+    color: #dc2626 !important;
+    font-weight: 700 !important;
 }
 
-/* ==========================================================================
-   ACTION BUTTONS WRAPPER
-   ========================================================================== */
-.action-buttons {
-    display: flex;
-    gap: 20px;
-    margin-top: 20px;
-    flex-wrap: wrap;
+/* =========================================================
+   STUDENT / EMPLOYEE SELECTION BUTTONS
+   ========================================================= */
+
+.enrollment-panel > div[style*="display: flex"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px !important;
+
+    margin-top: 10px !important;
+    margin-bottom: 20px !important;
 }
 
+.enrollment-panel > div[style*="display: flex"] > button {
+    min-height: 52px !important;
 
-/* =====================================================
-   CUSTOM BATCH DROPDOWN
-   ===================================================== */
+    padding: 12px 15px !important;
+
+    border: 1px solid #d5dee9 !important;
+    border-radius: 8px !important;
+
+    background: #ffffff !important;
+    color: black;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+
+    cursor: pointer;
+
+    box-shadow: none !important;
+    transition: all 0.2s ease;
+}
+
+.enrollment-panel > div[style*="display: flex"] > button:hover {
+    border-color: #b6c8de !important;
+    background: #fafcff !important;
+    transform: translateY(-1px);
+}
+
+/*
+   Employee option = RED theme when selected.
+   Student option = BLUE theme when selected.
+*/
+
+.enrollment-panel > div[style*="display: flex"] > button[style*="2px solid"] {
+    border: 2px solid #2563eb !important;
+    background: #f8fbff !important;
+    color: #1d4ed8 !important;
+}
+
+/* Employee selected button gets red styling */
+.enrollment-panel > div[style*="display: flex"] > button:last-child[style*="2px solid"] {
+    border-color: #dc2626 !important;
+    background: #fff7f7 !important;
+    color: #b91c1c !important;
+}
+
+/* =========================================================
+   BATCH DROPDOWN
+   ========================================================= */
 
 .custom-batch-dropdown {
     position: relative;
     width: 100%;
 }
-
-
-/* =====================================================
-   SELECTED BATCH BUTTON
-   ===================================================== */
 
 .batch-dropdown-selected {
     width: 100%;
@@ -366,530 +734,1192 @@
     align-items: center;
     justify-content: space-between;
 
-    padding: 12px 18px;
+    gap: 12px;
 
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
+    padding: 9px 13px;
 
-    cursor: pointer;
+    border: 1px solid #cfd9e5 !important;
+    border-radius: 8px !important;
+
+    background: #ffffff !important;
+    color: #334155 !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
     text-align: left;
 
-    font-family: inherit;
+    cursor: pointer;
+    box-shadow: none !important;
 }
 
-
-.batch-dropdown-selected:hover {
-    border-color: #226ec5;
+.batch-dropdown-selected:hover,
+.batch-dropdown-selected:focus {
+    border-color: #9fb5cf !important;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08) !important;
 }
-
 
 .batch-selected-content {
     min-width: 0;
 
     display: flex;
     flex-direction: column;
-    gap: 4px;
-
-    flex: 1;
+    gap: 2px;
 }
-
 
 .batch-selected-name {
+    color: #30445e;
     font-size: 15px;
     font-weight: 600;
-    color: #243b53;
-
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
-
-.batch-selected-date {
-    font-size: 13px;
-    color: #64748b;
+.batch-selected-date,
+.batch-option-date {
+    color: #718096;
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 12px;
 }
 
-
-/* =====================================================
-   ARROW
-   ===================================================== */
+.batch-placeholder {
+    color: #94a3b8;
+    font-size: 14px;
+}
 
 .batch-dropdown-arrow {
-    flex-shrink: 0;
-
-    margin-left: 15px;
-
-    font-size: 13px;
-    color: #475569;
+    color: #64748b;
+    font-size: 11px;
 }
-
-
-/* =====================================================
-   DROPDOWN MENU
-   ===================================================== */
 
 .batch-dropdown-menu {
     position: absolute;
+    z-index: 100;
 
-    top: calc(100% + 6px);
+    top: calc(100% + 5px);
     left: 0;
     right: 0;
 
-    z-index: 1000;
-
-    max-height: 320px;
+    max-height: 280px;
     overflow-y: auto;
+
+    padding: 5px;
+
+    border: 1px solid #d2dce8;
+    border-radius: 8px;
 
     background: #ffffff;
 
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-
-    padding: 5px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
 }
-
-
-/* =====================================================
-   EACH BATCH OPTION
-   ===================================================== */
 
 .batch-dropdown-option {
     width: 100%;
-
-    min-height: 72px;
 
     display: flex;
     align-items: center;
     justify-content: space-between;
 
-    gap: 20px;
+    gap: 12px;
 
-    padding: 12px 15px;
+    padding: 10px 11px;
+
+    border: 0;
+    border-bottom: 1px solid #edf1f5;
+    border-radius: 6px;
 
     background: #ffffff;
+    color: #334155;
 
-    border: none;
-    border-bottom: 1px solid #eef2f7;
-
-    cursor: pointer;
-
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
     text-align: left;
 
-    font-family: inherit;
+    cursor: pointer;
 }
-
-
-.batch-dropdown-option:last-child {
-    border-bottom: none;
-}
-
 
 .batch-dropdown-option:hover {
-    background: #f8fafc;
+    background: #f8fbff;
 }
 
-
-.batch-dropdown-option.selected {
-    background: #eff6ff;
+/* Status is indicated by the border only; keep every row background neutral. */
+.batch-dropdown-option.batch-upcoming {
+    border: 1.5px solid #f59e0b;
+    background: #ffffff;
 }
 
+.batch-dropdown-option.batch-upcoming:hover {
+    background: #f8fbff;
+}
 
-/* =====================================================
-   LEFT SIDE
-   Batch Name + Trainer
-   ===================================================== */
+.batch-dropdown-option.batch-ongoing {
+    border: 1.5px solid #16a34a;
+    background: #ffffff;
+}
+
+.batch-dropdown-option.batch-ongoing:hover {
+    background: #f8fbff;
+}
 
 .batch-option-left {
     min-width: 0;
 
-    flex: 1;
-
     display: flex;
     flex-direction: column;
-
-    justify-content: center;
-
-    gap: 5px;
+    gap: 2px;
 }
-
 
 .batch-option-name {
-    display: block;
-
-    font-size: 15px;
+    color: #30445e;
+    font-size: 14px;
     font-weight: 600;
-
-    color: #243b53;
-
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
-
 
 .batch-option-trainer {
-    display: block;
-
-    font-size: 13px;
-
-    color: #64748b;
-
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    color: #718096;
+    font-size: 12px;
 }
-
-
-/* =====================================================
-   RIGHT SIDE
-   DATES
-   ===================================================== */
-
-.batch-option-date {
-    flex-shrink: 0;
-
-    width: 220px;
-
-    display: flex;
-
-    align-items: center;
-
-    justify-content: flex-end;
-
-    gap: 8px;
-
-    white-space: nowrap;
-
-    text-align: right;
-}
-
-
-.batch-date-label {
-    font-size: 13px;
-
-    font-weight: 600;
-
-    color: #334155;
-}
-
-
-.batch-date-arrow {
-    font-size: 15px;
-
-    color: #64748b;
-
-    flex-shrink: 0;
-}
-
-
-/* =====================================================
-   NO BATCH
-   ===================================================== */
 
 .no-batches {
-    padding: 18px;
-
+    padding: 16px;
     text-align: center;
-
     color: #64748b;
+}
 
+/* =========================================================
+   EMPLOYEE FORM INPUTS / SELECTS
+   ========================================================= */
+
+.enrollment-panel input,
+.enrollment-panel select,
+.enrollment-panel textarea {
+    box-sizing: border-box;
+
+    width: 100%;
+
+    border: 1px solid #cfd9e5 !important;
+    border-radius: 7px !important;
+
+    background: #ffffff !important;
+    color: #26384f !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
     font-size: 14px;
+
+    outline: none;
+
+    transition:
+            border-color 0.2s ease,
+            box-shadow 0.2s ease;
 }
 
+.enrollment-panel input,
+.enrollment-panel select {
+    min-height: 41px;
 
-/* =====================================================
-   SCROLLBAR
-   ===================================================== */
-
-.batch-dropdown-menu::-webkit-scrollbar {
-    width: 6px;
+    margin-top: 8px !important;
+    padding: 8px 10px !important;
 }
 
-.batch-dropdown-menu::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
+.enrollment-panel textarea {
+    padding: 9px 10px !important;
+    resize: vertical;
 }
 
-/* ==========================================================================
-   APPROVE / ENROLL BUTTON
-   ========================================================================== */
+.enrollment-panel input:focus,
+.enrollment-panel select:focus,
+.enrollment-panel textarea:focus {
+    border-color: #8ca9ca !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08) !important;
+}
+
+.enrollment-panel select {
+    cursor: pointer;
+}
+
+/* Employee detail field labels */
+.enrollment-panel .detail-card strong {
+    color: black !important;
+    font-weight: 600 !important;
+}
+
+/* =========================================================
+   ACTION BUTTONS
+   ========================================================= */
+
+.action-button {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    gap: 12px !important;
+
+    margin-top: 22px !important;
+}
+
+.reject-btn1,
 .enroll-btn1 {
-    flex: 1;
-    min-width: 260px;
-    height: 56px;
-    border: none;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #22c55e, #16a34a);
-    color: white;
-    font-size: 15px;
-    font-weight: 700;
+    min-height: 45px;
+    height: 46px !important;
+
+    padding: 9px 15px;
+
+    border-radius: 8px !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 14px;
+    font-weight: 600 !important;
+
     cursor: pointer;
-    transition: all 0.25s ease;
-    box-shadow: 0 10px 24px rgba(34, 197, 94, 0.25);
+
+    transition: all 0.2s ease;
 }
 
-.enroll-btn1:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 16px 34px rgba(34, 197, 94, 0.32);
-}
-
-.enroll-btn1:active {
-    transform: scale(0.98);
-}
-
-/* ==========================================================================
-   RECHECK / REJECT BUTTON
-   ========================================================================== */
 .reject-btn1 {
-    flex: 1;
-    min-width: 260px;
-    height: 56px;
-    border: none;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #ef4444, #dc2626);
-    color: white;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    box-shadow: 0 10px 24px rgba(239, 68, 68, 0.25);
+    border: 1px solid #efb3b3 !important;
+    background: #fff8f8 !important;
+    color: #b91c1c !important;
 }
 
 .reject-btn1:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 16px 34px rgba(239, 68, 68, 0.32);
+    background: #fef2f2 !important;
+    border-color: #e58d8d !important;
 }
 
-.reject-btn1:active {
-    transform: scale(0.98);
-}
+.enroll-btn1 {
+    border: 1px solid #2563eb !important;
+    background: #2563eb !important;
+    color: #ffffff !important;
 
-/* ==========================================================================
-   ENROLLED SUCCESS BOX
-   ========================================================================== */
-.enrolled-success-box {
-    margin-top: 35px;
-    padding: 35px;
-    border-radius: 18px;
-    background: linear-gradient(135deg, #ecfdf5, #dcfce7);
-    border: 1px solid #86efac;
-    text-align: center;
-    box-shadow: 0 10px 24px rgba(22, 163, 74, 0.08);
-}
-
-.enrolled-success-box h3 {
-    margin: 0 0 12px 0;
-    color: #166534;
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.3px;
-}
-
-.enrolled-success-box p {
-    margin: 0;
-    color: #15803d;
-    font-size: 15px;
-    font-weight: 500;
-}
-
-/* ==========================================================================
-   RECHECK ALERT BOX & COMPACT SAAS MODAL VIEWPORT
-   ========================================================================== */
-.recheck-alert-box {
-    margin-top: 10px;
-    padding: 20px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #fef2f2, #fee2e2);
-    border: 1px solid #fca5a5;
-    text-align: center;
-    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.03);
-}
-
-.recheck-alert-box h3 {
-    margin: 0 0 8px 0;
-    color: #991b1b;
-    font-size: 20px;
-    font-weight: 700;
-}
-
-.recheck-alert-box p {
-    margin: 0;
-    color: #b91c1c;
-    font-size: 14px;
-    font-weight: 500;
-}
-
-/* --- Backdrop Layer Setup --- */
-.recheck-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(15, 23, 42, 0.3);
-    backdrop-filter: blur(4px);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 9999;
-    animation: fadeInModal 0.2s ease-out;
-}
-
-/* --- Compact Premium Modal Container --- */
-.recheck-modal {
-    width: 440px;
-    background: #ffffff;
-    border-radius: 14px;
-    padding: 20px;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-    box-sizing: border-box;
-    animation: slideUpModal 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.recheck-modal h3 {
-    margin-top: 0;
-    margin-bottom: 16px;
-    font-size: 18px;
-    font-weight: 700;
-    color: #0f172a;
-    letter-spacing: -0.02em;
-}
-
-/* --- Compact Flex Checkbox Elements --- */
-.recheck-modal label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 12px;
-    margin-bottom: 6px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    font-size: 13.5px;
-    font-weight: 500;
-    color: #334155;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.recheck-modal label:hover {
-    background: #f1f5f9;
-    border-color: #cbd5e1;
-}
-
-/* Checkbox Brand Palette Dynamic Alignment */
-.recheck-modal input[type="checkbox"] {
-    width: 15px;
-    height: 15px;
-    accent-color: #3b82f6;
-    cursor: pointer;
-}
-
-/* --- Form Controls Custom Configurations --- */
-.recheck-modal textarea {
-    width: 100%;
-    padding: 10px 12px;
-    margin-top: 8px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 13.5px;
-    color: #0f172a;
-    background-color: #ffffff;
-    resize: none;
-    box-sizing: border-box;
-    transition: all 0.15s ease;
-}
-
-.recheck-modal textarea:focus {
-    outline: none;
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
-}
-
-/* --- CRITICAL FIX: Action Button Layout Framework --- */
-.recheck-modal .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 40px;
-    margin-top: 18px;
-}
-
-.recheck-modal button {
-    padding: 8px 16px !important;
-    font-size: 13.5px !important;
-    font-weight: 600 !important;
-    border-radius: 6px !important;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    border: none;
-}
-
-/* Cancel - Clean Minimalist Slate styling */
-.recheck-modal .modal-actions button:first-of-type,
-.recheck-modal button:first-of-type {
-    background: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
-    color: #475569 !important;
     box-shadow: none !important;
 }
 
-.recheck-modal .modal-actions button:first-of-type:hover,
-.recheck-modal button:first-of-type:hover {
-    background: #f8fafc !important;
-    color: #1e293b !important;
-}
-
-/* Submit - Premium Corporate Blue Shade */
-.recheck-modal .modal-actions button:last-of-type,
-.recheck-modal button:last-of-type {
-    background: #1e3a8a !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 10px rgba(30, 58, 138, 0.15) !important;
-}
-
-.recheck-modal .modal-actions button:last-of-type:hover,
-.recheck-modal button:last-of-type:hover {
+.enroll-btn1:hover:not(:disabled) {
     background: #1d4ed8 !important;
-    box-shadow: 0 6px 14px rgba(30, 58, 138, 0.25) !important;
+    border-color: #1d4ed8 !important;
 }
 
-/* --- Animation Frames Keyframes --- */
-@keyframes fadeInModal {
-    from { opacity: 0; }
-    to { opacity: 1; }
+.enroll-btn1:disabled {
+    border-color: #e2e8f0 !important;
+    background: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    cursor: not-allowed;
 }
 
-@keyframes slideUpModal {
-    from { transform: translateY(10px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
+/* Added by Shweta - 2026-10-22 */
+/* Address rows styled like the compact registration review UI. */
+
+.review-address-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
 }
 
-/* ==========================================================================
-   RESPONSIVE MEDIA QUERIES
-   ========================================================================== */
-@media (max-width: 768px) {
-    .admin-list-container,
-    .admin-details-container {
-        padding: 20px;
+.review-address-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    min-height: 76px;
+    padding: 16px 18px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 11px;
+    box-sizing: border-box;
+}
+
+.review-address-type {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 90px;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #d6e6ff;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1758ad;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.review-address-value {
+    color: #17365d;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+/* Pending assessment badge */
+
+.assessment-pending-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    padding: 5px 10px;
+    border: 1px solid #fed7aa;
+    border-radius: 999px;
+    background: #fff7ed;
+    color: #c2410c;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+/* Keep title, badge and chevron aligned. */
+
+.acc-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.acc-title {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.acc-meta {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+}
+
+/* The chevron should stay at the far right, after the badge. */
+
+.acc-chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 600px) {
+    .review-address-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+    }
+
+    .review-address-value {
+        font-size: 14px;
+    }
+
+    .assessment-pending-badge {
+        padding: 4px 7px;
+        font-size: 10px;
+    }
+
+    .acc-header {
+        gap: 8px;
+    }
+}
+/* =========================================================
+   SUCCESS / RECHECK BOXES
+   ========================================================= */
+
+.enrolled-success-box,
+.recheck-alert-box {
+    margin-top: 18px;
+
+    padding: 18px 20px;
+
+    border-radius: 8px;
+}
+
+.enrolled-success-box {
+    border: 1px solid #b9e4d0;
+    background: #f6fcf9;
+}
+
+.enrolled-success-box h3 {
+    color: #047857 !important;
+}
+
+.recheck-alert-box {
+    border: 1px solid #f2d79b;
+    background: #fffdf7;
+}
+
+.recheck-alert-box h3 {
+    color: #b45309 !important;
+}
+
+.enrolled-success-box h3,
+.recheck-alert-box h3 {
+    margin: 0 0 8px !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 19px;
+    font-weight: 600 !important;
+}
+
+.enrolled-success-box p,
+.recheck-alert-box p {
+    margin: 0;
+
+    color: #526275;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+/* =========================================================
+   MODAL OVERLAY
+   ========================================================= */
+
+.recheck-overlay {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 18px;
+
+    background: rgba(15, 23, 42, 0.48) !important;
+    backdrop-filter: blur(2px);
+}
+
+.recheck-modal {
+    width: min(560px, 100%);
+
+    max-height: 88vh;
+    overflow-y: auto;
+
+    padding: 22px;
+
+    border: 1px solid #d9e1ea !important;
+    border-radius: 10px !important;
+
+    background: #ffffff !important;
+
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.18) !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+}
+
+.recheck-modal h3 {
+    margin: 0;
+
+    color: #2f4057 !important;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 21px !important;
+    font-weight: 600 !important;
+}
+
+.recheck-modal p {
+    color: #526275;
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+.recheck-modal label {
+    display: block;
+
+    margin: 6px 0;
+    padding: 8px 10px;
+
+    border: 1px solid transparent;
+    border-radius: 6px;
+
+    color: #3f5066;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 14px;
+    font-weight: 400;
+
+    cursor: pointer;
+}
+
+.recheck-modal label:hover {
+    background: #fafcff;
+    border-color: #e3e9f0;
+}
+
+.recheck-modal input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+
+    margin-right: 6px;
+
+    accent-color: #2563eb;
+    vertical-align: middle;
+}
+
+.recheck-modal textarea {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 9px 10px;
+
+    border: 1px solid #cfd9e5;
+    border-radius: 7px;
+
+    background: #ffffff;
+    color: #26384f;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 14px;
+
+    resize: vertical;
+    outline: none;
+}
+
+.recheck-modal textarea:focus {
+    border-color: #8ca9ca;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);
+}
+
+.recheck-modal button {
+    min-height: 39px;
+
+    padding: 8px 15px;
+
+    border: 1px solid #ccd7e3;
+    border-radius: 7px;
+
+    background: #ffffff;
+    color: #3f5066;
+
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.recheck-modal button:hover {
+    background: #f8fafc;
+    border-color: #aebdce;
+}
+
+.recheck-modal button:last-child {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.recheck-modal button:last-child:hover {
+    background: #1d4ed8;
+}
+
+/* =========================================================
+   INLINE MODAL / CONFIRMATION BOXES
+   ========================================================= */
+
+.recheck-modal div[style*="background: #f8fafc"] {
+    border: 1px solid #e3e9f0 !important;
+    background: #fafcff !important;
+}
+
+.recheck-modal div[style*="background: #f8fafc"] strong {
+    color: black!important;
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+    font-weight: 600 !important;
+}
+
+.recheck-modal div[style*="background: #f8fafc"] p {
+    margin: 6px 0;
+}
+
+/* =========================================================
+   REMOVE EXCESSIVE BOLDING
+   ========================================================= */
+
+.admin-page-font-wrapper h1,
+.admin-page-font-wrapper h2,
+.admin-page-font-wrapper h3,
+.admin-page-font-wrapper h4,
+.admin-list-container h1,
+.admin-list-container h2,
+.admin-list-container h3,
+.admin-list-container h4 {
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+}
+
+.admin-page-font-wrapper h2,
+.admin-list-container h2 {
+    font-weight: 600 !important;
+}
+
+.admin-page-font-wrapper h3,
+.admin-list-container h3 {
+    font-weight: 600 !important;
+}
+
+.admin-page-font-wrapper p,
+.admin-list-container p {
+    font-family: Cambria, Georgia, "Times New Roman", serif !important;
+}
+
+/* =========================================================
+   RESPONSIVE - TABLET
+   ========================================================= */
+
+@media (max-width: 1050px) {
+    .application-grid {
+        grid-template-columns: repeat(2, minmax(250px, 1fr));
+    }
+
+    .details-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-page-font-wrapper {
+        padding: 22px 20px 35px !important;
+    }
+}
+
+/* =========================================================
+   RESPONSIVE - MOBILE
+   ========================================================= */
+
+@media (max-width: 700px) {
+    .admin-page-font-wrapper {
+        padding: 16px 12px 28px !important;
     }
 
     .admin-page-title,
     .admin-details-title {
-        font-size: 24px;
+        margin-bottom: 18px !important;
+        font-size: 23px !important;
     }
 
     .application-grid,
-    .details-grid {
+    .details-grid,
+    .action-button {
         grid-template-columns: 1fr;
     }
 
-    .enroll-btn,
-    .reject-btn {
+    .application-card {
+        min-height: 220px;
+        padding: 17px !important;
+    }
+
+    .card-header-flex {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 9px;
+    }
+
+    .card-header-flex h3 {
+        font-size: 19px !important;
+    }
+
+    .application-card p {
+        font-size: 14px !important;
+    }
+
+    .admin-details-container {
+        padding: 0 !important;
+    }
+
+    .details-section {
+        padding: 15px !important;
+        margin-bottom: 14px !important;
+    }
+
+    .details-section h3 {
+        font-size: 17px !important;
+    }
+
+    .detail-card {
+        padding: 12px !important;
+    }
+
+    .enrollment-panel {
+        padding: 15px !important;
+    }
+
+    .enrollment-panel > div[style*="display: flex"] {
+        grid-template-columns: 1fr;
+    }
+
+    .batch-dropdown-option {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .status-box {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .back-link-btn {
         width: 100%;
-        min-width: 100%;
+        justify-content: center;
+    }
+
+    .recheck-overlay {
+        padding: 10px;
+    }
+
+    .recheck-modal {
+        padding: 17px;
+    }
+}
+
+/* =========================================================
+   SMALL PHONES
+   ========================================================= */
+
+@media (max-width: 420px) {
+    .admin-page-font-wrapper {
+        padding: 12px 8px 22px !important;
+    }
+
+    .admin-page-title,
+    .admin-details-title {
+        font-size: 21px !important;
+    }
+
+    .application-card {
+        padding: 15px !important;
+    }
+
+    .view-btn1,
+    .reject-btn1,
+    .enroll-btn1 {
+        font-size: 13px !important;
+    }
+
+    .details-section {
+        padding: 12px !important;
+    }
+
+    .recheck-modal {
+        padding: 14px;
+    }
+}
+
+/* =========================================================
+   ACCESSIBILITY
+   ========================================================= */
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid rgba(37, 99, 235, 0.25);
+    outline-offset: 1px;
+}
+
+/* =========================================================
+   SCROLLBAR
+   ========================================================= */
+
+.batch-dropdown-menu::-webkit-scrollbar,
+.recheck-modal::-webkit-scrollbar {
+    width: 6px;
+}
+.required-star {
+    color: #dc2626 !important;
+    font-weight: 700 !important;
+}
+.batch-dropdown-menu::-webkit-scrollbar-track,
+.recheck-modal::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+.batch-dropdown-menu::-webkit-scrollbar-thumb,
+.recheck-modal::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+/* =========================================================
+   Added by Shweta - 2026-10-22
+   ADMIN APPLICATION DETAILS: Counselor-style accordion UI
+   UI only. Enrollment panel/modal styles above are preserved.
+========================================================= */
+
+.admin-application-detail-page {
+    --counselor-primary: #2457a7;
+    --counselor-primary-dark: #173f7a;
+    --counselor-accent: #2a75bc;
+    --counselor-text: #172b4d;
+    --counselor-muted: #64748b;
+    --counselor-border: #e2e8f0;
+    width: 100%;
+    max-width: none;
+    min-height: 100vh;
+    margin: 0;
+    padding: 12px 20px 28px;
+    background: #f5f7fb !important;
+    color: var(--counselor-text);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.admin-application-detail-page *,
+.admin-application-detail-page *::before,
+.admin-application-detail-page *::after { box-sizing: border-box; }
+
+.admin-application-detail-page .back-btn-wrapper {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+}
+
+.admin-application-detail-page .back-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 6px 0;
+    color: var(--counselor-primary);
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    font-size: 13px;
+    font-weight: 650;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.admin-application-detail-page .back-link-btn:hover { color: var(--counselor-primary-dark); background: transparent; }
+.admin-application-detail-page .back-link-btn:focus-visible,
+.admin-application-detail-page .acc-toolbar-btn:focus-visible,
+.admin-application-detail-page .acc-header:focus-visible {
+    outline: 2px solid var(--counselor-primary);
+    outline-offset: 3px;
+}
+
+.admin-application-detail-page .admin-details-container {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto 10px;
+    padding: 20px !important;
+    background: #ffffff !important;
+    border: 1px solid #e8edf5 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 3px 14px rgba(15, 23, 42, 0.035) !important;
+    overflow: visible !important;
+}
+
+.admin-application-detail-page .admin-details-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+.admin-application-detail-page .admin-details-title {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #172b4d !important;
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    font-size: 23px !important;
+    font-weight: 700 !important;
+    line-height: 1.35;
+    letter-spacing: -0.35px !important;
+}
+.admin-application-detail-page .admin-details-title::before,
+.admin-application-detail-page .admin-details-title::after { display: none !important; content: none !important; }
+
+.admin-application-detail-page .acc-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-application-detail-page .acc-toolbar-btn {
+    min-height: 34px;
+    padding: 7px 12px;
+    border: 1px solid #dbe3ef;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #344563;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.admin-application-detail-page .acc-toolbar-btn:hover { background: #eff5ff; border-color: #b7c9e8; color: var(--counselor-primary); }
+
+.admin-application-detail-page /* Accordion shell */
+.details-section.acc-section {
+    margin: 0 0 11px !important;
+    padding: 0 !important;
+    min-width: 0;
+    overflow: hidden;
+    background: #ffffff !important;
+    border: 1px solid #e1e8f1 !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+.admin-application-detail-page .details-section.acc-section:hover { border-color: #cad7e8 !important; }
+.admin-application-detail-page .details-section.acc-section.is-open {
+    border-color: #b9dcd7 !important;
+    border-left: 3px solid var(--counselor-accent) !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .035) !important;
+}
+.admin-application-detail-page .acc-header {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    min-height: 53px;
+    padding: 15px 17px;
+    border: 0;
+    background: #ffffff;
+    color: var(--counselor-text);
+    text-align: left;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    cursor: pointer;
+    transition: background .18s ease;
+}
+.admin-application-detail-page .acc-header:hover { background: #f8fafc; }
+.admin-application-detail-page .acc-section.is-open .acc-header { background: #f3faf9; border-bottom: 1px solid #e2eeec; }
+.admin-application-detail-page .acc-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    color: #243b5a;
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.5;
+    white-space: normal;
+}
+.admin-application-detail-page .acc-meta {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: #718198;
+    font-size: 12px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.admin-application-detail-page .acc-chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    margin-left: auto;
+    color: #718198;
+    transition: transform .2s ease, color .2s ease;
+}
+.admin-application-detail-page .acc-section.is-open .acc-chevron { color: var(--counselor-accent); }
+.admin-application-detail-page .acc-body {
+    padding: 20px;
+    background: #ffffff;
+    animation: adminAccordionReveal .18s ease-out;
+}
+@keyframes adminAccordionReveal {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.admin-application-detail-page /* Detail fields retain the same data; only presentation is refreshed. */
+.acc-body .details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.admin-application-detail-page .acc-body .details-grid:last-child { margin-bottom: 0; }
+.admin-application-detail-page .acc-body .detail-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    background: #fafbfd !important;
+    box-shadow: none !important;
+}
+.admin-application-detail-page .acc-body .detail-card:hover { border-color: #ccd8e6 !important; background: #fcfdff !important; }
+.admin-application-detail-page .acc-body .detail-card strong {
+    display: block;
+    margin-bottom: 7px;
+    color: #4b5d73 !important;
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 750 !important;
+    letter-spacing: .4px !important;
+    text-transform: uppercase !important;
+}
+.admin-application-detail-page .acc-body .detail-card p {
+    margin: 0 !important;
+    color: #243b5a !important;
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 550 !important;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.admin-application-detail-page .acc-body > p {
+    margin: 0 !important;
+    padding: 18px 14px;
+    border: 1px dashed #d5deea;
+    border-radius: 8px;
+    background: #fafbfd;
+    color: #718198;
+    text-align: center;
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    font-size: 13px;
+}
+.admin-application-detail-page .acc-body .doc-link { font-family: Inter, "Segoe UI", Arial, sans-serif !important; }
+
+@media (max-width: 760px) {
+    .admin-application-detail-page { padding: 10px 10px 20px; }
+    .admin-application-detail-page .admin-details-container { padding: 15px 12px !important; border-radius: 10px !important; }
+    .admin-application-detail-page .admin-details-heading-row { align-items: flex-start; margin-bottom: 16px; }
+    .admin-application-detail-page .admin-details-title { font-size: 20px !important; }
+    .admin-application-detail-page .acc-toolbar { width: 100%; }
+    .admin-application-detail-page .acc-header { gap: 9px; padding: 13px 11px; }
+    .admin-application-detail-page .acc-title { font-size: 12px; }
+    .admin-application-detail-page .acc-meta { display: none; }
+    .admin-application-detail-page .acc-body { padding: 15px 12px; }
+    .admin-application-detail-page .acc-body .details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+@media (max-width: 420px) {
+    .admin-application-detail-page .acc-body .details-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .admin-application-detail-page *,
+    .admin-application-detail-page *::before,
+    .admin-application-detail-page *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+/* Batch dropdown status styling: colored outline only, neutral white interior. */
+.batch-dropdown-menu .batch-dropdown-option.batch-upcoming,
+.batch-dropdown-menu .batch-dropdown-option.batch-upcoming:visited {
+    border: 1.5px solid #8b5cf6 !important; /* refined violet for upcoming */
+    border-radius: 8px !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: #334155 !important;
+}
+
+.batch-dropdown-menu .batch-dropdown-option.batch-ongoing,
+.batch-dropdown-menu .batch-dropdown-option.batch-ongoing:visited {
+    border: 1.5px solid #0f766e !important; /* deep teal for ongoing */
+    border-radius: 8px !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: #334155 !important;
+}
+
+.batch-dropdown-menu .batch-dropdown-option.batch-upcoming:hover,
+.batch-dropdown-menu .batch-dropdown-option.batch-ongoing:hover,
+.batch-dropdown-menu .batch-dropdown-option.batch-upcoming:focus-visible,
+.batch-dropdown-menu .batch-dropdown-option.batch-ongoing:focus-visible {
+    background-color: #f8fafc !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    outline: none;
+}
+
+.batch-dropdown-menu .batch-dropdown-option.batch-upcoming {
+    margin-bottom: 4px;
+}
+
+.batch-dropdown-menu .batch-dropdown-option.batch-ongoing {
+    margin-bottom: 4px;
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 25 Nov 2026 - Responsive layout (all screen sizes)
+   (adds the screen sizes the existing queries did not cover)
+   ========================================================================== */
+
+.recheck-overlay {
+    box-sizing: border-box;
+}
+
+.recheck-modal {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+@media (min-width: 1600px) {
+    .application-grid {
+        grid-template-columns: repeat(4, minmax(250px, 1fr));
+    }
+
+    .details-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1200px) {
+    .admin-page-font-wrapper {
+        padding: 22px 22px 36px !important;
+    }
+}
+
+@media (max-width: 900px) {
+    .card-header-flex {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .batch-dropdown-selected,
+    .batch-dropdown-option {
+        gap: 8px;
+    }
+}
+
+@media (max-width: 700px) {
+    .card-header-flex {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .batch-dropdown-menu {
+        max-height: 240px;
+    }
+
+    .review-address-row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .review-address-type {
+        min-width: 0;
+    }
+
+    .enrolled-success-box,
+    .recheck-alert-box {
+        padding: 14px 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .application-grid,
+    .details-grid {
+        gap: 10px;
+    }
+
+    .reject-btn1,
+    .enroll-btn1 {
+        height: 42px !important;
+    }
+
+    .batch-dropdown-option {
+        flex-wrap: wrap;
+    }
+
+    .status-box {
+        padding: 10px 12px;
+    }
+
+    .recheck-overlay {
+        padding: 6px;
     }
 }

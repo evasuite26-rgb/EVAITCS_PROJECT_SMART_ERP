@@ -451,17 +451,7 @@ function MyProfilePage() {
                                 </span>
                             </div>
 
-                            <div>
-                                <label>
-                                    Marital Status
-                                </label>
 
-                                <span>
-                                    {employee.isMarried
-                                        ? "Married"
-                                        : "Single"}
-                                </span>
-                            </div>
 
                         </div>
 
@@ -591,17 +581,7 @@ function MyProfilePage() {
                                 </span>
                             </div>
 
-                            <div>
-                                <label>
-                                    Shift
-                                </label>
 
-                                <span>
-                                    {displayValue(
-                                        employee.shiftName
-                                    )}
-                                </span>
-                            </div>
 
                             <div>
                                 <label>

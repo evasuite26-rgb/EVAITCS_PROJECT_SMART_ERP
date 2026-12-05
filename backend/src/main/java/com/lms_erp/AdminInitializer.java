@@ -350,13 +350,13 @@ public class AdminInitializer implements CommandLineRunner {
                             .employeeCode("SYSTEM-001")
                             .joiningDate(LocalDate.now())
                             .probationEndDate(null)
-                            .isMarried(false)
+
                             .department(department)
                             .designation(designation)
                             .employmentType("Permanent")
                             .employeeStatus(employeeStatus)
                             .workMode(null)
-                            .shift(null)
+
                             .location(null)
                             .build();
 

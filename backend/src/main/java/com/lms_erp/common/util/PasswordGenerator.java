@@ -74,4 +74,18 @@ public class PasswordGenerator {
 
         return password.toString();
     }
+
+    // Same format as the Student Invitation temporary password: "EVA" + 6 alphanumerics.
+    // Single shared implementation used by Student registration and Employee enrollment.
+    private static final String INVITATION_CHARS =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    private static final SecureRandom INVITATION_RANDOM = new SecureRandom();
+
+    public static String generateInvitationPassword() {
+        StringBuilder sb = new StringBuilder("EVA");
+        for (int i = 0; i < 6; i++) {
+            sb.append(INVITATION_CHARS.charAt(INVITATION_RANDOM.nextInt(INVITATION_CHARS.length())));
+        }
+        return sb.toString();
+    }
 }

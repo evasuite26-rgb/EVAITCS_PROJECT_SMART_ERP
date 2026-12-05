@@ -1,0 +1,300 @@
+/* Added by Shweta - 2026-11-17 */
+/* Professional Horizontal Interview Coordinator Dashboard */
+
+.ic-dashboard {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 12px 8px 36px;
+    color: #172033;
+    box-sizing: border-box;
+}
+
+.ic-dashboard-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.ic-dashboard-header h1 {
+    margin: 0;
+    color: #172b4d;
+    font-size: 24px;
+    font-weight: 750;
+    letter-spacing: -0.4px;
+}
+
+.ic-dashboard-header p {
+    margin: 6px 0 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Dashboard sections */
+.ic-upcoming-section,
+.ic-feedback-section {
+    margin-bottom: 32px;
+}
+
+.ic-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.ic-section-header h2 {
+    margin: 0;
+    color: #172b4d;
+    font-size: 18px;
+    font-weight: 750;
+}
+
+.ic-section-header p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.ic-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid #dbe5f2;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 🌟 Professional Horizontal Interview Card Grid */
+.ic-upcoming-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ic-interview-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 22px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(15 23 42 / 2%);
+    transition: all 0.2s ease;
+}
+
+.ic-interview-card:hover {
+    border-color: #cbd8eb;
+    box-shadow: 0 6px 16px rgb(15 23 42 / 5%);
+    transform: translateY(-1px);
+}
+
+/* Left Section: Compacted for Candidate Name */
+.ic-card-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 170px;
+    max-width: 200px;
+    flex: 0 0 auto;
+}
+
+.ic-card-eyebrow {
+    color: #2563eb;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+.ic-card-left h3 {
+    margin: 0;
+    color: #172b4d;
+    font-size: 15px;
+    font-weight: 750;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ic-company-inline {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.ic-company-inline strong {
+    color: #334155;
+    font-weight: 650;
+}
+
+/* Middle Section: Left-shifted Details Strip */
+.ic-card-details-horizontal {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex: 1;
+    padding: 0 16px 0 12px;
+    border-left: 1px solid #edf1f6;
+    border-right: 1px solid #edf1f6;
+}
+
+.ic-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.ic-detail-label {
+    color: #8491a5;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.ic-detail-item strong {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.ic-detail-item small {
+    color: #64748b;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* Right Section: Status Pill */
+.ic-card-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 100px;
+    flex: 0 0 auto;
+}
+
+.ic-status-pill {
+    padding: 5px 11px;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* States */
+.ic-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 180px;
+    padding: 28px 20px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.ic-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 12px;
+    border-radius: 50%;
+    background: #ecfdf5;
+    color: #059669;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.ic-empty-state h3 {
+    margin: 0 0 6px;
+    color: #1e293b;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.ic-empty-state p {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.ic-panel-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100px;
+    padding: 20px;
+    border: 1px solid #e5eaf1;
+    border-radius: 10px;
+    background: #fff;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.ic-panel-error {
+    justify-content: space-between;
+    color: #b42318;
+}
+
+.ic-panel-error button {
+    padding: 6px 12px;
+    border: 1px solid #dbe5f2;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+/* Responsive for smaller screens */
+@media (max-width: 1024px) {
+    .ic-interview-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+        padding: 16px;
+    }
+
+    .ic-card-left {
+        max-width: none;
+    }
+
+    .ic-card-details-horizontal {
+        flex-wrap: wrap;
+        border-left: none;
+        border-right: none;
+        border-top: 1px solid #edf1f6;
+        border-bottom: 1px solid #edf1f6;
+        padding: 12px 0;
+        gap: 16px;
+    }
+
+    .ic-card-right {
+        justify-content: flex-start;
+    }
+}

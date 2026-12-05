@@ -29,7 +29,8 @@
     flex-direction: column;
     gap: 1.25rem;
     padding: 0.5rem 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+    font-family: Cambria, Georgia, "Times New Roman", serif;
 }
 
 /* General Review Section Card */
@@ -347,10 +348,14 @@
 /* =====================================================
    4. FORM GRID & SECTION TITLE
    ===================================================== */
+/* =====================================================
+   4. FORM GRID & SECTION TITLE (ALIGNMENT FIXED)
+   ===================================================== */
 .form-grid {
     display: grid !important;
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 10px 16px !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px 20px !important;
+    align-items: start !important; /* Prevents uneven height stretching */
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -362,26 +367,32 @@
     font-weight: 600;
     color: #0f172a;
     margin-top: 0;
-    margin-bottom: 8px;
+    margin-bottom: 12px;
     padding-left: 8px;
     border-left: 3.5px solid #2563eb;
     line-height: 1.2;
+    grid-column: 1 / -1; /* Spans full row width */
 }
 
 .form-group {
-    display: flex;
-    flex-direction: column;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
     margin-bottom: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
 }
 
 /* =====================================================
-   5. FORM LABELS & HELPER TEXT
+   5. FORM LABELS & HELPER TEXT (STANDARDIZED HEIGHT)
    ===================================================== */
 .form-group label {
     font-size: 13px !important;
     font-weight: 600 !important;
-    color: #000000 !important; /* Pure Dark Black */
-    margin-bottom: 4px !important;
+    color: #000000 !important;
+    margin-bottom: 6px !important;
+    min-height: 18px !important; /* Keeps label area uniform across all cells */
+    line-height: 1.3 !important;
     display: flex !important;
     align-items: center !important;
     gap: 3px !important;
@@ -396,18 +407,19 @@
 .form-group small {
     font-size: 11px;
     color: #a0aec0;
-    margin-top: 2px;
+    margin-top: 4px;
 }
 
 /* =====================================================
-   6. INPUTS, DROPDOWNS & TEXTAREA
+   6. INPUTS, DROPDOWNS & TEXTAREA (UNIFIED DIMENSIONS)
    ===================================================== */
 .form-group input[type="text"],
 .form-group input[type="number"],
 .form-group input[type="date"],
+.form-group input[type="email"],
 .form-group select {
-    width: 100%;
-    height: 36px !important;
+    width: 100% !important;
+    height: 38px !important; /* Uniform height lock */
     padding: 6px 12px !important;
     font-size: 13.5px !important;
     color: #1e293b;
@@ -416,7 +428,7 @@
     border-radius: 6px !important;
     outline: none;
     transition: all 0.2s ease-in-out;
-    box-sizing: border-box;
+    box-sizing: border-box !important;
 }
 
 .form-group input::placeholder {
@@ -440,7 +452,8 @@
 
 .form-group textarea {
     width: 100% !important;
-    padding: 6px 12px !important;
+    min-height: 76px !important;
+    padding: 8px 12px !important;
     font-size: 13px !important;
     color: #1e293b !important;
     background-color: #ffffff !important;
@@ -460,13 +473,13 @@
     background-repeat: no-repeat;
     background-position: right 10px center;
     background-size: 16px;
-    padding-right: 28px;
+    padding-right: 28px !important;
 }
 
-.form-group input[type="number"]::-webkit-inner-spin-button,
-.form-group input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
+/* Specific full span utility for multi-column inputs */
+.form-group.full-width,
+.form-group.col-span-3 {
+    grid-column: 1 / -1 !important;
 }
 
 /* =====================================================
@@ -678,6 +691,13 @@
     border-radius: 6px !important;
 }
 
+.field-error {
+    color: #dc3545 !important;
+    font-size: 12px;
+    margin-top: 5px;
+    display: block;
+}
+
 /* =====================================================
    10. RESPONSIVE FALLBACK
    ===================================================== */
@@ -700,5 +720,71 @@
     }
     .employee-review section > div[style*="grid"] {
         grid-template-columns: 1fr !important;
+    }
+}
+
+
+/* ========================================================================== */
+/* Added by Srishti Nigam - 27 Nov 2026                                        */
+/* RESPONSIVE ADD / UPDATE EMPLOYEE FORM + STEPPER (all screen sizes), Cambria */
+/* ========================================================================== */
+.form-group input,
+.form-group select,
+.form-group textarea {
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Stepper scrolls sideways instead of squashing when there are many steps */
+.employee-stepper-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px !important;
+}
+
+.employee-step-label {
+    white-space: nowrap;
+}
+
+.update-employee-page div[style*="fixed"] {
+    max-width: calc(100vw - 24px);
+}
+
+@media (min-width: 1600px) {
+    .form-grid {
+        gap: 18px 28px !important;
+    }
+}
+
+/* 2-column grid: a "span 3" field would create extra implicit columns */
+@media (max-width: 900px) {
+    .form-group.col-span-3 {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .add-employee-page .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .add-employee-page form {
+        padding: 10px 12px !important;
+    }
+
+    .wizard-buttons {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+}
+
+@media (max-width: 600px) {
+    .wizard-buttons button {
+        flex: 1 1 140px;
+    }
+
+    .employee-stepper-badge {
+        font-size: 11px;
     }
 }

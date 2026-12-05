@@ -1,5 +1,6 @@
 package com.lms_erp.lead.entity;
 
+import com.lms_erp.batch.entity.Batch;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.lead.enums.NotificationType;
 import com.lms_erp.student.entity.StudentApplication;
@@ -26,6 +27,16 @@ public class LeadNotification {
     @Column(name = "notification_id")
     private Long notificationId;
 
+
+    // Generic notification recipient and related entity context.
+    @Column(name = "recipient_person_id")
+    private Long recipientPersonId;
+
+    @Column(name = "entity_type", length = 50)
+    private String entityType;
+
+    @Column(name = "entity_id")
+    private Long entityId;
 
     // =====================================================
     // EMPLOYEE / USER WHO RECEIVES NOTIFICATION
@@ -135,11 +146,66 @@ public class LeadNotification {
     // =====================================================
     // CREATED AT
     // =====================================================
-
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "batch_id")
+    private Batch batch;
     @Column(
             name = "created_at",
             insertable = false,
             updatable = false
     )
     private LocalDateTime createdAt;
+
+    //    added by shweta for sales
+    @Column(name = "interview_id")
+    private Long interviewId;
+
+    // Added by Shweta - Link notification to its Sales slot hold
+    @Column(name = "sales_slot_hold_id")
+    private Long salesSlotHoldId;
+
+
+    // Added by Shweta
+// Exact Sales assignment responsible for lifecycle notification.
+    @Column(name = "sales_student_assignment_id")
+    private Long salesStudentAssignmentId;
+
+
+    /**
+     * Backward-compatible bridge while legacy producers are migrated.
+     * New reads use recipientPersonId; entityType/entityId identify context,
+     * not the recipient.
+     */
+    @PrePersist
+    @PreUpdate
+    private void populateGenericNotificationReferences() {
+        if (recipientPersonId == null) {
+            if (employee != null) recipientPersonId = employee.getPersonId();
+            else if (student != null) recipientPersonId = student.getPersonId();
+        }
+        if (entityType == null || entityId == null) {
+            if (followup != null) {
+                entityType = "LEAD_FOLLOWUP";
+                entityId = followup.getFollowupId();
+            } else if (lead != null) {
+                entityType = "CANDIDATE";
+                entityId = lead.getPersonId();
+            } else if (batch != null) {
+                entityType = "BATCH";
+                entityId = batch.getBatchId();
+            } else if (interviewId != null) {
+                entityType = "SALES_INTERVIEW";
+                entityId = interviewId;
+            } else if (salesSlotHoldId != null) {
+                entityType = "SALES_SLOT_HOLD";
+                entityId = salesSlotHoldId;
+            } else if (salesStudentAssignmentId != null) {
+                entityType = "SALES_STUDENT_ASSIGNMENT";
+                entityId = salesStudentAssignmentId;
+            } else if (student != null) {
+                entityType = "STUDENT_APPLICATION";
+                entityId = student.getPersonId();
+            }
+        }
+    }
 }

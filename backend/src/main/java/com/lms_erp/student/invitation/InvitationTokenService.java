@@ -16,8 +16,12 @@ public interface InvitationTokenService {
             ChangePasswordByInvitationRequest request
     );
 
-    //    for temporary fix
     String getOrCreateInvitationLink(
+            StudentApplication studentApplication
+    );
+
+    // Added by Shweta
+    String reactivateInvitationLink(
             StudentApplication studentApplication
     );
 }

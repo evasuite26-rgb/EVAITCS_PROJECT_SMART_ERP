@@ -5,11 +5,16 @@ import Navbar from "../shared/components/Navbar";
 
 function EmployeeLayout() {
 
+    const role =
+        localStorage.getItem("role") || "EMPLOYEE";
+
+
     return (
 
         <div className="layout">
 
-            <Sidebar role="EMPLOYEE" />
+            {/* Added by Shweta - Reuse employee layout for Sales roles */}
+            <Sidebar role={role} />
 
             <div className="main-content">
 

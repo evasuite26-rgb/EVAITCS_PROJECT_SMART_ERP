@@ -1,5 +1,7 @@
 package com.lms_erp.lead.service;
 
+import com.lms_erp.common.UtcDateTime;
+import com.lms_erp.lead.enums.ReminderStatus;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.lead.dto.AdminFollowupActionRequest;
@@ -55,7 +57,7 @@ public class AdminFollowupActionService {
         // ADMIN CHECK
         // =================================================
 
-        if (!currentUserService.hasRole("ADMIN")) {
+        if (!currentUserService.hasAdminAccess()) {
 
             throw new RuntimeException(
                     "Only ADMIN can reset follow-up cycle."
@@ -138,7 +140,7 @@ public class AdminFollowupActionService {
         // ADMIN CHECK
         // =================================================
 
-        if (!currentUserService.hasRole("ADMIN")) {
+        if (!currentUserService.hasAdminAccess()) {
 
             throw new RuntimeException(
                     "Only ADMIN can reassign counsellor."
@@ -249,7 +251,7 @@ public class AdminFollowupActionService {
 
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
 
         for (LeadFollowup followup : followups) {
@@ -303,7 +305,7 @@ public class AdminFollowupActionService {
 
 
                 reminder.setReminderStatus(
-                        "COMPLETED"
+                        ReminderStatus.COMPLETED
                 );
 
 
@@ -330,7 +332,7 @@ public class AdminFollowupActionService {
         // =================================================
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
 
         // =================================================
@@ -351,35 +353,15 @@ public class AdminFollowupActionService {
 
         LeadFollowup followup =
                 LeadFollowup.builder()
-
                         .lead(lead)
-
                         .employee(employee)
-
-                        .followupType(
-                                FollowupType.CALL
-                        )
-
-                        .followupStatus(
-                                FollowupStatus.PENDING
-                        )
-
-                        .remarks(
-                                remarks
-                        )
-
-                        .scheduledAt(
-                                now
-                        )
-
-                        .nextFollowupAt(
-                                reminderTime
-                        )
-
-                        .retryCount(
-                                0
-                        )
-
+                        .followupType(FollowupType.CALL)
+                        .followupStatus(FollowupStatus.PENDING)
+                        .remarks(remarks)
+                        .scheduledAt(now)
+                        .nextFollowupAt(reminderTime)
+                        .retryCount(0)
+                        .actionResult("FOLLOWUP_REQUIRED")
                         .build();
 
 
@@ -409,7 +391,7 @@ public class AdminFollowupActionService {
                         )
 
                         .reminderStatus(
-                                "PENDING"
+                                ReminderStatus.PENDING
                         )
 
                         .isCompleted(

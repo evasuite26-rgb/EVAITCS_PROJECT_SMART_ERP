@@ -23,6 +23,8 @@ public class ReminderResponse {
 
     private Boolean completed;
 
+    private String reminderStatus;
+
 
     // =====================================================
     // FOLLOW-UP DETAILS

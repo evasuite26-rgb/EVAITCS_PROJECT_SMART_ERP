@@ -14,4 +14,5 @@ public class BatchStudentResponse {
     private Long applicationStageId;
 
     private String applicationStage;
+    private String phoneNumber;
 }

@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -26,42 +28,93 @@ public class AdminStudentService {
     private final StudentBatchRepository studentBatchRepository;
     private final PersonContactRepository personContactRepository;
 
-    public List<AdminStudentResponse> getAllEnrolledStudents() {
+    public List<AdminStudentResponse> getEnrolledStudents(
+            String search,
+            LocalDate admissionDate
+    ) {
+
+        // Added by Shweta - 2026-11-05
+// Admin Enrolled Students list includes both ENROLLED and IN_CLASS.
 
         ApplicationStageMaster enrolledStage =
                 applicationStageRepository
                         .findByApplicationStageName("ENROLLED")
                         .orElseThrow(() ->
-                                new RuntimeException(
-                                        "ENROLLED stage not found"
-                                )
+                                new RuntimeException("ENROLLED stage not found")
+                        );
+
+        ApplicationStageMaster inClassStage =
+                applicationStageRepository
+                        .findByApplicationStageName("IN_CLASS")
+                        .orElseThrow(() ->
+                                new RuntimeException("IN_CLASS stage not found")
                         );
 
         List<StudentApplication> applications =
-                studentApplicationRepository
-                        .findByApplicationStage(enrolledStage);
+                new ArrayList<>();
+
+        applications.addAll(
+                studentApplicationRepository.findByApplicationStage(enrolledStage)
+        );
+
+        applications.addAll(
+                studentApplicationRepository.findByApplicationStage(inClassStage)
+        );
+
+        if (admissionDate != null) {
+            applications = applications.stream()
+                    .filter(application ->
+                            admissionDate.equals(application.getAdmissionDate())
+                    )
+                    .collect(Collectors.toList());
+        }
+
+        // Added by Shweta - 2026-11-05
+// Validate the latest StudentBatch stage before showing the student
+// in Admin Enrolled Students list.
 
         return applications.stream()
 
-                // =================================================
-                // ONLY STUDENTS
-                // =================================================
-                // A StudentApplication becomes a student only when
-                // it has been assigned to a StudentBatch.
-                //
-                // Employee enrollment does NOT create StudentBatch,
-                // so employees are excluded here.
-                // =================================================
-
-                .filter(application ->
+                .map(application -> new java.util.AbstractMap.SimpleEntry<>(
+                        application,
                         studentBatchRepository
-                                .findByStudentApplicationPersonPersonId(
+                                .findTopByStudentApplicationPersonPersonIdOrderByStudentBatchIdDesc(
                                         application.getPersonId()
                                 )
-                                .isPresent()
-                )
+                                .orElse(null)
+                ))
 
-                .map(application -> {
+                .filter(entry -> {
+
+                    var studentBatch = entry.getValue();
+
+                    if (studentBatch == null) {
+                        return false;
+                    }
+
+                    if (studentBatch.getApplicationStage() == null
+                            || studentBatch.getApplicationStage()
+                            .getApplicationStageName() == null) {
+                        return false;
+                    }
+
+                    String batchStage = studentBatch.getApplicationStage()
+                            .getApplicationStageName();
+
+                    boolean validStage =
+                            "ENROLLED".equalsIgnoreCase(batchStage)
+                                    || "IN_CLASS".equalsIgnoreCase(batchStage);
+
+                    return validStage
+                            && studentBatch.getDroppedDate() == null
+                            && studentBatch.getCompletedDate() == null;
+                })
+
+                .map(entry -> {
+
+                    StudentApplication application = entry.getKey();
+
+                    var studentBatch = entry.getValue();
 
                     AdminStudentResponse dto =
                             new AdminStudentResponse();
@@ -107,22 +160,22 @@ public class AdminStudentService {
                                 application.getPerson().getFirstName() == null
                                         ? ""
                                         : application.getPerson()
-                                          .getFirstName()
-                                          .trim();
+                                        .getFirstName()
+                                        .trim();
 
                         String middleName =
                                 application.getPerson().getMiddleName() == null
                                         ? ""
                                         : application.getPerson()
-                                          .getMiddleName()
-                                          .trim();
+                                        .getMiddleName()
+                                        .trim();
 
                         String lastName =
                                 application.getPerson().getLastName() == null
                                         ? ""
                                         : application.getPerson()
-                                          .getLastName()
-                                          .trim();
+                                        .getLastName()
+                                        .trim();
 
                         String fullName =
                                 (firstName + " " + middleName + " " + lastName)
@@ -147,21 +200,16 @@ public class AdminStudentService {
                     // BATCH
                     // =================================================
 
-                    studentBatchRepository
-                            .findByStudentApplicationPersonPersonId(
-                                    application.getPersonId()
-                            )
-                            .ifPresent(studentBatch -> {
+                    // BATCH
+// Added by Shweta - 2026-11-05
+// Reuse the latest StudentBatch already validated above.
 
-                                if (studentBatch.getBatch() != null) {
+                    if (studentBatch.getBatch() != null) {
 
-                                    dto.setBatchName(
-                                            studentBatch
-                                                    .getBatch()
-                                                    .getBatchName()
-                                    );
-                                }
-                            });
+                        dto.setBatchName(
+                                studentBatch.getBatch().getBatchName()
+                        );
+                    }
 
                     // =================================================
                     // DEFAULT STATUS

@@ -22,7 +22,7 @@ export default function StudentSidebar() {
             try {
                 const res = await api.get("/student/dashboard");
                 const currentType = res.data.dashboardType || "BASIC";
-                
+
                 setDashboardType(currentType);
                 // Type ko localStorage me save karein
                 localStorage.setItem("dashboardType", currentType);
@@ -57,7 +57,8 @@ export default function StudentSidebar() {
         ["Dashboard", "/student/dashboard"],
         ["My Profile", "/student/profile"],
         ["My Batch", "/student/my-batch"],
-    ["Signed Contract", "/student/contract"],
+        ["Signed Contract", "/student/contract"],
+        ["Interviews", "/student/interviews"],
         ["Support", "/student/support"]
     ];
 
@@ -68,6 +69,7 @@ export default function StudentSidebar() {
     const trainingLearningMenu = [
         ["Curriculum", "/student/curriculum"],
         ["Weekly Plan", "/student/weekly-plan"],
+        ["Assessment Results", "/student/assessment-results"],
         ["Book", "/student/book"],
         ["Interview Questions", "/student/interview-questions"]
     ];
@@ -91,11 +93,11 @@ export default function StudentSidebar() {
         case "BASIC":
         default:
             menu = basicMenu;
-            learningMenu = waitingLearningMenu;
+            // learningMenu = waitingLearningMenu;
             break;
     }
 
-    // Step 4: Auto-expand Profile dropdown ONLY when route changes to a profile page
+
     useEffect(() => {
         if (dashboardType === "BASIC") {
             const isProfileActive = basicProfileMenu.some(
@@ -105,7 +107,7 @@ export default function StudentSidebar() {
                 setProfileOpen(true);
             }
         } else {
-            setProfileOpen(false); // Agar BASIC nahi hai toh force close rakhein
+            setProfileOpen(false);
         }
     }, [location.pathname, dashboardType]);
 

@@ -1,10 +1,17 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useToast } from "../../shared/components/ToastContext";
 import PageTitle from "../../shared/components/PageTitle";
 import NotificationSummary from "../components/NotificationSummary";
 import ReminderCard from "../components/ReminderCard";
-
+import {
+    parseUtcDateTime,
+    formatUtcDateTime,
+    formatUtcDate
+} from "../../shared/utils/formatDate";
+import AssessmentScheduleModal
+    from "../components/AssessmentScheduleModal";
+import { getNotificationTone } from "../services/notificationTone";
 import {
     FiCalendar,
     FiClock,
@@ -14,7 +21,10 @@ import {
 
 import {
     getNotificationPage,
-    markNotificationAsRead
+    getMyNotifications,  //added by shweta
+    markNotificationAsRead,
+    getAbsenceIncident,
+    submitAbsenceFollowUp
 } from "../services/notificationService";
 
 import {
@@ -27,31 +37,93 @@ import {
 } from "../services/adminFollowupService";
 
 import employeeService from "../../employee/services/employeeService";
+import AssessmentReassignmentSection
+    from "../components/AssessmentReassignmentSection";
 
 import "../styles/notification.css";
+// Added by Shweta - Route Sales roles to Sales-specific notifications
+import SalesNotifications from "../../sales/components/SalesNotifications";
+import SalesLifecycleReviewModal
+    from "../../sales/components/SalesLifecycleReviewModal";
+// Added by Srishti Nigam - 24 Nov 2026 - isCounsellorRole helper (COUNSELLOR_TEAM_LEAD)
+import { isCounsellorRole } from "../../shared/utils/constants";
 
 
 function NotificationsPage() {
 
     const navigate = useNavigate();
 
-    const role =
-        localStorage.getItem("role");
+    const location = useLocation();
 
+    const role = (
+        localStorage.getItem("activeRole") ||
+        localStorage.getItem("role") ||
+        ""
+    ).toUpperCase().trim();
+    // Added by Shweta - Sales notification role handling
+    const isSalesRole =
+        role === "TEAMLEAD" ||
+        role === "TEAMSALES";
+
+    // Added by Shweta - 2026-11-28
+    // Roles that should see only their own system notifications.
+    const isPersonalNotificationsRole =
+        role === "CANDIDATE_COORDINATOR" ||
+        role === "PROJECT_COORDINATOR";
+
+    // =====================================================
+    // Added by Srishti Nigam | 04-Dec-2026 - Today's / Incomplete Followup cards: once the person has opened this
+    // page from the bell, those cards are shown for that visit only and are hidden from the next visit.
+    // The lead's followup itself is NOT deleted (only the card on this page is hidden). A rescheduled
+    // followup has a new time, so it appears again. Set to false to switch this behaviour off.
+    // =====================================================
+    const HIDE_SEEN_FOLLOWUP_CARDS = true;
+
+    const followupSeenStorageKey =
+        `seenFollowupCards_${role}_${localStorage.getItem("personId") || ""}`;
+
+    const readSeenFollowupKeys = () => {
+        try {
+            return new Set(
+                JSON.parse(localStorage.getItem(followupSeenStorageKey) || "[]")
+            );
+        } catch (error) {
+            return new Set();
+        }
+    };
+
+    const getReminderCardKey = (reminder) =>
+        `${reminder?.personId}_${reminder?.reminderTime ?? reminder?.nextFollowupAt ?? ""}`;
+
+    // Snapshot taken when the page opens: cards seen in an earlier visit stay hidden for this whole visit.
+    const seenFollowupKeysAtOpenRef = useRef(null);
+    if (seenFollowupKeysAtOpenRef.current === null) {
+        seenFollowupKeysAtOpenRef.current = readSeenFollowupKeys();
+    }
+    const openedFromBellRef = useRef(location.state?.fromBell === true);
+    const followupCardsMarkedSeenRef = useRef(false);
 
     // =====================================================
     // STATE
     // =====================================================
-
+    const { showToast } = useToast();
     const [todayReminders, setTodayReminders] =
         useState([]);
 
     const [pendingReminders, setPendingReminders] =
         useState([]);
 
-    const [callbackNotifications, setCallbackNotifications] =
+    const [systemNotifications, setSystemNotifications] =
         useState([]);
 
+
+    const [callbackNotifications, setCallbackNotifications] =
+        useState([]);
+    const [assessmentNotification, setAssessmentNotification] =
+        useState(null);
+
+    const [assessmentNotifications, setAssessmentNotifications] =
+        useState([]);
     const [smsReplyNotifications, setSmsReplyNotifications] =
         useState([]);
 
@@ -71,6 +143,19 @@ function NotificationsPage() {
         useState(false);
 
 
+// Added by Shweta - 2026-10-24
+// Admin Sales lifecycle modal state.
+    // Student absence follow-up (counsellor)
+    const [absenceModal, setAbsenceModal] = useState(null);
+    const [absenceForm, setAbsenceForm] = useState({
+        contacted: "",
+        followUpResult: "",
+        counsellorRemarks: ""
+    });
+    const [absenceSubmitting, setAbsenceSubmitting] = useState(false);
+
+    const [salesLifecycleModalAssignmentId, setSalesLifecycleModalAssignmentId] =
+        useState(null);
     // =====================================================
     // COUNSELLORS
     // =====================================================
@@ -97,7 +182,7 @@ function NotificationsPage() {
 
 
     // =====================================================
-    // UNIQUE PERSON REMINDERS
+    // UNIQUE PERSON REMINDERS (FOLLOW-UP)
     // =====================================================
 
     const getUniquePersons = (reminders) => {
@@ -129,6 +214,342 @@ function NotificationsPage() {
 
 
     // =====================================================
+    // SYSTEM NOTIFICATION CLICK HANDLER (COUNSELLOR / COMMON)
+    // =====================================================
+    // =====================================================
+    // STUDENT ABSENCE FOLLOW-UP (COUNSELLOR)
+    // =====================================================
+    const openAbsenceFollowUp = async (notification) => {
+        if (!notification?.absenceIncidentId) {
+            showToast("Absence details are missing.", "error");
+            return;
+        }
+
+        try {
+            const incident = await getAbsenceIncident(
+                notification.absenceIncidentId
+            );
+
+            setAbsenceForm({
+                contacted: "",
+                followUpResult: "",
+                counsellorRemarks: ""
+            });
+            setAbsenceModal(incident);
+
+        } catch (error) {
+            showToast(
+                error?.response?.data?.message ||
+                error?.response?.data?.detail ||
+                "Unable to load absence details.",
+                "error"
+            );
+        }
+    };
+
+    const handleSubmitAbsenceFollowUp = async () => {
+        if (!absenceModal || absenceSubmitting) {
+            return;
+        }
+
+        if (absenceForm.contacted === "") {
+            showToast("Please select whether you contacted the student.", "error");
+            return;
+        }
+
+        if (!absenceForm.followUpResult.trim()) {
+            showToast("Please enter the follow-up result.", "error");
+            return;
+        }
+
+        try {
+            setAbsenceSubmitting(true);
+
+            await submitAbsenceFollowUp(absenceModal.incidentId, {
+                contacted: absenceForm.contacted === "YES",
+                followUpResult: absenceForm.followUpResult.trim(),
+                counsellorRemarks: absenceForm.counsellorRemarks.trim()
+            });
+
+            showToast("Follow-up updated. Admin has been notified.", "success");
+            setAbsenceModal(null);
+
+        } catch (error) {
+            showToast(
+                error?.response?.data?.message ||
+                error?.response?.data?.detail ||
+                "Unable to update follow-up.",
+                "error"
+            );
+        } finally {
+            setAbsenceSubmitting(false);
+        }
+    };
+
+    // Added by Srishti Nigam | 04-Dec-2026 - remark workflow notifications vanish once the person has opened them
+    // (bell / page click), whether or not the Add Remark / Review Remark / Schedule Meeting action was performed.
+    const REMARK_NOTICE_TYPES = [
+        "TECHNICAL_ASSESSMENT_COMPLETED",
+        "TECHNICAL_REMARK_APPROVAL_REQUIRED",
+        "TECHNICAL_REMARK_APPROVED",
+        "TECHNICAL_REMARK_REJECTED"
+    ];
+
+    const removeRemarkNoticeFromList = (notification) => {
+        setSystemNotifications((prev) =>
+            prev.filter((item) => item.notificationId !== notification?.notificationId)
+        );
+    };
+
+    const handleSystemNotification = async (notification) => {
+
+        if (!notification) {
+            return;
+        }
+
+        try {
+
+            if (
+                notification.notificationId &&
+                notification.isRead !== true
+            ) {
+                await markNotificationAsRead(
+                    notification.notificationId
+                );
+            }
+
+            const notificationType = String(
+                notification?.notificationType ||
+                ""
+            ).toUpperCase();
+
+            if (REMARK_NOTICE_TYPES.includes(notificationType)) {
+                // Added by Srishti Nigam | 04-Dec-2026 - remark notice is deleted on click, remove it from the page at once.
+                removeRemarkNoticeFromList(notification);
+            } else {
+                setSystemNotifications((prev) =>
+                    prev.map((item) =>
+                        item.notificationId ===
+                        notification.notificationId
+                            ? {
+                                ...item,
+                                isRead: true
+                            }
+                            : item
+                    )
+                );
+            }
+
+            window.dispatchEvent(
+                new Event("notification-read")
+            );
+
+            // Added by Srishti Nigam | 04-Dec-2026 - remark workflow notification click navigation (direct form open, notification vanish).
+            // Remark workflow - Admin / Team Lead: open the remark of this student directly (Accept / Reject).
+            if (notificationType === "TECHNICAL_REMARK_APPROVAL_REQUIRED") {
+                const base = role === "ADMIN" ? "/admin/my-meetings" : "/COUNSELLOR/my-meetings";
+                navigate(`${base}?status=COMPLETED&reviewStudent=${notification?.studentPersonId ?? ""}`);
+                return;
+            }
+
+            // Remark workflow - Counsellor: technical assessment done -> open remark form directly.
+            if (isCounsellorRole(role) && notificationType === "TECHNICAL_ASSESSMENT_COMPLETED") {
+                navigate(`/COUNSELLOR/my-meetings?status=COMPLETED&remarkStudent=${notification?.studentPersonId ?? ""}`);
+                return;
+            }
+
+            // Remark workflow - Counsellor: accepted / rejected. The notification is deleted by the
+            // backend on click, so remove it from the list at once and open the application form.
+            if (isCounsellorRole(role) && ["TECHNICAL_REMARK_APPROVED", "TECHNICAL_REMARK_REJECTED"].includes(notificationType)) {
+                setSystemNotifications((prev) =>
+                    prev.filter((item) => item.notificationId !== notification.notificationId)
+                );
+                if (notification?.studentPersonId) navigate(`/COUNSELLOR/application/${notification.studentPersonId}`);
+                return;
+            }
+
+            if (
+                // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+                isCounsellorRole(role) &&
+                notificationType ===
+                "MEETING_REMINDER"
+            ) {
+                navigate("/COUNSELLOR/my-meetings");
+                return;
+            }
+
+        } catch (error) {
+
+            console.error(
+                "Failed to process notification:",
+                error
+            );
+        }
+    };
+
+    // =====================================================
+    // added by shweta TRAINER SPECIFIC NOTIFICATION HANDLER
+    // =====================================================
+    // Added by Srishti Nigam | 04-Dec-2026 - Admin / Team Lead: open the student's full application from the meeting notification.
+    const handleOpenApplicationNotification = async (notification) => {
+        if (!notification?.studentPersonId) return;
+
+        try {
+            if (notification.notificationId && notification.isRead !== true) {
+                await markNotificationAsRead(notification.notificationId);
+                window.dispatchEvent(new Event("notification-read"));
+            }
+        } catch (error) {
+            console.error("Failed to mark notification read:", error);
+        }
+
+        navigate(
+            role === "ADMIN"
+                ? `/admin/applications/${notification.studentPersonId}`
+                : `/COUNSELLOR/full-application/${notification.studentPersonId}`
+        );
+    };
+
+    const handleViewMeetingNotification = async (
+        notification
+    ) => {
+
+        if (!notification) {
+            return;
+        }
+
+        try {
+
+            if (
+                notification.notificationId &&
+                notification.isRead !== true
+            ) {
+                await markNotificationAsRead(
+                    notification.notificationId
+                );
+            }
+
+            setSystemNotifications((prev) =>
+                prev.map((item) =>
+                    item.notificationId ===
+                    notification.notificationId
+                        ? {
+                            ...item,
+                            isRead: true
+                        }
+                        : item
+                )
+            );
+
+
+            window.dispatchEvent(
+                new Event("notification-read")
+            );
+
+            if (role === "ADMIN") {
+                navigate("/admin/my-meetings");
+                return;
+            }
+
+            // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+            if (isCounsellorRole(role)) {
+                navigate("/COUNSELLOR/my-meetings");
+                return;
+            }
+
+            if (role === "TRAINER") {
+                navigate("/trainer/my-meetings");
+                return;
+            }
+
+        } catch (error) {
+
+            console.error(
+                "Failed to open meeting:",
+                error
+            );
+        }
+    };
+// added by shweta
+
+    const getNotificationType = (notification) =>
+        String(
+            notification?.notificationType ??
+            notification?.notification_type ??
+            notification?.type ??
+            ""
+        ).trim().toUpperCase();
+
+
+    const isSalesNotification = (notification) => {
+
+        const notificationType = String(
+            notification?.notificationType ??
+            notification?.notification_type ??
+            notification?.type ??
+            ""
+        ).toUpperCase();
+
+        return notificationType.startsWith("SALES_");
+    };
+
+
+    // =====================================================
+    // COUNSELLOR MEETING SCHEDULE HANDLER (STUDENT APPLICATION)
+    // =====================================================
+    const handleScheduleMeeting = async (notification) => {
+        try {
+            if (
+                notification?.notificationId &&
+                notification?.isRead !== true
+            ) {
+                await markNotificationAsRead(
+                    notification.notificationId
+                );
+
+                // Added by Srishti Nigam | 04-Dec-2026 - "Remark Approved" notice is deleted once opened, even if the meeting is not scheduled yet.
+                if (REMARK_NOTICE_TYPES.includes(getNotificationType(notification))) {
+                    removeRemarkNoticeFromList(notification);
+                } else {
+                    setSystemNotifications((prev) =>
+                        prev.map((item) =>
+                            item.notificationId ===
+                            notification.notificationId
+                                ? {
+                                    ...item,
+                                    isRead: true
+                                }
+                                : item
+                        )
+                    );
+                }
+
+                window.dispatchEvent(
+                    new Event("notification-read")
+                );
+            }
+
+            if (!notification?.studentPersonId) {
+                console.error(
+                    "Student person ID is missing from application notification."
+                );
+                return;
+            }
+
+            navigate(
+                `/COUNSELLOR/application/${notification.studentPersonId}`
+            );
+
+        } catch (error) {
+            console.error(
+                "Failed to open Schedule Meeting:",
+                error
+            );
+        }
+    };
+
+
+    // =====================================================
     // FOLLOW-UP NOTIFICATION CLICK
     // =====================================================
 
@@ -142,10 +563,6 @@ function NotificationsPage() {
 
         try {
 
-            // ---------------------------------------------
-            // MARK AS READ
-            // ---------------------------------------------
-
             if (
                 notification.notificationId &&
                 notification.isRead !== true
@@ -156,19 +573,9 @@ function NotificationsPage() {
                 );
             }
 
-
-            // ---------------------------------------------
-            // UPDATE OTHER COMPONENTS
-            // ---------------------------------------------
-
             window.dispatchEvent(
                 new Event("notification-read")
             );
-
-
-            // ---------------------------------------------
-            // OPEN FOLLOW-UP
-            // ---------------------------------------------
 
             if (notification.followupId) {
 
@@ -178,11 +585,6 @@ function NotificationsPage() {
 
                 return;
             }
-
-
-            // ---------------------------------------------
-            // FALLBACK
-            // ---------------------------------------------
 
             if (notification.leadPersonId) {
 
@@ -202,7 +604,7 @@ function NotificationsPage() {
 
 
     // =====================================================
-    // UNIQUE ESCALATIONS
+    // ADMIN ESCALATION HELPERS
     // =====================================================
 
     const getUniqueEscalations = (
@@ -242,13 +644,7 @@ function NotificationsPage() {
     };
 
 
-    // =====================================================
-    // COUNSELLOR NAME
-    // =====================================================
-
-    const getCounsellorName = (
-        notification
-    ) => {
+    const getCounsellorName = (notification) => {
 
         if (notification?.counsellorName) {
             return notification.counsellorName;
@@ -262,13 +658,19 @@ function NotificationsPage() {
             return notification.consultantName;
         }
 
-        const message =
-            notification?.message || "";
+        const message = notification?.message || "";
 
-        const match =
-            message.match(
-                /pending with (.+?) for more than 48 hours/i
-            );
+        let match = message.match(
+            /pending with (.+?) for more than 48 hours/i
+        );
+
+        if (match?.[1]) {
+            return match[1].trim().replace(/[.,]+$/, "");
+        }
+
+        match = message.match(
+            /assigned counsellor\s*:\s*(.+?)(?:\.|$)/i
+        );
 
         if (match?.[1]) {
             return match[1].trim();
@@ -277,10 +679,6 @@ function NotificationsPage() {
         return "Unknown Counsellor";
     };
 
-
-    // =====================================================
-    // SCHEDULED TIME
-    // =====================================================
 
     const getScheduledTime = (
         notification
@@ -297,10 +695,6 @@ function NotificationsPage() {
     };
 
 
-    // =====================================================
-    // OVERDUE HOURS
-    // =====================================================
-
     const getOverdueHours = (
         notification
     ) => {
@@ -312,10 +706,11 @@ function NotificationsPage() {
             return null;
         }
 
-        const scheduledTime =
-            new Date(
-                scheduledAt
-            ).getTime();
+        const scheduledTime = parseUtcDateTime(scheduledAt)?.getTime();
+
+        if (scheduledTime == null) {
+            return null;
+        }
 
         if (
             Number.isNaN(
@@ -360,23 +755,79 @@ function NotificationsPage() {
 
             }
 
+            // Added by Shweta - Sales roles use only their own Sales notifications
+            if (isSalesRole) {
+
+                const salesData =
+                    await getMyNotifications();
+
+                const salesNotifications =
+                    Array.isArray(salesData?.notifications)
+                        ? salesData.notifications
+                        : Array.isArray(salesData?.content)
+                            ? salesData.content
+                            : Array.isArray(salesData)
+                                ? salesData
+                                : [];
+
+                const filteredSalesNotifications =
+                    salesNotifications.filter(
+                        isSalesNotification
+                    );
+
+                setSystemNotifications(
+                    filteredSalesNotifications
+                );
+
+                // Sales roles must never see counsellor follow-up data.
+                setTodayReminders([]);
+                setPendingReminders([]);
+                setFollowupNotifications([]);
+                setSmsReplyNotifications([]);
+                setCallbackNotifications([]);
+                setAssessmentNotifications([]);
+                setEscalatedNotifications([]);
+                setEscalatedCount(0);
+
+                return;
+            }
+
+            // Added by Shweta - 2026-11-28
+            // Project Coordinator and Candidate Coordinator see only
+            // notifications belonging to their logged-in person.
+            if (isPersonalNotificationsRole) {
+
+                const coordinatorData = await getMyNotifications();
+
+                const coordinatorNotifications =
+                    Array.isArray(coordinatorData?.notifications)
+                        ? coordinatorData.notifications
+                        : Array.isArray(coordinatorData?.content)
+                            ? coordinatorData.content
+                            : Array.isArray(coordinatorData)
+                                ? coordinatorData
+                                : [];
+
+                setSystemNotifications(coordinatorNotifications);
+
+                // These roles do not use Lead/Counsellor notification sections.
+                setTodayReminders([]);
+                setPendingReminders([]);
+                setFollowupNotifications([]);
+                setSmsReplyNotifications([]);
+                setCallbackNotifications([]);
+                setAssessmentNotifications([]);
+                setEscalatedNotifications([]);
+                setEscalatedCount(0);
+
+                return;
+            }
 
             const data =
                 await getNotificationPage();
-            console.log("========== NOTIFICATION DEBUG ==========");
-            console.log("ROLE:", role);
-            console.log("FULL DATA:", data);
-            console.log("NOTIFICATIONS:", data?.notifications);
-            console.log(
-                "ESCALATIONS:",
-                data?.notifications?.filter(
-                    n => n?.notificationType === "FOLLOWUP_ESCALATED"
-                )
-            );
-            console.log("========================================");
 
             // =================================================
-            // TODAY
+            // TODAY FOLLOW-UPS (COUNSELLOR / EMPLOYEE ONLY)
             // =================================================
 
             const rawToday =
@@ -385,11 +836,16 @@ function NotificationsPage() {
                     : [];
 
 
-            if (role !== "ADMIN") {
+            if (role !== "ADMIN" && role !== "TRAINER") {
 
                 setTodayReminders(
                     getUniquePersons(
                         rawToday
+                    ).filter((reminder) =>
+                        !HIDE_SEEN_FOLLOWUP_CARDS ||
+                        !seenFollowupKeysAtOpenRef.current.has(
+                            getReminderCardKey(reminder)
+                        )
                     )
                 );
 
@@ -401,7 +857,7 @@ function NotificationsPage() {
 
 
             // =================================================
-            // PENDING
+            // PENDING FOLLOW-UPS (COUNSELLOR / EMPLOYEE ONLY)
             // =================================================
 
             const rawPending =
@@ -410,13 +866,45 @@ function NotificationsPage() {
                     : [];
 
 
-            if (role !== "ADMIN") {
+            if (role !== "ADMIN" && role !== "TRAINER") {
 
                 setPendingReminders(
                     getUniquePersons(
                         rawPending
+                    ).filter((reminder) =>
+                        !HIDE_SEEN_FOLLOWUP_CARDS ||
+                        !seenFollowupKeysAtOpenRef.current.has(
+                            getReminderCardKey(reminder)
+                        )
                     )
                 );
+
+                // Added by Srishti Nigam | 04-Dec-2026 - opened from the bell: remember these cards as seen (hidden from the next visit).
+                if (
+                    HIDE_SEEN_FOLLOWUP_CARDS &&
+                    openedFromBellRef.current &&
+                    !followupCardsMarkedSeenRef.current
+                ) {
+                    followupCardsMarkedSeenRef.current = true;
+
+                    try {
+                        const seenKeys = readSeenFollowupKeys();
+
+                        [
+                            ...getUniquePersons(rawToday),
+                            ...getUniquePersons(rawPending)
+                        ].forEach((reminder) =>
+                            seenKeys.add(getReminderCardKey(reminder))
+                        );
+
+                        localStorage.setItem(
+                            followupSeenStorageKey,
+                            JSON.stringify(Array.from(seenKeys).slice(-500))
+                        );
+                    } catch (error) {
+                        console.error("Failed to remember seen followup cards:", error);
+                    }
+                }
 
             } else {
 
@@ -426,20 +914,95 @@ function NotificationsPage() {
 
 
             // =================================================
-            // ALL NOTIFICATIONS
+            // SYSTEM & MEETING NOTIFICATIONS (TRAINER / COUNSELLOR / STUDENT)
             // =================================================
 
-            const allNotifications =
-                Array.isArray(data?.notifications)
-                    ? data.notifications
-                    : [];
+            const allNotifications = Array.isArray(data?.notifications)
+                ? data.notifications
+                : Array.isArray(data?.content)
+                    ? data.content
+                    : Array.isArray(data)
+                        ? data
+                        : [];
 
+
+// Added by Shweta - 2026-10-24
+// Show Sales lifecycle expiry notifications to Admin only.
+// Preserve existing application and meeting notifications.
+            const filteredSystemNotifications =
+                allNotifications.filter((notification) => {
+
+                    const notificationType = getNotificationType(notification);
+
+                    const isCommonNotification = [
+                        "APPLICATION_SUBMITTED",
+                        "MEETING_SCHEDULED",
+                        "MEETING_REMINDER",
+                        "TECHNICAL_ASSESSMENT_COMPLETED",
+                        "TECHNICAL_REMARK_APPROVAL_REQUIRED",
+                        "TECHNICAL_REMARK_APPROVED",
+                        "TECHNICAL_REMARK_REJECTED"
+                    ].includes(notificationType);
+
+                    const isAdminSalesLifecycleNotification =
+                        role === "ADMIN" &&
+                        [
+                            "SALES_INITIAL_90_EXPIRED",
+                            "SALES_RESHUFFLE_60_EXPIRED",
+                            "SALES_ADMIN_150_EXPIRED"
+                        ].includes(notificationType);
+
+                    // Added by Srishti Nigam | 04-Dec-2026 - an already-seen remark workflow notification is never shown again.
+                    const isSeenRemarkNotice =
+                        [
+                            "TECHNICAL_ASSESSMENT_COMPLETED",
+                            "TECHNICAL_REMARK_APPROVAL_REQUIRED",
+                            "TECHNICAL_REMARK_APPROVED",
+                            "TECHNICAL_REMARK_REJECTED"
+                        ].includes(notificationType) &&
+                        notification?.isRead === true;
+
+                    if (isSeenRemarkNotice) {
+                        return false;
+                    }
+
+                    return (
+                        isCommonNotification ||
+                        isAdminSalesLifecycleNotification
+                    );
+                });
+
+            const assessmentRequiredNotifications =
+                allNotifications.filter((notification) => {
+
+                    const notificationType =
+                        String(
+                            notification?.notificationType ??
+                            notification?.notification_type ??
+                            notification?.type ??
+                            ""
+                        ).toUpperCase();
+
+                    return notificationType === "ASSESSMENT_REQUIRED";
+                });
+
+// Added by Srishti - 06 Oct 2026 - Assessment Required belongs to batch scheduling section
+            // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+            if (isCounsellorRole(role)) {
+                setAssessmentNotifications(
+                    assessmentRequiredNotifications
+                );} else {
+                setAssessmentNotifications([]);
+            }
+            setSystemNotifications(
+                filteredSystemNotifications
+            );
 
             // =================================================
-            // NORMAL FOLLOW-UP NOTIFICATIONS
+            // NORMAL FOLLOW-UP NOTIFICATIONS (COUNSELLOR)
             // =================================================
 
-            if (role !== "ADMIN") {
+            if (role !== "ADMIN" && role !== "TRAINER") {
 
                 const normalFollowupNotifications =
                     allNotifications.filter(
@@ -451,34 +1014,14 @@ function NotificationsPage() {
                             notification?.isRead !== true
                     );
 
-
                 setFollowupNotifications(
                     normalFollowupNotifications
                 );
 
 
                 // =================================================
-                // SMS REPLIED NOTIFICATIONS
-                //
-                // Important:
-                // Backend must return:
-                //
-                // notificationType = FOLLOWUP
-                // actionResult = SMS_REPLIED
-                // nextFollowupAt = selected date/time
+                // SMS REPLY FOLLOW-UP NOTIFICATIONS (COUNSELLOR)
                 // =================================================
-
-                // =================================================
-// SMS REPLY FOLLOW-UP NOTIFICATIONS
-//
-// SMS_REPLIED follow-ups come from ReminderResponse
-// inside TODAY / PENDING, not necessarily from
-// data.notifications.
-//
-// Backend ReminderResponse contains:
-// actionResult
-// nextFollowupAt
-// =================================================
 
                 const smsReplyReminders = [
                     ...rawToday,
@@ -489,7 +1032,6 @@ function NotificationsPage() {
                         reminder?.nextFollowupAt
                 );
 
-// Remove duplicate person + follow-up combinations
                 const uniqueSmsReplies = [];
 
                 const smsReplyKeys = new Set();
@@ -512,7 +1054,6 @@ function NotificationsPage() {
                         uniqueSmsReplies.push({
                             ...reminder,
 
-                            // Keep same naming convention
                             leadPersonId:
                             reminder?.personId,
 
@@ -548,15 +1089,10 @@ function NotificationsPage() {
 
 
             // =================================================
-            // CALLBACK NOTIFICATIONS
+            // CALLBACK NOTIFICATIONS (COUNSELLOR)
             // =================================================
 
-            if (role !== "ADMIN") {
-
-                // -------------------------------------------------
-                // TODAY CALLBACKS
-                // -------------------------------------------------
-
+            if (role !== "ADMIN" && role !== "TRAINER") {
 
                 const todayCallbacks =
                     rawToday
@@ -616,11 +1152,6 @@ function NotificationsPage() {
                             })
                         );
 
-
-                // -------------------------------------------------
-                // REAL CALLBACK NOTIFICATIONS
-                // -------------------------------------------------
-
                 const notificationCallbacks =
                     allNotifications.filter(
                         (notification) =>
@@ -635,11 +1166,6 @@ function NotificationsPage() {
                             notification?.isRead !== true
                     );
 
-
-                // -------------------------------------------------
-                // MERGE
-                // -------------------------------------------------
-
                 const mergedCallbacks = [
 
                     ...todayCallbacks,
@@ -648,16 +1174,10 @@ function NotificationsPage() {
 
                 ];
 
-
-                // -------------------------------------------------
-                // REMOVE DUPLICATES
-                // -------------------------------------------------
-
                 const uniqueCallbacks = [];
 
                 const callbackKeys =
                     new Set();
-
 
                 mergedCallbacks.forEach(
                     (callback) => {
@@ -666,21 +1186,17 @@ function NotificationsPage() {
                             callback?.leadPersonId ||
                             callback?.personId;
 
-
                         const callbackTime =
                             callback?.callbackScheduledAt ||
                             callback?.followupScheduledAt ||
                             "";
 
-
                         const notificationType =
                             callback?.notificationType ||
                             "";
 
-
                         const key =
                             `${leadId}_${callbackTime}_${notificationType}`;
-
 
                         if (
                             !callbackKeys.has(
@@ -699,7 +1215,6 @@ function NotificationsPage() {
                     }
                 );
 
-
                 setCallbackNotifications(
                     uniqueCallbacks
                 );
@@ -712,7 +1227,7 @@ function NotificationsPage() {
 
 
             // =================================================
-            // ADMIN ESCALATIONS
+            // ADMIN 48-HOUR ESCALATIONS
             // =================================================
 
             if (role === "ADMIN") {
@@ -755,13 +1270,20 @@ function NotificationsPage() {
     };
 
 
+
     // =====================================================
     // INITIAL LOAD + AUTO REFRESH
     // =====================================================
 
     useEffect(() => {
 
+        // Sales roles are handled by <SalesNotifications /> (own loading + polling)
+        if (isSalesRole) {
+            return;
+        }
+
         loadNotifications(false);
+
 
 
         const interval =
@@ -774,15 +1296,40 @@ function NotificationsPage() {
                 30000
             );
 
-
         return () =>
             clearInterval(interval);
 
     }, []);
 
 
+// Added by Shweta - 2026-10-24
+// Open Admin Sales lifecycle modal from notification bell navigation.
+
+    useEffect(() => {
+        if (role !== "ADMIN") return;
+
+        const assignmentId =
+            location.state?.lifecycleAssignmentId;
+
+        if (!assignmentId) return;
+
+        setSalesLifecycleModalAssignmentId(assignmentId);
+
+        navigate(location.pathname, {
+            replace: true,
+            state: null
+        });
+    }, [
+        role,
+        location.state,
+        location.pathname,
+        navigate
+    ]);
+
+
+
     // =====================================================
-    // COMPLETE REMINDER
+    // COMPLETE REMINDER (FOLLOW-UP)
     // =====================================================
 
     const handleComplete = async (
@@ -798,13 +1345,11 @@ function NotificationsPage() {
             return;
         }
 
-
         try {
 
             await completeReminder(
                 reminderId
             );
-
 
             await loadNotifications();
 
@@ -815,16 +1360,16 @@ function NotificationsPage() {
                 error
             );
 
-
-            alert(
-                "Failed to complete reminder."
+            showToast(
+                "Failed to complete reminder.",
+                "error"
             );
         }
     };
 
 
     // =====================================================
-    // VIEW LEAD
+    // VIEW LEAD (ADMIN / COUNSELLOR)
     // =====================================================
 
     const handleViewLead = (
@@ -839,7 +1384,6 @@ function NotificationsPage() {
 
             return;
         }
-
 
         if (role === "ADMIN") {
 
@@ -858,7 +1402,7 @@ function NotificationsPage() {
 
 
     // =====================================================
-    // CALLBACK NOTIFICATION
+    // CALLBACK NOTIFICATION HANDLER (COUNSELLOR)
     // =====================================================
 
     const handleCallbackNotification = async (
@@ -877,11 +1421,9 @@ function NotificationsPage() {
                 );
             }
 
-
             window.dispatchEvent(
                 new Event("notification-read")
             );
-
 
             if (!notification?.leadPersonId) {
 
@@ -891,7 +1433,6 @@ function NotificationsPage() {
 
                 return;
             }
-
 
             if (role === "ADMIN") {
 
@@ -916,9 +1457,74 @@ function NotificationsPage() {
         }
     };
 
+    // =====================================================
+    // ASSESSMENT SCHEDULING
+    // =====================================================
+    const handleAssessmentSchedule = async (notification) => {
+        if (!notification?.batchId) {
+            showToast(
+                "Batch ID is missing from the assessment notification.",
+                "error"
+            );
+            return;
+        }
+
+        try {
+            if (
+                notification.notificationId &&
+                notification.isRead !== true
+            ) {
+                await markNotificationAsRead(
+                    notification.notificationId
+                );
+            }
+
+            setAssessmentNotifications((previous) =>
+                previous.map((item) =>
+                    item.notificationId === notification.notificationId
+                        ? { ...item, isRead: true }
+                        : item
+                )
+            );
+
+            window.dispatchEvent(
+                new Event("notification-read")
+            );
+
+            const assessmentWeek =
+                Number(notification?.assessmentWeek) ||
+                Number(
+                    notification?.message?.match(/Week\s+(\d+)/i)?.[1]
+                );
+
+            if (!assessmentWeek) {
+                showToast(
+                    "Assessment week is missing from the notification.",
+                    "error"
+                );
+                return;
+            }
+
+            navigate(
+                `/COUNSELLOR/assessment-scheduling/${notification.batchId}?assessmentWeek=${assessmentWeek}`
+            );
+
+        } catch (error) {
+            console.error(
+                "Failed to open assessment scheduling:",
+                error
+            );
+
+            showToast(
+                "Unable to open assessment scheduling.",
+                "error"
+            );
+        }
+    };
+
 
     // =====================================================
-    // LOAD COUNSELLORS
+    // ADMIN ACTIONS: COUNSELLOR ASSIGNMENT & RESET
     // =====================================================
 
     const loadCounsellors = async () => {
@@ -927,10 +1533,8 @@ function NotificationsPage() {
 
             setLoadingCounsellors(true);
 
-
             const response =
                 await employeeService.getCounsellors();
-
 
             const data =
                 Array.isArray(
@@ -938,7 +1542,6 @@ function NotificationsPage() {
                 )
                     ? response.data
                     : [];
-
 
             setCounsellors(
                 data
@@ -951,12 +1554,11 @@ function NotificationsPage() {
                 error
             );
 
-
             setCounsellors([]);
 
-
-            alert(
-                "Failed to load counsellors."
+            showToast(
+                "Failed to load counsellors.",
+                "error"
             );
 
         } finally {
@@ -965,7 +1567,6 @@ function NotificationsPage() {
 
         }
     };
-
 
     // =====================================================
     // OPEN ASSIGN
@@ -977,13 +1578,13 @@ function NotificationsPage() {
 
         if (!notification?.notificationId) {
 
-            alert(
-                "Notification ID is missing."
+            showToast(
+                "Notification ID is missing.",
+                "error"
             );
 
             return;
         }
-
 
         if (
             assigningNotificationId ===
@@ -997,13 +1598,11 @@ function NotificationsPage() {
             return;
         }
 
-
         setAssigningNotificationId(
             notification.notificationId
         );
 
         setSelectedCounsellor("");
-
 
         if (
             counsellors.length === 0
@@ -1014,17 +1613,16 @@ function NotificationsPage() {
         }
     };
 
-
     // =====================================================
     // CLOSE ASSIGN
     // =====================================================
+
 
     const handleCloseAssign = () => {
 
         if (actionLoading) {
             return;
         }
-
 
         setAssigningNotificationId(null);
 
@@ -1037,6 +1635,7 @@ function NotificationsPage() {
     // RESET FOLLOW-UP
     // =====================================================
 
+
     const handleResetCycle = async (
         notification
     ) => {
@@ -1044,37 +1643,32 @@ function NotificationsPage() {
         const personId =
             notification?.leadPersonId;
 
-
         if (!personId) {
 
-            alert(
-                "Lead person ID is missing."
+            showToast(
+                "Lead person ID is missing.",
+                "error"
             );
 
             return;
         }
-
 
         const confirmed =
             window.confirm(
                 "Reset the follow-up cycle for this lead?"
             );
 
-
         if (!confirmed) {
             return;
         }
-
 
         try {
 
             setActionLoading(true);
 
-
             await resetFollowupCycle(
                 personId
             );
-
 
             setEscalatedNotifications(
                 (previous) =>
@@ -1085,7 +1679,6 @@ function NotificationsPage() {
                     )
             );
 
-
             setEscalatedCount(
                 (previous) =>
                     Math.max(
@@ -1094,17 +1687,15 @@ function NotificationsPage() {
                     )
             );
 
-
             setAssigningNotificationId(null);
 
             setSelectedCounsellor("");
 
-
             await loadNotifications();
 
-
-            alert(
-                "Follow-up cycle reset successfully."
+            showToast(
+                "Follow-up cycle reset successfully.",
+                "success"
             );
 
         } catch (error) {
@@ -1114,17 +1705,17 @@ function NotificationsPage() {
                 error
             );
 
-
             console.error(
                 "SERVER RESPONSE:",
                 error?.response?.data
             );
 
 
-            alert(
+            showToast(
                 error?.response?.data?.message ||
                 error?.response?.data ||
-                "Failed to reset follow-up cycle."
+                "Failed to reset follow-up cycle.",
+                "error"
             );
 
         } finally {
@@ -1133,7 +1724,6 @@ function NotificationsPage() {
 
         }
     };
-
 
     // =====================================================
     // ASSIGN + RESET
@@ -1146,46 +1736,43 @@ function NotificationsPage() {
         const notificationId =
             notification?.notificationId;
 
-
         const leadPersonId =
             notification?.leadPersonId;
 
-
         if (!notificationId) {
 
-            alert(
-                "Notification ID is missing."
+            showToast(
+                "Notification ID is missing.",
+                "error"
             );
 
             return;
         }
-
 
         if (!leadPersonId) {
 
-            alert(
-                "Lead person ID is missing."
+            showToast(
+                "Lead person ID is missing.",
+                "error"
             );
 
             return;
         }
-
 
         if (!selectedCounsellor) {
 
-            alert(
-                "Please select a counsellor."
+            showToast(
+                "Please select a counsellor.",
+                "error"
             );
 
             return;
         }
-
 
         const employeePersonId =
             Number(
                 selectedCounsellor
             );
-
 
         if (
             Number.isNaN(
@@ -1193,24 +1780,21 @@ function NotificationsPage() {
             )
         ) {
 
-            alert(
-                "Invalid counsellor selected."
+            showToast(
+                "Invalid counsellor selected.",
+                "error"
             );
-
             return;
         }
-
 
         try {
 
             setActionLoading(true);
 
-
             await reassignCounsellor(
                 notificationId,
                 employeePersonId
             );
-
 
             setEscalatedNotifications(
                 (previous) =>
@@ -1221,7 +1805,6 @@ function NotificationsPage() {
                     )
             );
 
-
             setEscalatedCount(
                 (previous) =>
                     Math.max(
@@ -1230,17 +1813,15 @@ function NotificationsPage() {
                     )
             );
 
-
             setAssigningNotificationId(null);
 
             setSelectedCounsellor("");
 
-
             await loadNotifications();
 
-
-            alert(
-                "Counsellor assigned and follow-up cycle reset successfully."
+            showToast(
+                "Counsellor assigned and follow-up cycle reset successfully.",
+                "success"
             );
 
         } catch (error) {
@@ -1250,17 +1831,16 @@ function NotificationsPage() {
                 error
             );
 
-
             console.error(
                 "SERVER RESPONSE:",
                 error?.response?.data
             );
 
-
-            alert(
+            showToast(
                 error?.response?.data?.message ||
                 error?.response?.data ||
-                "Failed to assign counsellor."
+                "Failed to assign counsellor.",
+                "error"
             );
 
         } finally {
@@ -1269,6 +1849,127 @@ function NotificationsPage() {
 
         }
     };
+// Added by Shweta - Handle actions opened from the notification bell
+    useEffect(() => {
+        const actionContext = location.state?.notificationAction;
+
+        if (!actionContext?.actionKey || !actionContext?.notification) {
+            return;
+        }
+
+        const notification = actionContext.notification;
+        const actionKey = String(actionContext.actionKey)
+            .trim()
+            .toUpperCase();
+
+        // Clear the navigation state to prevent repeated execution.
+        navigate(location.pathname, {
+            replace: true,
+            state: null
+        });
+
+        switch (actionKey) {
+            case "VIEW_MEETING":
+                void handleViewMeetingNotification(notification);
+                break;
+
+            case "SCHEDULE_MEETING":
+                void handleScheduleMeeting(notification);
+                break;
+
+            // Added by Srishti Nigam | 04-Dec-2026 - handle Add Remark / Review Remark actions from the bell.
+            case "OPEN_APPLICATION":
+                void handleOpenApplicationNotification(notification);
+                break;
+
+            case "REMARK_FORM":
+            case "REVIEW_REMARK":
+                void handleSystemNotification(notification);
+                break;
+
+            case "SCHEDULE_ASSESSMENT":
+                void handleAssessmentSchedule(notification);
+                break;
+
+            case "VIEW_FOLLOWUP":
+                void handleFollowupNotification(notification);
+                break;
+
+            case "VIEW_LEAD":
+                handleViewLead(notification.leadPersonId);
+                break;
+
+            case "RESET_FOLLOWUP":
+                void handleResetCycle(notification);
+                break;
+
+            case "ASSIGN_COUNSELLOR":
+                void handleOpenAssign(notification);
+                break;
+
+            case "VIEW_CALLBACK":
+                void handleCallbackNotification(notification);
+                break;
+
+            case "VIEW_NOTIFICATION":
+                void handleSystemNotification(notification);
+                break;
+
+// Added by Shweta - Handle Sales notification actions
+            case "MARKETING_PENDING": {
+                const personId =
+                    notification.studentPersonId ??
+                    notification.candidatePersonId ??
+                    notification.personId;
+
+                if (!personId) {
+                    console.error(
+                        "Candidate person ID missing from Sales notification:",
+                        notification
+                    );
+                    showToast(
+                        "Candidate details are missing from this notification.",
+                        "error"
+                    );
+                    break;
+                }
+
+                navigate(
+                    `/sales/employee/students/${personId}`,
+                    {
+                        state: {
+                            mode: "create",
+                            notification
+                        }
+                    }
+                );
+                break;
+            }
+
+            case "VIEW_INTERVIEW":
+                // The SalesNotifications component must handle this action
+                // using its existing interview details/modal logic.
+                console.warn(
+                    "VIEW_INTERVIEW needs the SalesNotifications action handler."
+                );
+                break;
+
+            default:
+                console.warn(
+                    "No notification action handler registered:",
+                    actionKey
+                );
+        }
+        // Intentionally process the action once per navigation-state change.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [location.key]);
+
+// Sales roles render their own notification screen.
+// IMPORTANT: Keep this after all Hooks.
+    if (isSalesRole) {
+        return <SalesNotifications />;
+    }
+
 
 
     // =====================================================
@@ -1296,18 +1997,152 @@ function NotificationsPage() {
 
 
     // =====================================================
-    // PAGE
+    // MAIN PAGE JSX
     // =====================================================
 
     return (
 
         <div className="notifications-page">
 
+
+            {/* Added by Shweta - 2026-10-24 */}
+            {/* Admin Sales Lifecycle Review Modal */}
+
+            {role === "ADMIN" && salesLifecycleModalAssignmentId && (
+                <SalesLifecycleReviewModal
+                    assignmentId={salesLifecycleModalAssignmentId}
+                    onClose={() => {
+                        setSalesLifecycleModalAssignmentId(null);
+                    }}
+                    onCompleted={() => {
+                        setSalesLifecycleModalAssignmentId(null);
+                        void loadNotifications(true);
+                    }}
+                />
+            )}
+
+
+            {absenceModal && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        background: "rgba(15, 23, 42, 0.55)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        zIndex: 2000
+                    }}
+                >
+                    <div
+                        style={{
+                            background: "#fff",
+                            borderRadius: "10px",
+                            padding: "24px",
+                            width: "min(480px, 92vw)",
+                            maxHeight: "90vh",
+                            overflowY: "auto"
+                        }}
+                    >
+                        <h3 style={{ marginTop: 0 }}>Update Follow-Up</h3>
+
+                        <p style={{ fontSize: "14px", color: "#475569", whiteSpace: "pre-line" }}>
+                            {`${absenceModal.studentName} (ID: ${absenceModal.studentPersonId})\nBatch: ${absenceModal.batchName}\nAbsent: ${absenceModal.absentDates.map((d) => formatUtcDate(d)).join(", ")}`}
+                        </p>
+
+                        {absenceModal.followUpSubmitted ? (
+                            <>
+                                <p style={{ whiteSpace: "pre-line" }}>
+                                    {`Follow-up already submitted on ${formatUtcDateTime(absenceModal.followUpAt)}\nContacted: ${absenceModal.contacted ? "Yes" : "No"}\nResult: ${absenceModal.followUpResult}\nRemarks: ${absenceModal.counsellorRemarks || "-"}`}
+                                </p>
+                                <div style={{ textAlign: "right" }}>
+                                    <button type="button" onClick={() => setAbsenceModal(null)}>
+                                        Close
+                                    </button>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <div style={{ marginBottom: "14px" }}>
+                                    <strong>Did you contact the student?</strong>
+                                    <div style={{ display: "flex", gap: "20px", marginTop: "6px" }}>
+                                        <label>
+                                            <input
+                                                type="radio"
+                                                name="absenceContacted"
+                                                checked={absenceForm.contacted === "YES"}
+                                                onChange={() => setAbsenceForm((prev) => ({ ...prev, contacted: "YES" }))}
+                                            /> Yes
+                                        </label>
+                                        <label>
+                                            <input
+                                                type="radio"
+                                                name="absenceContacted"
+                                                checked={absenceForm.contacted === "NO"}
+                                                onChange={() => setAbsenceForm((prev) => ({ ...prev, contacted: "NO" }))}
+                                            /> No
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div style={{ marginBottom: "14px" }}>
+                                    <strong>Follow-Up Result</strong>
+                                    <input
+                                        type="text"
+                                        maxLength={255}
+                                        placeholder="e.g. Student will rejoin from Monday"
+                                        value={absenceForm.followUpResult}
+                                        onChange={(e) => setAbsenceForm((prev) => ({ ...prev, followUpResult: e.target.value }))}
+                                        style={{ width: "100%", padding: "8px", marginTop: "6px", boxSizing: "border-box" }}
+                                    />
+                                </div>
+
+                                <div style={{ marginBottom: "18px" }}>
+                                    <strong>Counsellor Remarks</strong>
+                                    <textarea
+                                        rows={3}
+                                        placeholder="Add remarks"
+                                        value={absenceForm.counsellorRemarks}
+                                        onChange={(e) => setAbsenceForm((prev) => ({ ...prev, counsellorRemarks: e.target.value }))}
+                                        style={{ width: "100%", padding: "8px", marginTop: "6px", boxSizing: "border-box" }}
+                                    />
+                                </div>
+
+                                <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+                                    <button type="button" onClick={() => setAbsenceModal(null)} disabled={absenceSubmitting}>
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="schedule-notification-btn"
+                                        onClick={handleSubmitAbsenceFollowUp}
+                                        disabled={absenceSubmitting}
+                                    >
+                                        {absenceSubmitting ? "Saving..." : "Submit Follow-Up"}
+                                    </button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {assessmentNotification && (
+                <AssessmentScheduleModal
+                    notification={assessmentNotification}
+                    onClose={() =>
+                        setAssessmentNotification(null)
+                    }
+                />
+            )}
+
             <div className="notifications-card-wrapper">
 
 
                 {/* ================================================= */}
-                {/* HEADER */}
+                {/* HEADER SECTION */}
                 {/* ================================================= */}
 
                 <div className="card-header">
@@ -1319,7 +2154,10 @@ function NotificationsPage() {
                         />
 
                         <p className="subtitle-text">
-                            View Today's and Pending Followups
+                            {/* added by shweta handle both module sales and counsellor*/}
+                            {isSalesRole
+                                ? "View your Sales notifications"
+                                : "View Today's and Pending Followups"}
                         </p>
 
                     </div>
@@ -1330,9 +2168,7 @@ function NotificationsPage() {
                         <button
                             type="button"
                             className="refresh-btn"
-                            onClick={() =>
-                                loadNotifications()
-                            }
+                            onClick={() => loadNotifications()}
                             disabled={refreshing}
                         >
 
@@ -1363,64 +2199,561 @@ function NotificationsPage() {
 
 
                 {/* ================================================= */}
-                {/* SUMMARY */}
+                {/* NOTIFICATION SUMMARY (HIDDEN FOR TRAINER) */}
                 {/* ================================================= */}
 
-                <div className="summary-wrapper">
+                {!isSalesRole &&
+                    !isPersonalNotificationsRole &&
+                    role !== "TRAINER" && (
+                        <div className="summary-wrapper">
 
-                    <NotificationSummary
+                            <NotificationSummary
 
-                        todayCount={
-                            todayReminders.length
-                        }
+                                todayCount={
+                                    todayReminders.length
+                                }
 
-                        pendingCount={
-                            pendingReminders.length
-                        }
+                                pendingCount={
+                                    pendingReminders.length
+                                }
 
-                        escalatedCount={
-                            escalatedCount
-                        }
+                                escalatedCount={
+                                    escalatedCount
+                                }
 
-                        callbackCount={
-                            callbackNotifications.length
-                        }
+                                callbackCount={
+                                    callbackNotifications.length
+                                }
 
-                        smsReplyCount={
-                            smsReplyNotifications.length
-                        }
+                                smsReplyCount={
+                                    smsReplyNotifications.length
+                                }
 
-                        role={
-                            role
-                        }
+                                role={
+                                    role
+                                }
 
-                    />
+                            />
 
-                </div>
+                        </div>
+                    )}
 
 
                 {/* ================================================= */}
-                {/* TODAY */}
+                {/* ASSESSMENT SCHEDULING FOR BATCHES (COUNSELLOR ONLY) */}
                 {/* ================================================= */}
 
-                {role !== "ADMIN" && (
-
-                    <section className="notification-section">
+                {/* Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR */}
+                {isCounsellorRole(role) && !isPersonalNotificationsRole && (
+                    <section className="notification-section assessment-batch-section">
 
                         <div className="section-header">
 
                             <div className="section-title">
+                                <span className="status-dot blue" />
+                                <h2>Assessment Scheduling for Batches</h2>
+                            </div>
 
-                                <span className="status-dot green" />
+                            <span className="count-badge today">
+                                {assessmentNotifications.length}
+                            </span>
 
-                                <h2>
-                                    Today's Followups
-                                </h2>
+                        </div>
+
+                        {assessmentNotifications.length === 0 ? (
+
+                            <div className="empty-card assessment-empty-card">
+                                <h3>No Assessment Scheduling Required</h3>
+                                <p>
+                                    There are no batches waiting for assessment scheduling.
+                                </p>
+                            </div>
+
+                        ) : (
+
+                            <div className="notification-grid assessment-batch-grid">
+
+                                {assessmentNotifications.map((notification) => (
+
+                                    <div
+                                        key={notification.notificationId}
+                                        className={
+                                            `assessment-batch-card ${
+                                                notification.isRead ? "read" : "unread"
+                                            }`
+                                        }
+                                    >
+
+                                        <div className="assessment-batch-card-header">
+                                            <div>
+                                                <span className="assessment-batch-label">
+                                                    ASSESSMENT REQUIRED
+                                                </span>
+                                                <h3>
+                                                    {notification.batchCode ||
+                                                        `Batch ID: ${notification.batchId}`}
+                                                </h3>
+                                            </div>
+
+                                            {!notification.isRead && (
+                                                <span className="system-notification-dot" />
+                                            )}
+                                        </div>
+
+                                        <p className="assessment-batch-name">
+                                            {notification.batchName ||
+                                                "Batch assessment is ready to be scheduled."}
+                                        </p>
+
+                                        <p className="assessment-batch-message">
+                                            {notification.message}
+                                        </p>
+
+                                        <div className="assessment-batch-meta">
+                                            <span>
+                                                Week {notification.assessmentWeek || "-"}
+                                            </span>
+                                            <span>
+                                               {notification.createdAt
+                                                   ? formatUtcDateTime(notification.createdAt)
+                                                   : "-"}
+                                            </span>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            className="schedule-notification-btn assessment-schedule-btn"
+                                            onClick={() =>
+                                                handleAssessmentSchedule(notification)
+                                            }
+                                        >
+                                            <FiCalendar size={15} />
+                                            Schedule Assessment
+                                        </button>
+
+                                    </div>
+
+                                ))}
 
                             </div>
 
+                        )}
 
-                            <span className="count-badge today">
+                    </section>
+                )}
+
+
+                {/* ================================================= */}
+                {/* SYSTEM & MEETING NOTIFICATIONS (TRAINER / COUNSELLOR / STUDENT) */}
+                {/* ================================================= */}
+
+                <section className="notification-section">
+
+                    <div className="section-header">
+
+                        <div className="section-title">
+
+                            <span className="status-dot blue" />
+                            {/* added by shweta for sales module*/}
+                            <h2>
+                                {isSalesRole
+                                    ? "Sales Notifications"
+                                    : "Notifications"}
+                            </h2>
+
+                        </div>
+
+                        <span className="count-badge today">
+                            {systemNotifications.length}
+                        </span>
+
+                    </div>
+
+
+                    {systemNotifications.length === 0 ? (
+
+                        <div className="empty-card">
+
+                            <h3>
+                                No New Notifications
+                            </h3>
+
+                            <p>
+                                You're all caught up.
+                            </p>
+
+                        </div>
+
+                    ) : (
+
+                        <div className="notification-grid notification-feed">
+
+                            {systemNotifications.map(
+                                (notification) => {
+
+                                    // Colour / icon / label by notification kind.
+                                    const tone = getNotificationTone(notification);
+                                    const ToneIcon = tone.Icon;
+
+                                    return (
+
+                                        <div
+                                            key={
+                                                notification.notificationId
+                                            }
+                                            className={
+                                                `system-notification-card nt-${tone.tone} ${
+                                                    notification.isRead
+                                                        ? "read"
+                                                        : "unread"
+                                                } ${
+                                                    role === "TRAINER"
+                                                        ? "trainer-system-notification-card"
+                                                        : ""
+                                                }`
+                                            }
+                                            onClick={
+                                                (
+                                                    getNotificationType(notification) === "MEETING_SCHEDULED"||
+                                                    getNotificationType(notification) === "MEETING_REMINDER"
+                                                )
+                                                    ? undefined
+                                                    :role !== "TRAINER"
+                                                        ? () => handleSystemNotification(notification)
+                                                        : undefined
+                                            }
+                                        >
+
+                                            <div className="system-notification-icon">
+
+                                                <ToneIcon size={20} />
+
+                                            </div>
+
+
+                                            <div className="system-notification-content">
+
+                                                <div className="system-notification-title-row">
+
+                                                    <h3>
+                                                        {
+                                                            notification.title
+                                                        }
+                                                    </h3>
+
+                                                    <span className="system-notification-meta">
+                                                    <span className="nt-chip">
+                                                        {tone.label}
+                                                    </span>
+
+                                                        {!notification.isRead && (
+                                                            <span className="system-notification-dot" />
+                                                        )}
+                                                </span>
+
+                                                </div>
+
+
+                                                <p
+                                                    style={
+                                                        String(notification.notificationType || "").startsWith("STUDENT_ABSENCE")
+                                                            ? { whiteSpace: "pre-line" }
+                                                            : undefined
+                                                    }
+                                                >
+                                                    {
+                                                        notification.message
+                                                    }
+                                                </p>
+
+
+                                                <span className="system-notification-date">
+
+                                                {
+                                                    notification.createdAt
+                                                        ? formatUtcDateTime(notification.createdAt)
+                                                        : "-"
+                                                }
+
+                                            </span>
+
+
+                                                {/* Added by Shweta */}
+                                                {/* ADMIN / TRAINER VIEW MEETING ACTION */}
+                                                {/* Added by Srishti Nigam - 26 Nov 2026 - Team Lead also gets View Meeting + Open Application like Admin */}
+                                                {(
+                                                        role === "ADMIN" ||
+                                                        role === "TRAINER" ||
+                                                        role === "COUNSELLOR_TEAM_LEAD"
+                                                    ) &&
+                                                    (
+                                                        notification?.notificationType ===
+                                                        "MEETING_SCHEDULED" ||
+                                                        notification?.notificationType ===
+                                                        "MEETING_REMINDER"
+                                                    ) && (
+
+                                                        <div className="system-notification-actions">
+
+                                                            <button
+                                                                type="button"
+                                                                className="schedule-notification-btn"
+                                                                onClick={(event) => {
+
+                                                                    event.stopPropagation();
+
+                                                                    handleViewMeetingNotification(
+                                                                        notification
+                                                                    );
+
+                                                                }}
+                                                            >
+
+                                                                <FiCalendar size={15} />
+
+                                                                View Meeting
+
+                                                            </button>
+
+                                                        </div>
+                                                    )
+                                                }
+
+
+                                                {/* Added by Srishti Nigam - 26 Nov 2026 - Team Lead: open student's Full Registration Application from the meeting notification */}
+                                                {/* Added by Srishti Nigam | 04-Dec-2026 - Admin AND Team Lead both get Open Application on the meeting notification */}
+                                                {(role === "COUNSELLOR_TEAM_LEAD" || role === "ADMIN") &&
+                                                    notification?.notificationType === "MEETING_SCHEDULED" &&
+                                                    notification?.studentPersonId && (
+                                                        <div className="system-notification-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="schedule-notification-btn"
+                                                                onClick={(event) => {
+                                                                    event.stopPropagation();
+                                                                    handleOpenApplicationNotification(notification);
+                                                                }}
+                                                            >
+                                                                Open Application
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                {/* Added by Shweta - 2026-10-24 */}
+                                                {/* Admin-only Sales lifecycle review notification */}
+                                                {role === "ADMIN" &&
+                                                    [
+                                                        "SALES_RESHUFFLE_60_EXPIRED",
+                                                        "SALES_ADMIN_150_EXPIRED"
+                                                    ].includes(
+                                                        String(notification.notificationType || "").toUpperCase()
+                                                    ) && (
+                                                        <div className="system-notification-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="schedule-notification-btn"
+
+                                                                onClick={async (event) => {
+                                                                    event.stopPropagation();
+
+                                                                    const assignmentId =
+                                                                        notification.salesStudentAssignmentId ??
+                                                                        notification.assignmentId;
+
+                                                                    if (!assignmentId) {
+                                                                        showToast(
+                                                                            "Sales assignment information is missing.",
+                                                                            "error"
+                                                                        );
+                                                                        return;
+                                                                    }
+
+                                                                    // Added by Shweta - 2026-10-24
+                                                                    // Open modal instead of scrolling to page section.
+// Added by Shweta - 2026-10-24
+// Open Admin Sales Lifecycle Review Modal.
+
+                                                                    setSalesLifecycleModalAssignmentId(assignmentId);
+
+                                                                    if (
+                                                                        notification.notificationId &&
+                                                                        notification.isRead !== true
+                                                                    ) {
+                                                                        try {
+                                                                            await markNotificationAsRead(
+                                                                                notification.notificationId
+                                                                            );
+
+                                                                            setSystemNotifications((previous) =>
+                                                                                previous.map((item) =>
+                                                                                    item.notificationId ===
+                                                                                    notification.notificationId
+                                                                                        ? { ...item, isRead: true }
+                                                                                        : item
+                                                                                )
+                                                                            );
+
+                                                                            window.dispatchEvent(
+                                                                                new Event("notification-read")
+                                                                            );
+                                                                        } catch (error) {
+                                                                            console.error(
+                                                                                "Unable to mark Sales notification read:",
+                                                                                error
+                                                                            );
+                                                                        }
+                                                                    }
+
+                                                                }}
+                                                            >
+                                                                <FiCalendar size={15} />
+                                                                Review Candidate
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+
+
+
+
+
+                                                {/* COUNSELLOR: UPDATE ABSENCE FOLLOW-UP */}
+                                                {/* Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR */}
+                                                {isCounsellorRole(role) &&
+                                                    notification?.notificationType === "STUDENT_ABSENCE_ALERT" && (
+                                                        <div className="system-notification-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="schedule-notification-btn"
+                                                                onClick={async (event) => {
+                                                                    event.stopPropagation();
+                                                                    await openAbsenceFollowUp(notification);
+                                                                }}
+                                                            >
+                                                                <FiPhone size={15} />
+                                                                Update Follow-Up
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                {/* Added by Srishti Nigam | 04-Dec-2026 - Add Remark / Review Remark buttons on notification cards. */}
+                                                {/* REMARK WORKFLOW BUTTONS */}
+                                                {isCounsellorRole(role) &&
+                                                    notification?.notificationType === "TECHNICAL_ASSESSMENT_COMPLETED" && (
+                                                        <div className="system-notification-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="schedule-notification-btn"
+                                                                onClick={(event) => {
+                                                                    event.stopPropagation();
+                                                                    handleSystemNotification(notification);
+                                                                }}
+                                                            >
+                                                                <FiCalendar size={15} />
+                                                                Add Remark
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                {(role === "ADMIN" || role === "COUNSELLOR_TEAM_LEAD") &&
+                                                    notification?.notificationType === "TECHNICAL_REMARK_APPROVAL_REQUIRED" && (
+                                                        <div className="system-notification-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="schedule-notification-btn"
+                                                                onClick={(event) => {
+                                                                    event.stopPropagation();
+                                                                    handleSystemNotification(notification);
+                                                                }}
+                                                            >
+                                                                <FiCalendar size={15} />
+                                                                Review Remark
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                {/* COUNSELLOR SCHEDULE MEETING ACTION */}
+                                                {/* Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR */}
+                                                {isCounsellorRole(role) &&
+                                                    (
+                                                        notification?.notificationType === "APPLICATION_SUBMITTED" ||
+                                                        notification?.notificationType === "TECHNICAL_REMARK_APPROVED"
+                                                    ) && (
+
+                                                        notification?.meetingScheduled ? (
+
+                                                            <div className="meeting-notification-status" style={{whiteSpace:"nowrap"}}>
+                                                                Meeting Already Scheduled
+                                                            </div>
+
+                                                        ) : (
+
+                                                            <div className="system-notification-actions">
+
+                                                                <button
+                                                                    type="button"
+                                                                    className="schedule-notification-btn"
+                                                                    onClick={(event) => {
+
+                                                                        event.stopPropagation();
+
+                                                                        handleScheduleMeeting(
+                                                                            notification
+                                                                        );
+
+                                                                    }}
+                                                                >
+
+                                                                    <FiCalendar size={15} />
+
+                                                                    Schedule Meeting
+
+                                                                </button>
+
+                                                            </div>
+                                                        )
+                                                    )
+                                                }
+
+                                            </div>
+
+                                        </div>
+
+                                    );
+                                }
+                            )}
+
+                        </div>
+
+                    )}
+                </section>
+
+
+                {/* ================================================= */}
+                {/* TODAY'S FOLLOWUPS (COUNSELLOR ONLY - HIDDEN FOR ADMIN & TRAINER) */}
+                {/* ================================================= */}
+
+                {!isSalesRole &&
+                    !isPersonalNotificationsRole &&
+                    role !== "ADMIN" &&
+                    role !== "TRAINER" && (
+
+                        <section className="notification-section">
+
+                            <div className="section-header">
+
+                                <div className="section-title">
+
+                                    <span className="status-dot green" />
+
+                                    <h2>
+                                        Today's Followups
+                                    </h2>
+
+                                </div>
+
+
+                                <span className="count-badge today">
 
                                 {
                                     todayReminders.length
@@ -1428,90 +2761,93 @@ function NotificationsPage() {
 
                             </span>
 
-                        </div>
-
-
-                        {
-                            todayReminders.length === 0
-
-                                ? (
-
-                                    <div className="empty-card">
-
-                                        <h3>
-                                            🎉 No Followups Scheduled Today
-                                        </h3>
-
-                                        <p>
-                                            You're all caught up for today.
-                                        </p>
-
-                                    </div>
-
-                                )
-
-                                : (
-
-                                    <div className="notification-grid">
-
-                                        {
-                                            todayReminders.map(
-                                                (reminder) => (
-
-                                                    <ReminderCard
-
-                                                        key={
-                                                            reminder.personId
-                                                        }
-
-                                                        reminder={
-                                                            reminder
-                                                        }
-
-                                                        type="TODAY"
-
-                                                        onComplete={
-                                                            handleComplete
-                                                        }
-
-                                                    />
-
-                                                )
-                                            )
-                                        }
-
-                                    </div>
-
-                                )
-                        }
-
-                    </section>
-
-                )}
-
-
-                {/* ================================================= */}
-                {/* PENDING */}
-                {/* ================================================= */}
-
-                {role !== "ADMIN" && (
-
-                    <section className="notification-section">
-
-                        <div className="section-header">
-
-                            <div className="section-title">
-
-                                <span className="status-dot orange" />
-
-                                <h2>
-                                    Incomplete Followups
-                                </h2>
-
                             </div>
 
 
-                            <span className="count-badge pending">
+                            {
+                                todayReminders.length === 0
+
+                                    ? (
+
+                                        <div className="empty-card">
+
+                                            <h3>
+                                                🎉 No Followups Scheduled Today
+                                            </h3>
+
+                                            <p>
+                                                You're all caught up for today.
+                                            </p>
+
+                                        </div>
+
+                                    )
+
+                                    : (
+
+                                        <div className="notification-grid">
+
+                                            {
+                                                todayReminders.map(
+                                                    (reminder) => (
+
+                                                        <ReminderCard
+
+                                                            key={
+                                                                reminder.personId
+                                                            }
+
+                                                            reminder={
+                                                                reminder
+                                                            }
+
+                                                            type="TODAY"
+
+                                                            onComplete={
+                                                                handleComplete
+                                                            }
+
+                                                        />
+
+                                                    )
+                                                )
+                                            }
+
+                                        </div>
+
+                                    )
+                            }
+
+                        </section>
+
+                    )}
+
+
+                {/* ================================================= */}
+                {/* INCOMPLETE FOLLOWUPS (COUNSELLOR ONLY - HIDDEN FOR ADMIN & TRAINER) */}
+                {/* ================================================= */}
+
+                {!isSalesRole &&
+                    !isPersonalNotificationsRole &&
+                    role !== "ADMIN" &&
+                    role !== "TRAINER" && (
+
+                        <section className="notification-section">
+
+                            <div className="section-header">
+
+                                <div className="section-title">
+
+                                    <span className="status-dot orange" />
+
+                                    <h2>
+                                        Incomplete Followups
+                                    </h2>
+
+                                </div>
+
+
+                                <span className="count-badge pending">
 
                                 {
                                     pendingReminders.length
@@ -1519,97 +2855,93 @@ function NotificationsPage() {
 
                             </span>
 
-                        </div>
-
-
-                        {
-                            pendingReminders.length === 0
-
-                                ? (
-
-                                    <div className="empty-card">
-
-                                        <h3>
-                                            No Incomplete Followups
-                                        </h3>
-
-                                        <p>
-                                            Great! There are no pending followups.
-                                        </p>
-
-                                    </div>
-
-                                )
-
-                                : (
-
-                                    <div className="notification-grid">
-
-                                        {
-                                            pendingReminders.map(
-                                                (reminder) => (
-
-                                                    <ReminderCard
-
-                                                        key={
-                                                            reminder.personId
-                                                        }
-
-                                                        reminder={
-                                                            reminder
-                                                        }
-
-                                                        type="PENDING"
-
-                                                        onComplete={
-                                                            handleComplete
-                                                        }
-
-                                                    />
-
-                                                )
-                                            )
-                                        }
-
-                                    </div>
-
-                                )
-                        }
-
-                    </section>
-
-                )}
-
-
-                {/* ================================================= */}
-                {/* NORMAL FOLLOW-UP NOTIFICATIONS */}
-                {/* ================================================= */}
-
-
-
-
-                {/* ================================================= */}
-                {/* SMS REPLY FOLLOW-UPS */}
-                {/* ================================================= */}
-
-                {role !== "ADMIN" && (
-
-                    <section className="notification-section">
-
-                        <div className="section-header">
-
-                            <div className="section-title">
-
-                                <span className="status-dot green" />
-
-                                <h2>
-                                    SMS Reply Follow-Ups
-                                </h2>
-
                             </div>
 
 
-                            <span className="count-badge today">
+                            {
+                                pendingReminders.length === 0
+
+                                    ? (
+
+                                        <div className="empty-card">
+
+                                            <h3>
+                                                No Incomplete Followups
+                                            </h3>
+
+                                            <p>
+                                                Great! There are no pending followups.
+                                            </p>
+
+                                        </div>
+
+                                    )
+
+                                    : (
+
+                                        <div className="notification-grid">
+
+                                            {
+                                                pendingReminders.map(
+                                                    (reminder) => (
+
+                                                        <ReminderCard
+
+                                                            key={
+                                                                reminder.personId
+                                                            }
+
+                                                            reminder={
+                                                                reminder
+                                                            }
+
+                                                            type="PENDING"
+
+                                                            onComplete={
+                                                                handleComplete
+                                                            }
+
+                                                        />
+
+                                                    )
+                                                )
+                                            }
+
+                                        </div>
+
+                                    )
+                            }
+
+                        </section>
+
+                    )}
+
+
+                {/* ================================================= */}
+                {/* SMS REPLY FOLLOW-UPS (COUNSELLOR ONLY - HIDDEN FOR ADMIN & TRAINER) */}
+                {/* ================================================= */}
+
+                {!isSalesRole &&
+                    !isPersonalNotificationsRole &&
+                    role !== "ADMIN" &&
+                    role !== "TRAINER" && (
+
+                        <section className="notification-section">
+
+                            <div className="section-header">
+
+                                <div className="section-title">
+
+                                    <span className="status-dot green" />
+
+                                    <h2>
+                                        SMS Reply Follow-Ups
+                                    </h2>
+
+                                </div>
+
+
+                                <span className="count-badge today">
 
                                 {
                                     smsReplyNotifications.length
@@ -1617,285 +2949,255 @@ function NotificationsPage() {
 
                             </span>
 
-                        </div>
+                            </div>
 
 
-                        {
-                            smsReplyNotifications.length === 0
+                            {
+                                smsReplyNotifications.length === 0
 
-                                ? (
+                                    ? (
 
-                                    <div className="empty-card">
+                                        <div className="empty-card">
 
-                                        <h3
-                                            style={{
-                                                display: "flex",
-                                                alignItems: "center",
-                                                gap: "8px"
-                                            }}
-                                        >
+                                            <h3
+                                                style={{
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    gap: "8px"
+                                                }}
+                                            >
 
-                                            <FiBell
-                                                size={20}
-                                            />
+                                                <FiBell
+                                                    size={20}
+                                                />
 
-                                            No SMS Reply Follow-Ups
+                                                No SMS Reply Follow-Ups
 
-                                        </h3>
-
-
-                                        <p>
-                                            No SMS reply follow-up has been scheduled.
-                                        </p>
-
-                                    </div>
-
-                                )
-
-                                : (
-
-                                    <div className="notification-grid">
-
-                                        {
-                                            smsReplyNotifications.map(
-                                                (notification) => {
-
-                                                    const nextFollowup =
-                                                        notification?.nextFollowupAt ||
-                                                        notification?.followupScheduledAt ||
-                                                        notification?.scheduledAt;
+                                            </h3>
 
 
-                                                    return (
+                                            <p>
+                                                No SMS reply follow-up has been scheduled.
+                                            </p>
 
-                                                        <div
-                                                            className="admin-escalation-card"
-                                                            key={
-                                                                notification.notificationId ||
-                                                                notification.followupId
-                                                            }
-                                                        >
+                                        </div>
 
-                                                            {/* ========================= */}
-                                                            {/* HEADER */}
-                                                            {/* ========================= */}
+                                    )
 
-                                                            <div className="admin-escalation-header">
+                                    : (
 
-                                                                <div>
+                                        <div className="notification-grid">
 
-                                                                    <h3
-                                                                        style={{
-                                                                            display: "flex",
-                                                                            alignItems: "center",
-                                                                            gap: "8px"
-                                                                        }}
-                                                                    >
+                                            {
+                                                smsReplyNotifications.map(
+                                                    (notification) => {
 
-                                                                        <FiBell
-                                                                            size={20}
-                                                                        />
-
-                                                                        SMS Reply Received
-
-                                                                    </h3>
+                                                        const nextFollowup =
+                                                            notification?.nextFollowupAt ||
+                                                            notification?.followupScheduledAt ||
+                                                            notification?.scheduledAt;
 
 
-                                                                    <span className="escalation-label">
+                                                        return (
+
+                                                            <div
+                                                                className="admin-escalation-card"
+                                                                key={
+                                                                    notification.notificationId ||
+                                                                    notification.followupId
+                                                                }
+                                                            >
+
+                                                                <div className="admin-escalation-header">
+
+                                                                    <div>
+
+                                                                        <h3
+                                                                            style={{
+                                                                                display: "flex",
+                                                                                alignItems: "center",
+                                                                                gap: "8px"
+                                                                            }}
+                                                                        >
+
+                                                                            <FiBell
+                                                                                size={20}
+                                                                            />
+
+                                                                            SMS Reply Received
+
+                                                                        </h3>
+
+
+                                                                        <span className="escalation-label">
 
                                                                         SMS REPLIED
 
                                                                     </span>
 
+                                                                    </div>
+
                                                                 </div>
 
-                                                            </div>
 
+                                                                <div className="escalation-info">
 
-                                                            {/* ========================= */}
-                                                            {/* INFORMATION */}
-                                                            {/* ========================= */}
-
-                                                            <div className="escalation-info">
-
-
-                                                                {/* MESSAGE */}
-
-                                                                <div className="escalation-info-row">
+                                                                    <div className="escalation-info-row">
 
                                                                     <span className="info-label">
                                                                         Message
                                                                     </span>
 
-                                                                    <strong className="info-value">
+                                                                        <strong className="info-value">
 
-                                                                        {
-                                                                            notification?.message ||
-                                                                            "SMS reply received. Follow-up has been scheduled."
-                                                                        }
+                                                                            {
+                                                                                notification?.message ||
+                                                                                "SMS reply received. Follow-up has been scheduled."
+                                                                            }
 
-                                                                    </strong>
+                                                                        </strong>
 
-                                                                </div>
+                                                                    </div>
 
 
-                                                                {/* NEXT FOLLOW-UP DATE */}
-
-                                                                <div className="escalation-info-row">
+                                                                    <div className="escalation-info-row">
 
                                                                     <span className="info-label">
                                                                         Next Follow-Up
                                                                     </span>
 
-                                                                    <strong
-                                                                        className="info-value"
-                                                                        style={{
-                                                                            display: "flex",
-                                                                            alignItems: "center",
-                                                                            gap: "6px"
-                                                                        }}
-                                                                    >
+                                                                        <strong
+                                                                            className="info-value"
+                                                                            style={{
+                                                                                display: "flex",
+                                                                                alignItems: "center",
+                                                                                gap: "6px"
+                                                                            }}
+                                                                        >
 
-                                                                        <FiCalendar
-                                                                            size={15}
-                                                                        />
+                                                                            <FiCalendar
+                                                                                size={15}
+                                                                            />
 
-                                                                        {
-                                                                            nextFollowup
-                                                                                ? new Date(
-                                                                                    nextFollowup
-                                                                                ).toLocaleDateString(
-                                                                                    "en-IN",
-                                                                                    {
-                                                                                        day: "2-digit",
-                                                                                        month: "short",
-                                                                                        year: "numeric"
-                                                                                    }
-                                                                                )
-                                                                                : "-"
-                                                                        }
+                                                                            {
+                                                                                nextFollowup
+                                                                                    ? formatUtcDate(nextFollowup)
+                                                                                    : "-"
+                                                                            }
+                                                                        </strong>
 
-                                                                    </strong>
-
-                                                                </div>
+                                                                    </div>
 
 
-                                                                {/* NEXT FOLLOW-UP TIME */}
-
-                                                                <div className="escalation-info-row">
+                                                                    <div className="escalation-info-row">
 
                                                                     <span className="info-label">
                                                                         Scheduled Time
                                                                     </span>
 
-                                                                    <strong
-                                                                        className="info-value"
-                                                                        style={{
-                                                                            display: "flex",
-                                                                            alignItems: "center",
-                                                                            gap: "6px"
-                                                                        }}
-                                                                    >
+                                                                        <strong
+                                                                            className="info-value"
+                                                                            style={{
+                                                                                display: "flex",
+                                                                                alignItems: "center",
+                                                                                gap: "6px"
+                                                                            }}
+                                                                        >
 
-                                                                        <FiClock
-                                                                            size={15}
-                                                                        />
+                                                                            <FiClock
+                                                                                size={15}
+                                                                            />
 
-                                                                        {
-                                                                            nextFollowup
-                                                                                ? new Date(
-                                                                                    nextFollowup
-                                                                                ).toLocaleTimeString(
-                                                                                    "en-IN",
-                                                                                    {
+                                                                            {
+                                                                                nextFollowup
+                                                                                    ? formatUtcDateTime(nextFollowup, {
                                                                                         hour: "2-digit",
                                                                                         minute: "2-digit"
-                                                                                    }
-                                                                                )
-                                                                                : "-"
-                                                                        }
+                                                                                    })
+                                                                                    : "-"
+                                                                            }
+                                                                        </strong>
 
-                                                                    </strong>
-
-                                                                </div>
+                                                                    </div>
 
 
-                                                                {/* CREATED */}
-
-                                                                <div className="escalation-info-row">
+                                                                    <div className="escalation-info-row">
 
                                                                     <span className="info-label">
                                                                         Created
                                                                     </span>
 
-                                                                    <strong className="info-value">
+                                                                        <strong className="info-value">
 
-                                                                        {
-                                                                            notification?.createdAt
-                                                                                ? new Date(
-                                                                                    notification.createdAt
-                                                                                ).toLocaleString(
-                                                                                    "en-IN"
-                                                                                )
-                                                                                : "-"
+                                                                            {
+                                                                                notification?.createdAt
+                                                                                    ? formatUtcDateTime(notification.createdAt)
+                                                                                    : "-"
+                                                                            }
+
+                                                                        </strong>
+
+                                                                    </div>
+
+                                                                </div>
+
+
+                                                                <div className="admin-escalation-actions">
+
+                                                                    <button
+                                                                        type="button"
+                                                                        className="primary-btn"
+                                                                        onClick={() =>
+                                                                            handleViewLead(
+                                                                                notification?.leadPersonId ||
+                                                                                notification?.personId
+                                                                            )
                                                                         }
+                                                                    >
+                                                                        <FiBell
+                                                                            size={15}
+                                                                            style={{
+                                                                                marginRight: "6px",
+                                                                                verticalAlign: "middle"
+                                                                            }}
+                                                                        />
 
-                                                                    </strong>
+                                                                        View Follow-Up
+                                                                    </button>
 
                                                                 </div>
 
                                                             </div>
 
+                                                        );
 
-                                                            {/* ========================= */}
-                                                            {/* ACTION */}
-                                                            {/* ========================= */}
+                                                    }
+                                                )
+                                            }
 
-                                                            <div className="admin-escalation-actions">
+                                        </div>
 
-                                                                <button
-                                                                    type="button"
-                                                                    className="primary-btn"
-                                                                    onClick={() =>
-                                                                        handleViewLead(
-                                                                            notification?.leadPersonId ||
-                                                                            notification?.personId
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <FiBell
-                                                                        size={15}
-                                                                        style={{
-                                                                            marginRight: "6px",
-                                                                            verticalAlign: "middle"
-                                                                        }}
-                                                                    />
+                                    )
+                            }
 
-                                                                    View Follow-Up
-                                                                </button>
+                        </section>
 
-                                                            </div>
+                    )}
 
-                                                        </div>
 
-                                                    );
+                {/* ================================================= */}
+                {/* ASSESSMENT COUNSELOR REASSIGNMENT (ADMIN ONLY) */}
+                {/* ================================================= */}
 
-                                                }
-                                            )
-                                        }
-
-                                    </div>
-
-                                )
-                        }
-
-                    </section>
-
+                {role === "ADMIN" && (
+                    <AssessmentReassignmentSection
+                        onChanged={() => loadNotifications(true)}
+                    />
                 )}
 
 
                 {/* ================================================= */}
-                {/* ADMIN 48-HOUR ESCALATIONS */}
+                {/* ADMIN 48-HOUR ESCALATIONS (ADMIN ONLY) */}
                 {/* ================================================= */}
 
                 {role === "ADMIN" && (
@@ -1957,18 +3259,15 @@ function NotificationsPage() {
                                                         assigningNotificationId ===
                                                         notification.notificationId;
 
-
                                                     const counsellorName =
                                                         getCounsellorName(
                                                             notification
                                                         );
 
-
                                                     const overdueHours =
                                                         getOverdueHours(
                                                             notification
                                                         );
-
 
                                                     return (
 
@@ -2101,10 +3400,6 @@ function NotificationsPage() {
                                                             </div>
 
 
-                                                            {/* ================================================= */}
-                                                            {/* COUNSELLOR PANEL */}
-                                                            {/* ================================================= */}
-
                                                             {
                                                                 isAssignOpen && (
 
@@ -2235,27 +3530,30 @@ function NotificationsPage() {
 
 
                 {/* ================================================= */}
-                {/* CALLBACK NOTIFICATIONS */}
+                {/* CALLBACK NOTIFICATIONS (COUNSELLOR ONLY - HIDDEN FOR ADMIN & TRAINER) */}
                 {/* ================================================= */}
 
-                {role !== "ADMIN" && (
+                {!isSalesRole &&
+                    !isPersonalNotificationsRole &&
+                    role !== "ADMIN" &&
+                    role !== "TRAINER" && (
 
-                    <section className="notification-section">
+                        <section className="notification-section">
 
-                        <div className="section-header">
+                            <div className="section-header">
 
-                            <div className="section-title">
+                                <div className="section-title">
 
-                                <span className="status-dot red" />
+                                    <span className="status-dot red" />
 
-                                <h2>
-                                    Callback Notifications
-                                </h2>
+                                    <h2>
+                                        Callback Notifications
+                                    </h2>
 
-                            </div>
+                                </div>
 
 
-                            <span className="count-badge pending">
+                                <span className="count-badge pending">
 
                                 {
                                     callbackNotifications.length
@@ -2263,112 +3561,106 @@ function NotificationsPage() {
 
                             </span>
 
-                        </div>
+                            </div>
 
 
-                        {
-                            callbackNotifications.length === 0
+                            {
+                                callbackNotifications.length === 0
 
-                                ? (
+                                    ? (
 
-                                    <div className="empty-card">
+                                        <div className="empty-card">
 
-                                        <h3>
+                                            <h3>
 
-                                            <FiPhone
-                                                size={20}
-                                            />
+                                                <FiPhone
+                                                    size={20}
+                                                />
 
-                                            No Callback Notifications
+                                                No Callback Notifications
 
-                                        </h3>
-
-
-                                        <p>
-                                            You have no pending callback notifications.
-                                        </p>
-
-                                    </div>
-
-                                )
-
-                                : (
-
-                                    <div className="notification-grid">
-
-                                        {
-                                            callbackNotifications.map(
-                                                (notification) => {
-
-                                                    const callbackTime =
-                                                        notification?.callbackScheduledAt ||
-                                                        notification?.followupScheduledAt ||
-                                                        notification?.scheduledAt;
+                                            </h3>
 
 
-                                                    const isDue =
-                                                        notification?.notificationType ===
-                                                        "CALLBACK_DUE"
-                                                        ||
-                                                        (
-                                                            callbackTime &&
-                                                            new Date(
-                                                                callbackTime
-                                                            ).getTime() <=
-                                                            Date.now()
-                                                        );
+                                            <p>
+                                                You have no pending callback notifications.
+                                            </p>
+
+                                        </div>
+
+                                    )
+
+                                    : (
+
+                                        <div className="notification-grid">
+
+                                            {
+                                                callbackNotifications.map(
+                                                    (notification) => {
+
+                                                        const callbackTime =
+                                                            notification?.callbackScheduledAt ||
+                                                            notification?.followupScheduledAt ||
+                                                            notification?.scheduledAt;
+
+                                                        const isDue =
+                                                            notification?.notificationType ===
+                                                            "CALLBACK_DUE"
+                                                            ||
+                                                            (
+                                                                (parseUtcDateTime(callbackTime)?.getTime() ?? Infinity) <= Date.now()
+                                                            );
+
+                                                        return (
+
+                                                            <div
+                                                                className={
+                                                                    `admin-escalation-card ${
+                                                                        isDue
+                                                                            ? "callback-due"
+                                                                            : ""
+                                                                    }`
+                                                                }
+                                                                key={
+                                                                    notification.notificationId ||
+                                                                    `${notification.leadPersonId}_${callbackTime}`
+                                                                }
+                                                            >
+
+                                                                <div className="admin-escalation-header">
+
+                                                                    <div>
+
+                                                                        <h3>
+
+                                                                            {
+                                                                                isDue ? (
+
+                                                                                    <>
+                                                                                        <FiBell
+                                                                                            size={20}
+                                                                                        />
+
+                                                                                        Callback Due
+                                                                                    </>
+
+                                                                                ) : (
+
+                                                                                    <>
+                                                                                        <FiClock
+                                                                                            size={20}
+                                                                                        />
+
+                                                                                        Callback Reminder
+                                                                                    </>
+
+                                                                                )
+                                                                            }
+
+                                                                        </h3>
 
 
-                                                    return (
-
-                                                        <div
-                                                            className={
-                                                                `admin-escalation-card ${
-                                                                    isDue
-                                                                        ? "callback-due"
-                                                                        : ""
-                                                                }`
-                                                            }
-                                                            key={
-                                                                notification.notificationId ||
-                                                                `${notification.leadPersonId}_${callbackTime}`
-                                                            }
-                                                        >
-
-                                                            <div className="admin-escalation-header">
-
-                                                                <div>
-
-                                                                    <h3>
-
-                                                                        {
-                                                                            isDue ? (
-
-                                                                                <>
-                                                                                    <FiBell
-                                                                                        size={20}
-                                                                                    />
-
-                                                                                    Callback Due
-                                                                                </>
-
-                                                                            ) : (
-
-                                                                                <>
-                                                                                    <FiClock
-                                                                                        size={20}
-                                                                                    />
-
-                                                                                    Callback Reminder
-                                                                                </>
-
-                                                                            )
-                                                                        }
-
-                                                                    </h3>
-
-
-                                                                    <span className="escalation-label">
+                                                                        <span className="escalation-label">
 
                                                                         {
                                                                             isDue
@@ -2378,121 +3670,115 @@ function NotificationsPage() {
 
                                                                     </span>
 
+                                                                    </div>
+
                                                                 </div>
 
-                                                            </div>
 
+                                                                <div className="escalation-info">
 
-                                                            <div className="escalation-info">
-
-                                                                <div className="escalation-info-row">
+                                                                    <div className="escalation-info-row">
 
                                                                     <span className="info-label">
                                                                         Message
                                                                     </span>
 
 
-                                                                    <strong className="info-value">
+                                                                        <strong className="info-value">
 
-                                                                        {
-                                                                            notification?.message
-                                                                            ||
-                                                                            (
-                                                                                isDue
-                                                                                    ? "Callback is due now."
-                                                                                    : "Callback is scheduled in 5 minutes."
-                                                                            )
-                                                                        }
+                                                                            {
+                                                                                notification?.message
+                                                                                ||
+                                                                                (
+                                                                                    isDue
+                                                                                        ? "Callback is due now."
+                                                                                        : "Callback is scheduled in 5 minutes."
+                                                                                )
+                                                                            }
 
-                                                                    </strong>
+                                                                        </strong>
 
-                                                                </div>
+                                                                    </div>
 
 
-                                                                <div className="escalation-info-row">
+                                                                    <div className="escalation-info-row">
 
                                                                     <span className="info-label">
                                                                         Created
                                                                     </span>
 
 
-                                                                    <strong className="info-value">
+                                                                        <strong className="info-value">
+
+                                                                            {
+                                                                                notification?.createdAt
+                                                                                    ? formatUtcDateTime(notification.createdAt)
+                                                                                    : "-"
+                                                                            }
+
+                                                                        </strong>
+
+                                                                    </div>
+
+                                                                </div>
+
+
+                                                                <div className="admin-escalation-actions">
+
+                                                                    <button
+                                                                        type="button"
+                                                                        className="primary-btn"
+                                                                        onClick={() =>
+                                                                            handleCallbackNotification(
+                                                                                notification
+                                                                            )
+                                                                        }
+                                                                    >
 
                                                                         {
-                                                                            notification?.createdAt
+                                                                            isDue ? (
 
-                                                                                ? new Date(
-                                                                                    notification.createdAt
-                                                                                ).toLocaleString(
-                                                                                    "en-IN"
-                                                                                )
+                                                                                <>
+                                                                                    <FiPhone
+                                                                                        size={15}
+                                                                                    />
 
-                                                                                : "-"
+                                                                                    Call Now
+                                                                                </>
+
+                                                                            ) : (
+
+                                                                                <>
+                                                                                    <FiClock
+                                                                                        size={15}
+                                                                                    />
+
+                                                                                    View Callback
+                                                                                </>
+
+                                                                            )
                                                                         }
 
-                                                                    </strong>
+                                                                    </button>
 
                                                                 </div>
 
                                                             </div>
 
+                                                        );
 
-                                                            <div className="admin-escalation-actions">
+                                                    }
+                                                )
+                                            }
 
-                                                                <button
-                                                                    type="button"
-                                                                    className="primary-btn"
-                                                                    onClick={() =>
-                                                                        handleCallbackNotification(
-                                                                            notification
-                                                                        )
-                                                                    }
-                                                                >
+                                        </div>
 
-                                                                    {
-                                                                        isDue ? (
+                                    )
+                            }
 
-                                                                            <>
-                                                                                <FiPhone
-                                                                                    size={15}
-                                                                                />
+                        </section>
 
-                                                                                Call Now
-                                                                            </>
-
-                                                                        ) : (
-
-                                                                            <>
-                                                                                <FiClock
-                                                                                    size={15}
-                                                                                />
-
-                                                                                View Callback
-                                                                            </>
-
-                                                                        )
-                                                                    }
-
-                                                                </button>
-
-                                                            </div>
-
-                                                        </div>
-
-                                                    );
-
-                                                }
-                                            )
-                                        }
-
-                                    </div>
-
-                                )
-                        }
-
-                    </section>
-
-                )}
+                    )}
 
             </div>
 

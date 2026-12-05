@@ -8,6 +8,7 @@ import com.lms_erp.student.dto.StudentSupportRequest;
 import com.lms_erp.student.dto.SupportTicketResponse;
 import com.lms_erp.student.entity.StudentApplication;
 import com.lms_erp.student.entity.StudentSupportTicket;
+import com.lms_erp.student.enums.SupportTicketStatus;
 import com.lms_erp.student.repository.StudentApplicationRepository;
 import com.lms_erp.student.repository.StudentSupportTicketRepository;
 import com.lms_erp.user.entity.User;
@@ -47,7 +48,7 @@ public class StudentSupportService {
         ticket.setStudentApplication(application);
         ticket.setSubject(request.getSubject());
         ticket.setMessage(request.getMessage());
-        ticket.setStatus("OPEN");
+        ticket.setStatus(SupportTicketStatus.OPEN);
 
         supportTicketRepository.save(ticket);
 
@@ -58,7 +59,7 @@ public class StudentSupportService {
     public List<SupportTicketResponse> getAdminTickets() {
 
         return supportTicketRepository
-                .findByStatusOrderByCreatedAtDesc("OPEN")
+                .findByStatusOrderByCreatedAtDesc(SupportTicketStatus.OPEN)
                 .stream()
                 .map(this::convertToResponse)
                 .collect(Collectors.toList());
@@ -82,7 +83,7 @@ public class StudentSupportService {
         Long counselorPersonId = employee.getPerson().getPersonId();
 
         return supportTicketRepository
-                .findByStatusOrderByCreatedAtDesc("OPEN")
+                .findByStatusOrderByCreatedAtDesc(SupportTicketStatus.OPEN)
                 .stream()
                 .filter(ticket ->
                         ticket.getStudentApplication() != null
@@ -105,7 +106,7 @@ public class StudentSupportService {
                 .orElseThrow(() ->
                         new RuntimeException("Ticket not found"));
 
-        ticket.setStatus("RESOLVED");
+        ticket.setStatus(SupportTicketStatus.RESOLVED);
 
         supportTicketRepository.save(ticket);
 
@@ -155,7 +156,7 @@ public class StudentSupportService {
 
         dto.setSubject(ticket.getSubject());
         dto.setMessage(ticket.getMessage());
-        dto.setStatus(ticket.getStatus());
+        dto.setStatus(ticket.getStatus().name());
         dto.setCreatedAt(ticket.getCreatedAt());
 
         return dto;

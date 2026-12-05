@@ -19,6 +19,8 @@ public class TrainerBatchSummaryResponse {
 
     private Long graduatedStudentCount;
 
+    private Long placedStudentCount;
+
     private Long droppedStudentCount;
 
     public TrainerBatchSummaryResponse(
@@ -27,6 +29,7 @@ public class TrainerBatchSummaryResponse {
             String batchName,
             Long enrolledStudentCount,
             Long graduatedStudentCount,
+            Long placedStudentCount,
             Long droppedStudentCount
     ) {
         this.batchId = batchId;
@@ -34,6 +37,7 @@ public class TrainerBatchSummaryResponse {
         this.batchName = batchName;
         this.enrolledStudentCount = enrolledStudentCount;
         this.graduatedStudentCount = graduatedStudentCount;
+        this.placedStudentCount = placedStudentCount;
         this.droppedStudentCount = droppedStudentCount;
     }
 }

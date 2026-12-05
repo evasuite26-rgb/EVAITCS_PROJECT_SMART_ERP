@@ -51,8 +51,15 @@ public class PersonAddress {
     @Column(name = "state", nullable = false, length = 100)
     private String state;
 
-    @Column(name = "country", nullable = false, length = 100)
-    private String country;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "country_id", nullable = false)
+    private CountryMaster countryMaster;
+
+    /** Country name exposed to existing DTO mapping without persisting free text. */
+    @Transient
+    public String getCountry() {
+        return countryMaster == null ? null : countryMaster.getCountryName();
+    }
 
     @Column(name = "zipcode", nullable = false, length = 20)
     private String zipcode;

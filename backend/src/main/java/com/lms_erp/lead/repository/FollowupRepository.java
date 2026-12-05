@@ -1,5 +1,4 @@
-
-        package com.lms_erp.lead.repository;
+package com.lms_erp.lead.repository;
 
 import com.lms_erp.lead.entity.LeadFollowup;
 import com.lms_erp.lead.enums.FollowupStatus;
@@ -12,7 +11,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-        @Repository
+@Repository
 public interface FollowupRepository
         extends JpaRepository<LeadFollowup, Long> {
 
@@ -120,18 +119,18 @@ public interface FollowupRepository
             Long personId
     );
 
-            // =====================================================
+    // =====================================================
 // LAST PENDING FOLLOW-UP FOR RETRY CHAIN
 // =====================================================
 
-            Optional<LeadFollowup>
-            findTopByLead_PersonIdAndFollowupStatusOrderByCreatedAtDesc(
-                    Long personId,
-                    FollowupStatus followupStatus
-            );
+    Optional<LeadFollowup>
+    findTopByLead_PersonIdAndFollowupStatusOrderByCreatedAtDesc(
+            Long personId,
+            FollowupStatus followupStatus
+    );
 
 
-            // =====================================================
+    // =====================================================
 // FOLLOW-UPS IGNORED FOR 48+ HOURS
 //
 // IMPORTANT:
@@ -146,7 +145,7 @@ public interface FollowupRepository
 // Completed follow-ups automatically exclude ho jayenge.
 // =====================================================
 
-            @Query("""
+    @Query("""
     SELECT DISTINCT f
     FROM LeadFollowup f
     JOIN FETCH f.lead l
@@ -158,15 +157,15 @@ public interface FollowupRepository
       AND f.scheduledAt <= :cutoffTime
     ORDER BY f.scheduledAt ASC
 """)
-            List<LeadFollowup> findFollowupsIgnoredFor48Hours(
-                    @Param("status")
-                    FollowupStatus status,
+    List<LeadFollowup> findFollowupsIgnoredFor48Hours(
+            @Param("status")
+            FollowupStatus status,
 
-                    @Param("cutoffTime")
-                    LocalDateTime cutoffTime
-            );
+            @Param("cutoffTime")
+            LocalDateTime cutoffTime
+    );
 
-            @Query("""
+    @Query("""
     SELECT DISTINCT f
     FROM LeadFollowup f
     JOIN FETCH f.lead l
@@ -177,17 +176,17 @@ public interface FollowupRepository
       AND f.callbackScheduledAt <= :now
     ORDER BY f.callbackScheduledAt ASC
 """)
-            List<LeadFollowup> findPendingCallbacksDue(
-                    @Param("status") FollowupStatus status,
-                    @Param("now") LocalDateTime now
-            );
+    List<LeadFollowup> findPendingCallbacksDue(
+            @Param("status") FollowupStatus status,
+            @Param("now") LocalDateTime now
+    );
 
 
-            // =====================================================
+    // =====================================================
 // CALLBACKS WITHIN 5-MINUTE WINDOW
 // =====================================================
 
-            @Query("""
+    @Query("""
     SELECT DISTINCT f
     FROM LeadFollowup f
     JOIN FETCH f.lead l
@@ -199,11 +198,44 @@ public interface FollowupRepository
       AND f.callbackScheduledAt <= :to
     ORDER BY f.callbackScheduledAt ASC
 """)
-            List<LeadFollowup> findCallbacksBetween(
-                    @Param("status") FollowupStatus status,
-                    @Param("from") LocalDateTime from,
-                    @Param("to") LocalDateTime to
-            );
-        }
+    List<LeadFollowup> findCallbacksBetween(
+            @Param("status") FollowupStatus status,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to
+    );
 
+    // Added by Shweta - 2026-11-19
+    @Query("""
+    SELECT COUNT(f)
+    FROM LeadFollowup f
+    WHERE f.employee.personId = :personId
+      AND f.scheduledAt >= :fromDateTime
+      AND f.scheduledAt < :toDateTime
+      AND f.followupStatus NOT IN (
+          com.lms_erp.lead.enums.FollowupStatus.CANCELLED,
+          com.lms_erp.lead.enums.FollowupStatus.RESCHEDULED
+      )
+    """)
+    long countEligibleFollowupsInPeriod(
+            @Param("personId") Long personId,
+            @Param("fromDateTime") LocalDateTime fromDateTime,
+            @Param("toDateTime") LocalDateTime toDateTime
+    );
 
+    @Query("""
+    SELECT COUNT(f)
+    FROM LeadFollowup f
+    WHERE f.employee.personId = :personId
+      AND f.scheduledAt >= :fromDateTime
+      AND f.scheduledAt < :toDateTime
+      AND f.followupStatus =
+          com.lms_erp.lead.enums.FollowupStatus.COMPLETED
+      AND f.completedAt IS NOT NULL
+      AND f.completedAt < :toDateTime
+    """)
+    long countCompletedFollowupsInPeriod(
+            @Param("personId") Long personId,
+            @Param("fromDateTime") LocalDateTime fromDateTime,
+            @Param("toDateTime") LocalDateTime toDateTime
+    );
+}

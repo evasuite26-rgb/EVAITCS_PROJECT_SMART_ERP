@@ -1,25 +1,12 @@
 import React from "react";
 import { QUALIFICATIONS } from "../../utils/employeeConstants";
 
-// =====================================================
-// PASSING YEARS
-// =====================================================
-
-const CURRENT_YEAR = new Date().getFullYear();
-
-// =====================================================
-// PASSING YEARS
-// 1950 - 2050
-// =====================================================
+const CURRENT_YEAR = new Date().getUTCFullYear();
 
 const PASSING_YEARS = Array.from(
-    { length: 2050 - 1950 + 1 },
-    (_, index) => 1950 + index
+    { length: CURRENT_YEAR - 1950 + 1 },
+    (_, index) => CURRENT_YEAR - index
 );
-
-// =====================================================
-// EDUCATION SECTION
-// =====================================================
 
 function EducationSection({
                               formData,
@@ -27,298 +14,222 @@ function EducationSection({
                               addEducation,
                               removeEducation,
                               starStyle,
+                              errors = {},
                           }) {
+    const educations = formData?.educations || [];
 
-    const educations =
-        formData?.educations || [];
+    const handleChange = (index, field, value) => {
+        handleEducationChange(index, field, value);
+    };
 
-    // =================================================
-    // RENDER
-    // =================================================
+    const getError = (index, field) => {
+        return errors?.[`edu_${index}_${field}`] || "";
+    };
 
     return (
-
         <>
-
             <h3 className="form-section-title">
-
                 Education Information
-
             </h3>
 
-
-
             <div className="form-grid">
-            {/* ================================================= */}
-            {/* EDUCATION LIST */}
-            {/* ================================================= */}
-
-            {educations.map(
-                (education, index) => (
-
+                {educations.map((education, index) => (
                     <React.Fragment
                         key={
                             education?.educationId ||
                             `education-${index}`
                         }
                     >
-
-
-                        {/* ========================================= */}
-                        {/* QUALIFICATION */}
-                        {/* ========================================= */}
-
                         <div className="form-group">
-
                             <label>
                                 Qualification{" "}
-
-                                <span
-                                    style={starStyle}
-                                >
-                                    *
-                                </span>
+                                <span style={starStyle}>*</span>
                             </label>
 
                             <select
                                 value={
-                                    education?.qualification ||
-                                    ""
+                                    education?.qualification || ""
                                 }
                                 onChange={(e) =>
-                                    handleEducationChange(
+                                    handleChange(
                                         index,
                                         "qualification",
                                         e.target.value
                                     )
                                 }
-                                required
                             >
-
                                 <option value="">
                                     Select Qualification
                                 </option>
 
                                 {QUALIFICATIONS.map(
                                     (qualification) => (
-
                                         <option
-                                            key={
-                                                qualification
-                                            }
-                                            value={
-                                                qualification
-                                            }
+                                            key={qualification}
+                                            value={qualification}
                                         >
                                             {qualification}
                                         </option>
-
                                     )
                                 )}
-
                             </select>
 
+                            {getError(index, "qualification") && (
+                                <small style={{ color: "red" }}>
+                                    {getError(
+                                        index,
+                                        "qualification"
+                                    )}
+                                </small>
+                            )}
                         </div>
 
-
-                        {/* ========================================= */}
-                        {/* INSTITUTE NAME */}
-                        {/* ========================================= */}
-
                         <div className="form-group">
-
                             <label>
                                 Institute Name{" "}
-
-                                <span
-                                    style={starStyle}
-                                >
-                                    *
-                                </span>
+                                <span style={starStyle}>*</span>
                             </label>
 
                             <input
                                 type="text"
                                 value={
-                                    education?.instituteName ||
-                                    ""
+                                    education?.instituteName || ""
                                 }
                                 onChange={(e) =>
-                                    handleEducationChange(
+                                    handleChange(
                                         index,
                                         "instituteName",
                                         e.target.value
                                     )
                                 }
                                 placeholder="Institute Name"
-                                required
+                                maxLength={150}
                             />
 
+                            {getError(index, "instituteName") && (
+                                <small style={{ color: "red" }}>
+                                    {getError(
+                                        index,
+                                        "instituteName"
+                                    )}
+                                </small>
+                            )}
                         </div>
 
-
-                        {/* ========================================= */}
-                        {/* FIELD OF STUDY */}
-                        {/* ========================================= */}
-
                         <div className="form-group">
-
                             <label>
-                                Field Of Study
+                                Field Of Study <span style={starStyle}>*</span>
                             </label>
 
                             <input
                                 type="text"
                                 value={
-                                    education?.fieldOfStudy ||
-                                    ""
+                                    education?.fieldOfStudy || ""
                                 }
                                 onChange={(e) =>
-                                    handleEducationChange(
+                                    handleChange(
                                         index,
                                         "fieldOfStudy",
                                         e.target.value
                                     )
                                 }
                                 placeholder="Computer Science"
+                                maxLength={150}
                             />
 
+                            {getError(index, "fieldOfStudy") && (
+                                <small style={{ color: "red" }}>
+                                    {getError(
+                                        index,
+                                        "fieldOfStudy"
+                                    )}
+                                </small>
+                            )}
                         </div>
 
-
-                        {/* ========================================= */}
-                        {/* PASSING YEAR */}
-                        {/* ========================================= */}
-
-                        {/* ========================================= */}
-                        {/* PASSING YEAR */}
-                        {/* ========================================= */}
-
                         <div className="form-group">
-
                             <label>
                                 Passing Year{" "}
-
-                                <span style={starStyle}>
-            *
-        </span>
+                                <span style={starStyle}>*</span>
                             </label>
-
 
                             <select
                                 value={
                                     education?.passingYear || ""
                                 }
-
                                 onChange={(e) =>
-                                    handleEducationChange(
+                                    handleChange(
                                         index,
                                         "passingYear",
                                         e.target.value
                                     )
                                 }
-
-                                required
                             >
-
                                 <option value="">
                                     Select Passing Year
                                 </option>
 
-
-                                {PASSING_YEARS.map(
-                                    (year) => (
-
-                                        <option
-                                            key={year}
-                                            value={year}
-                                        >
-                                            {year}
-                                        </option>
-
-                                    )
-                                )}
-
+                                {PASSING_YEARS.map((year) => (
+                                    <option
+                                        key={year}
+                                        value={year}
+                                    >
+                                        {year}
+                                    </option>
+                                ))}
                             </select>
 
+                            {getError(index, "passingYear") && (
+                                <small style={{ color: "red" }}>
+                                    {getError(
+                                        index,
+                                        "passingYear"
+                                    )}
+                                </small>
+                            )}
                         </div>
 
-
-                        {/* ========================================= */}
-                        {/* REMOVE EDUCATION */}
-                        {/* ========================================= */}
-
                         {educations.length > 1 && (
-
                             <div
                                 className="form-group"
                                 style={{
-                                    display:
-                                        "flex",
-                                    alignItems:
-                                        "end",
+                                    display: "flex",
+                                    alignItems: "end",
                                 }}
                             >
-
                                 <button
                                     type="button"
                                     className="btn btn-danger"
                                     onClick={() =>
-                                        removeEducation(
-                                            index
-                                        )
+                                        removeEducation(index)
                                     }
                                 >
                                     Remove
                                 </button>
-
                             </div>
-
                         )}
-
-
-                        {/* ========================================= */}
-                        {/* SEPARATOR */}
-                        {/* ========================================= */}
 
                         <hr
                             style={{
-                                gridColumn:
-                                    "span 3",
-                                margin:
-                                    "20px 0",
+                                gridColumn: "span 3",
+                                margin: "20px 0",
                             }}
                         />
-
                     </React.Fragment>
-                )
-            )}
+                ))}
 
-
-            {/* ================================================= */}
-            {/* ADD EDUCATION */}
-            {/* ================================================= */}
-
-            <div
-                style={{
-                    gridColumn:
-                        "span 3",
-                }}
-            >
-
-                <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={addEducation}
-                >
-                    + Add Education
-                </button>
-
+                <div style={{ gridColumn: "span 3" }}>
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={addEducation}
+                    >
+                        + Add Education
+                    </button>
+                </div>
             </div>
-
-        </div>
-</>
-);
+        </>
+    );
 }
 
 export default EducationSection;

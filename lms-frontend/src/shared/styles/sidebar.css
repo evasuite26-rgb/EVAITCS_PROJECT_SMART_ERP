@@ -1,12 +1,12 @@
 /* ===================================== */
 /* ROOT VARIABLES & THEME CONFIGURATION */
 /* ===================================== */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+/* Removed by Srishti Nigam - 27 Nov 2026 - Poppins import removed, Cambria is used everywhere */
 
 :root {
     --sidebar-width: 260px;
     --navbar-height: 65px;
-    
+
     /* Premium Deep Navy & Blue Palette */
     --sidebar-bg: #0f172a;
     --sidebar-sub-bg: #0b0f19;
@@ -14,14 +14,14 @@
     --sidebar-text-hover: #f8fafc;
     --sidebar-hover: rgba(255, 255, 255, 0.04);
     --sidebar-border: rgba(255, 255, 255, 0.06);
-    
+
     /* Interactive States */
     --active-start: #2563eb;
     --active-end: #1d4ed8;
     --active-border: #60a5fa;
     --danger-start: #ef4444;
     --danger-end: #dc2626;
-    
+
     /* Light UI Elements */
     --bg-main: #f8fafc;
     --border-light: #e2e8f0;
@@ -40,7 +40,8 @@
 }
 
 body {
-    font-family: 'Poppins', sans-serif;
+    /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+    font-family: Cambria, Georgia, "Times New Roman", serif;
     background-color: var(--bg-main);
     color: var(--text-main);
     overflow-x: hidden;
@@ -199,7 +200,7 @@ body {
 
 /* Triggered state handling when active parent expanded */
 .sidebar-group.expanded .sidebar-group-items {
-    max-height: 500px; 
+    max-height: 500px;
     padding: 4px 0;
 }
 
@@ -251,7 +252,8 @@ body {
     border-radius: 6px;
     background: linear-gradient(135deg, var(--danger-start) 0%, var(--danger-end) 100%);
     color: #ffffff;
-    font-family: 'Poppins', sans-serif;
+    /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+    font-family: Cambria, Georgia, "Times New Roman", serif;
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -278,7 +280,7 @@ body {
     flex-direction: column;
     min-width: 0;
     background-color: var(--bg-main);
-    
+
     /* Default spacing layout rules tracking when sidebar is active */
     margin-left: var(--sidebar-width);
     transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -379,7 +381,8 @@ body:has(.sidebar.open) .navbar,
     background: #f8fafc;
     padding-left: 38px;
     padding-right: 14px;
-    font-family: 'Poppins', sans-serif;
+    /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+    font-family: Cambria, Georgia, "Times New Roman", serif;
     font-size: 13px;
     color: var(--text-main);
     transition: all 0.15s ease-in-out;
@@ -605,7 +608,7 @@ body:has(.sidebar.open) .navbar,
         margin: 4px 4px;
         padding: 10px 0;
     }
-    
+
     .sidebar-group-items a.active {
         border-left: none;
         border-right: 3px solid var(--active-border);
@@ -653,12 +656,223 @@ body:has(.sidebar.open) .navbar,
     justify-content: center;
     font-weight: bold;
 }
+
+
+/* Added by Shweta - Notification bell hover dropdown */
+
+.notification-bell-container {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.notification-bell-container .notification-bell-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.notification-bell-container .notification-bell-wrapper:hover {
+    background: #eff6ff;
+}
+
+.notification-hover-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 9999;
+    width: 570px;
+    max-width: calc(100vw - 24px);
+    padding: 0;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 14px 38px rgba(15, 23, 42, 0.16);
+    color: #172033;
+}
+
+.notification-hover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 17px 18px;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.notification-hover-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 750;
+}
+
+.notification-hover-header p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.notification-hover-count {
+    flex-shrink: 0;
+    padding: 5px 8px;
+    border-radius: 20px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.notification-hover-list {
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+.notification-hover-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.notification-hover-item:hover {
+    background: #f8fafc;
+}
+
+.notification-hover-item-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.notification-hover-item-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-hover-item-title {
+    margin-bottom: 4px;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 750;
+    color: #172033;
+    overflow-wrap: anywhere;
+}
+
+.notification-hover-item-content p {
+    margin: 0;
+    color: #475569;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.notification-hover-item-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.notification-hover-item-footer > span {
+    color: #94a3b8;
+    font-size: 10px;
+}
+
+.notification-hover-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border: 1px solid #dbeafe;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.notification-hover-action:hover {
+    background: #eff6ff;
+}
+
+.notification-hover-view-all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px;
+    border: none;
+    background: #ffffff;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.notification-hover-view-all:hover {
+    background: #f8fafc;
+}
+
+.notification-hover-empty {
+    padding: 24px 16px;
+    color: #64748b;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* Added by Shweta - Keep notification dropdown above page content */
+.notification-hover-dropdown-portal {
+    box-sizing: border-box;
+    min-width: 0;
+    isolation: isolate;
+    overscroll-behavior: contain;
+    box-shadow: 0 12px 35px rgba(15, 23, 42, 0.2);
+}
+
+.notification-hover-dropdown-portal * {
+    box-sizing: border-box;
+}
+
+.notification-hover-dropdown-portal .notification-hover-list {
+    min-height: 0;
+    overflow: visible;
+}
+@media (max-width: 480px) {
+    .notification-hover-dropdown {
+        position: fixed;
+        top: 64px;
+        right: 12px;
+        width: calc(100vw - 24px);
+    }
+}
+
 @media (max-width: 768px) {
     .nav-left h2,
     .search-wrapper {
-        display: none; 
+        display: none;
     }
-    
+
     .main-content {
         padding: 20px 16px;
         margin-left: 0 !important;
@@ -679,4 +893,421 @@ body:has(.sidebar.open) .navbar,
         align-items: flex-start;
     }
 
+}
+
+
+/* Added by Shweta - 2026-11-24 */
+/* Management workspace switch */
+
+.sidebar-header.management-sidebar-header {
+    height: auto;
+    min-height: 118px;
+    padding: 13px 14px 13px 75px;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.sidebar-workspace-switch {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px 11px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    border: 1px solid rgba(147, 197, 253, 0.30);
+    border-radius: 7px;
+
+    background: rgba(37, 99, 235, 0.16);
+    color: #bfdbfe;
+
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+.sidebar-workspace-switch:hover {
+    background: rgba(37, 99, 235, 0.30);
+    border-color: rgba(147, 197, 253, 0.65);
+    color: #ffffff;
+}
+
+/* Active sidebar direct link */
+.sidebar .sidebar-title.active {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+    color: #ffffff !important;
+    border-left: 3px solid #93c5fd;
+    font-weight: 600;
+}
+
+/* Active nested links */
+.sidebar .sidebar-group-items a.active {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+    color: #ffffff !important;
+    border-left: 3px solid #93c5fd !important;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.20);
+}
+
+.sidebar .sidebar-group-items a:not(.active) {
+    background: transparent !important;
+    color: #94a3b8 !important;
+}
+
+.sidebar .sidebar-group-items a:not(.active):hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: #ffffff !important;
+}
+
+
+/* ========================================================================== */
+/* Added by Srishti Nigam - 27 Nov 2026                                        */
+/* RESPONSIVE SIDEBAR + NAVBAR (all screen sizes) and Cambria font everywhere  */
+/* ========================================================================== */
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+/* Added by Srishti Nigam - 27 Nov 2026 - Cambria on every element, incl. form controls */
+body,
+button,
+input,
+select,
+textarea {
+    font-family: Cambria, Georgia, "Times New Roman", serif;
+}
+
+/* Added by Srishti Nigam - 27 Nov 2026 - 100vw caused sideways scroll when a scrollbar was visible */
+.layout {
+    width: 100%;
+}
+
+img,
+video,
+canvas {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Sidebar: use the real visible height on mobile browsers and scroll long menus */
+.sidebar {
+    height: 100vh;
+    height: 100dvh;
+}
+
+.sidebar-menu {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Navbar: never let the welcome text / user card overflow */
+.navbar {
+    gap: 12px;
+}
+
+.nav-left {
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.nav-left h2 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-right {
+    flex-shrink: 0;
+    min-width: 0;
+}
+
+.search-results-dropdown {
+    max-width: calc(100vw - 24px);
+}
+
+/* ---------- Large screens (laptop / desktop / TV) ---------- */
+@media (min-width: 1600px) {
+    :root {
+        --sidebar-width: 280px;
+        --navbar-height: 70px;
+    }
+
+    .navbar {
+        padding-right: 40px;
+    }
+
+    .page-content {
+        padding: 40px;
+    }
+
+    .sidebar-group-items a {
+        font-size: 14px;
+    }
+}
+
+/* ---------- Small laptops ---------- */
+@media (max-width: 1200px) {
+    .nav-center {
+        padding: 0 12px;
+    }
+
+    .navbar {
+        padding-right: 20px;
+    }
+
+    .page-content {
+        padding: 28px 24px;
+    }
+}
+
+/* ---------- Tablets (sidebar is icon-only here) ---------- */
+@media (max-width: 1024px) {
+    .page-content {
+        padding: 24px 20px;
+    }
+
+    .nav-right {
+        gap: 12px;
+    }
+
+    .user-card {
+        padding-left: 0;
+    }
+}
+
+/* ---------- Large phones / small tablets ---------- */
+@media (max-width: 768px) {
+    :root {
+        --navbar-height: 60px;
+    }
+
+    /* clearance for the fixed menu button */
+    .navbar {
+        padding-left: 68px !important;
+        padding-right: 12px;
+        gap: 8px;
+    }
+
+    .menu-toggle {
+        top: 9px;
+        left: 12px;
+        padding: 7px 12px;
+        font-size: 18px;
+    }
+
+    .nav-right {
+        gap: 10px;
+        margin-left: auto;
+    }
+
+    .page-content {
+        padding: 16px 12px;
+    }
+
+    /* Sidebar opens as an overlay with full labels (not icon-only) */
+    .sidebar.open {
+        width: min(260px, 85vw);
+        max-width: 85vw;
+        box-shadow: 8px 0 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .sidebar.closed {
+        box-shadow: none;
+    }
+
+    .sidebar.open .sidebar-menu {
+        padding: 12px 8px;
+    }
+
+    .sidebar.open .sidebar-title {
+        justify-content: space-between;
+        padding: 12px 16px;
+    }
+
+    .sidebar.open .sidebar-group-items a {
+        justify-content: flex-start;
+        margin: 2px 8px;
+        padding: 9px 14px;
+    }
+
+    .sidebar.open .sidebar-group-items a span {
+        display: inline !important;
+    }
+
+    .sidebar.open .sidebar-group-items a.active {
+        border-left: 3px solid var(--active-border);
+        border-right: none;
+    }
+
+    .sidebar.open .logout-btn {
+        font-size: 13px;
+        gap: 8px;
+        padding: 10px 14px;
+    }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 480px) {
+    :root {
+        --navbar-height: 56px;
+    }
+
+    .navbar {
+        padding-left: 64px !important;
+        padding-right: 8px;
+    }
+
+    .menu-toggle {
+        top: 7px;
+        left: 8px;
+    }
+
+    .nav-right {
+        gap: 8px;
+    }
+
+    .user-avatar {
+        width: 32px;
+        height: 32px;
+        font-size: 12px;
+    }
+
+    .page-content {
+        padding: 12px 10px;
+    }
+
+    .sidebar.open {
+        width: 85vw;
+    }
+}
+
+/* ---------- Very small phones ---------- */
+@media (max-width: 360px) {
+    .navbar {
+        padding-left: 58px !important;
+    }
+
+    .menu-toggle {
+        padding: 6px 10px;
+    }
+
+    .nav-right {
+        gap: 4px;
+    }
+}
+
+/* ---------- Landscape phones (short screens) ---------- */
+@media (max-height: 480px) and (orientation: landscape) {
+    .sidebar-header,
+    .sidebar-header.management-sidebar-header {
+        min-height: 0;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .sidebar-menu {
+        padding-top: 6px;
+    }
+}
+
+/* ---------- Touch devices: no hover jump ---------- */
+@media (hover: none) {
+    .sidebar-group-items a:hover,
+    .menu-toggle:hover {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar,
+    .main-content,
+    .navbar {
+        transition: none;
+    }
+}
+
+/* ========================================================================== */
+/* Added by Srishti Nigam - 27 Nov 2026                                        */
+/* NAVBAR OVERLAP FIX - items inside the navbar must shrink, not overlap       */
+/* when the sidebar is open and the content area becomes narrower              */
+/* ========================================================================== */
+.nav-center {
+    min-width: 0;
+}
+
+.search-wrapper {
+    min-width: 0;
+}
+
+/* Attendance pending pill (rendered inside the navbar by EmployeeAttendancePrompt) */
+.employee-attendance-nav {
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 0 !important;
+}
+
+.employee-attendance-nav-button {
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+@media (max-width: 1200px) {
+    .search-wrapper {
+        max-width: 240px;
+    }
+
+    .employee-attendance-nav-button {
+        padding: 8px 11px !important;
+        font-size: 12px !important;
+    }
+}
+
+@media (max-width: 1024px) {
+    .search-wrapper {
+        max-width: 200px;
+    }
+}
+
+/* Phones: show only the status dot so it can never push the bell / user card */
+@media (max-width: 600px) {
+    .employee-attendance-nav-button {
+        font-size: 0 !important;
+        gap: 0 !important;
+        padding: 10px !important;
+    }
+
+    .employee-attendance-nav-dot {
+        width: 10px !important;
+        height: 10px !important;
+    }
+}
+
+/* Added by Srishti Nigam - 27 Nov 2026 - dropdowns / bell opened from the navbar stay above the sidebar */
+.notification-hover-dropdown,
+.search-results-dropdown {
+    z-index: 3500;
+}
+
+/* ========================================================================== */
+/* Added by Srishti Nigam - 27 Nov 2026                                        */
+/* SIDEBAR ABOVE NAVBAR - lock the stacking order. Other module CSS files      */
+/* (CRA bundles them all globally) had a ".sidebar { z-index: 10 }" rule which */
+/* made the navbar (1000) overlap the open sidebar.                            */
+/* ========================================================================== */
+body .sidebar {
+    z-index: 1001 !important;
+}
+
+body .navbar {
+    z-index: 1000;
+}
+
+body .menu-toggle {
+    z-index: 2000;
 }

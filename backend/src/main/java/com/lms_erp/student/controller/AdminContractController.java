@@ -6,14 +6,15 @@ import com.lms_erp.student.service.ContractService;
 import com.lms_erp.user.entity.User;
 import com.lms_erp.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import com.lms_erp.person.dto.DocumentFileResponse;
+import org.springframework.core.io.Resource;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -109,26 +110,43 @@ public class AdminContractController {
                 contractService.getContractsByBatch(batchId)
         );
     }
+    // Added by Shweta - 2026-11-04
     @GetMapping("/{contractId}/file")
-    public ResponseEntity<byte[]> viewContract(
+    public ResponseEntity<Resource> viewContract(
             @PathVariable Long contractId
     ) {
-        Contract contract =
-                contractService.getContractEntity(contractId);
+        DocumentFileResponse fileResponse =
+                contractService.getContractFile(contractId);
 
-        return ResponseEntity.ok()
-                .contentType(
-                        MediaType.parseMediaType(
-                                contract.getContentType()
+        MediaType mediaType = MediaType.APPLICATION_PDF;
+
+        if (fileResponse.getContentType() != null
+                && !fileResponse.getContentType().isBlank()) {
+
+            mediaType = MediaType.parseMediaType(
+                    fileResponse.getContentType()
+            );
+        }
+
+        ContentDisposition contentDisposition =
+                ContentDisposition.inline()
+                        .filename(
+                                fileResponse.getFileName(),
+                                StandardCharsets.UTF_8
                         )
-                )
-                .contentLength(contract.getFileSize())
+                        .build();
+
+        ResponseEntity.BodyBuilder response = ResponseEntity.ok()
+                .contentType(mediaType)
                 .header(
-                        "Content-Disposition",
-                        "inline; filename=\"" +
-                                contract.getFileName() +
-                                "\""
-                )
-                .body(contract.getFileData());
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        contentDisposition.toString()
+                );
+
+        if (fileResponse.getFileSize() != null) {
+            response.contentLength(fileResponse.getFileSize());
+        }
+
+        return response.body(fileResponse.getResource());
     }
 }

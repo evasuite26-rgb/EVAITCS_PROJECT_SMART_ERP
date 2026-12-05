@@ -1,0 +1,1428 @@
+
+.trainer-curriculum-section {
+    overflow: visible;
+}
+
+.trainer-curriculum-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.trainer-curriculum-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.trainer-curriculum-header h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.trainer-curriculum-header p {
+    margin: 5px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Version Badge */
+.curriculum-version-pill {
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #2563eb;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.trainer-curriculum-summary {
+    min-width: 105px;
+    text-align: right;
+}
+
+.curriculum-summary-value {
+    font-size: 26px;
+    line-height: 1;
+    font-weight: 800;
+    color: #2563eb;
+}
+
+.curriculum-summary-label {
+    margin-top: 5px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+.trainer-curriculum-progress-block {
+    margin-bottom: 20px;
+}
+
+/* Progress Bar Track & Fill */
+.trainer-curriculum-progress-track {
+    width: 100%;
+    height: 8px;
+    background: #dbeafe;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.trainer-curriculum-progress-fill {
+    height: 100%;
+    background: #2563eb;
+    border-radius: inherit;
+    transition: width 0.25s ease;
+}
+
+.trainer-curriculum-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 7px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* =========================================
+   STUDENT MILESTONE VIEW (Exact Trainer Match)
+   ========================================= */
+
+.student-curriculum-milestones {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Milestone Container */
+.student-curriculum-milestone {
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: border-color 0.2s ease;
+}
+
+.student-curriculum-milestone:hover {
+    border-color: #bfdbfe;
+}
+
+/* Milestone Header Bar */
+.student-curriculum-milestone-header {
+    width: 100%;
+    border: 0;
+    background: #f8fafc;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    text-align: left;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.student-curriculum-milestone-header:hover {
+    background: #f1f5f9;
+}
+
+.student-milestone-chevron {
+    width: 16px;
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.student-milestone-main {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.student-milestone-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.student-milestone-weeks {
+    font-size: 12px;
+    font-weight: 700;
+    color: #2563eb;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+
+.student-milestone-progress {
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    padding: 4px 12px;
+    border-radius: 20px;
+}
+
+.student-curriculum-milestone-body {
+    padding: 12px 16px;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.student-topic-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0px;
+}
+
+.student-topic-group-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 4px;
+}
+
+.student-topic-group-title.completed {
+    color: #16a34a;
+}
+
+.student-topic-group-title.incomplete {
+    color: #ca8a04;
+}
+
+/* Student Topic Row - Trainer View Match */
+.student-curriculum-topic {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 4px !important;
+    min-height: 40px !important;
+    border-radius: 0px !important;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    border-left: none !important;
+    transition: background 0.15s ease;
+}
+
+.student-curriculum-topic:last-child {
+    border-bottom: none !important;
+}
+
+.student-curriculum-topic:hover {
+    background: #f8fafc !important;
+    box-shadow: none !important;
+}
+
+/* Status Icon Styling */
+.student-topic-status {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.student-curriculum-topic.completed .student-topic-status {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+}
+
+.student-curriculum-topic.incomplete .student-topic-status {
+    background: #ffffff;
+    color: transparent;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+.student-topic-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.student-topic-name-box {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 6px;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.student-curriculum-topic.completed .student-topic-name-box {
+    border-color: #15803d;
+    background: #f0fdf4;
+}
+
+.student-curriculum-topic.incomplete .student-topic-name-box {
+    border-color: #334155;
+    background: #f8fafc;
+}
+
+
+.student-topic-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.student-curriculum-topic.completed .student-topic-name {
+    color: #15803d;
+}
+
+.student-curriculum-topic.incomplete .student-topic-name {
+    color: #334155;
+}
+
+.student-topic-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.student-topic-action-btn {
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #2563eb;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.student-topic-action-btn:hover {
+    background: #dbeafe;
+    border-color: #93c5fd;
+}
+
+
+.student-topic-week {
+    display: none;
+}
+
+.student-topic-empty {
+    font-size: 12px;
+    color: #94a3b8;
+    font-style: italic;
+    padding: 4px 8px;
+}
+
+/* =========================================
+   TRAINER VIEW
+   ========================================= */
+
+.trainer-curriculum-weeks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.trainer-curriculum-week {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.trainer-curriculum-week:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.trainer-curriculum-week.is-completed {
+    border-color: #86efac;
+}
+
+.trainer-curriculum-week.is-locked {
+    background: #f8fafc;
+}
+
+.trainer-curriculum-week-header {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.trainer-curriculum-week-header:hover {
+    background: #f8fafc;
+}
+
+.curriculum-week-chevron {
+    width: 16px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+.curriculum-week-main {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* Hide duplicate "Week X" if present in JSX */
+.curriculum-week-number {
+    display: none !important;
+}
+
+.curriculum-week-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+/* Updated Sub-title Line (Focus Line) */
+.curriculum-week-focus {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #0f172a !important; /* Dark Black / Slate */
+}
+
+.curriculum-week-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #64748b;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.curriculum-week-progress span:last-child {
+    min-width: 38px;
+    text-align: right;
+    font-weight: 700;
+    color: #334155;
+}
+
+.trainer-curriculum-week-body {
+    border-top: 1px solid #f1f5f9;
+    padding: 8px 16px;
+    background: #ffffff;
+}
+
+.trainer-curriculum-topic {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    padding: 8px;
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    border-radius: 6px;
+    position: relative;
+}
+
+.trainer-curriculum-topic:last-child {
+    border-bottom: 0;
+}
+
+.trainer-curriculum-topic input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.topic-checkmark {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 5px;
+    background: #fff;
+    position: relative;
+    transition: all 0.15s ease;
+}
+
+.trainer-curriculum-topic:hover .topic-checkmark {
+    border-color: #93c5fd;
+}
+
+.trainer-curriculum-topic input:checked + .topic-checkmark {
+    background: #2563eb;
+    border-color: #2563eb;
+}
+
+.trainer-curriculum-topic input:checked + .topic-checkmark::after {
+    content: "✓";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.topic-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.topic-name {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.trainer-curriculum-topic.is-completed .topic-name {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.topic-description {
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.topic-saving {
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.trainer-curriculum-topic .topic-completed-label,
+.trainer-curriculum-topic .topic-status,
+.trainer-curriculum-topic.is-completed > span:last-child {
+    color: #15803d !important;
+    background-color: #dcfce7 !important;
+    border: 1px solid #bbf7d0 !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+    margin-left: auto !important;
+    display: inline-block !important;
+}
+
+.curriculum-empty-topics,
+.curriculum-inline-state {
+    padding: 18px;
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.curriculum-inline-error {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.curriculum-inline-error button {
+    border: 1px solid #fecaca;
+    background: #fff;
+    color: #b91c1c;
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+/* Assessment Milestones */
+.trainer-curriculum-milestones {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.curriculum-milestone-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 16px;
+    border: 1px solid #bfdbfe;
+    background: #f0f9ff;
+    border-radius: 10px;
+}
+
+.milestone-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.milestone-info strong {
+    font-size: 14px;
+    color: #1e3a8a;
+}
+
+.milestone-info > span:last-child {
+    font-size: 11px;
+    color: #1d4ed8;
+}
+
+.milestone-eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 10px;
+    font-weight: 800;
+    color: #2563eb;
+}
+
+.milestone-status-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.milestone-status {
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.milestone-status.ready { color: #15803d; }
+.milestone-status.waiting { color: #b45309; }
+.milestone-status.locked { color: #64748b; }
+
+.milestone-schedule-btn {
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #fff;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.milestone-schedule-btn:hover:not(:disabled) {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+.milestone-schedule-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Modal Styling */
+.curriculum-schedule-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(15, 23, 42, 0.45);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.curriculum-schedule-modal {
+    width: min(520px, 100%);
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    padding: 22px;
+}
+
+.curriculum-schedule-modal-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.curriculum-schedule-modal-header h4 {
+    margin: 3px 0 2px;
+    font-size: 18px;
+    color: #0f172a;
+}
+
+.curriculum-schedule-modal-header p {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.curriculum-schedule-modal-header > button {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    border-radius: 6px;
+    font-size: 20px;
+    color: #64748b;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.curriculum-schedule-modal-header > button:hover {
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.curriculum-schedule-modal form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.curriculum-schedule-modal label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.curriculum-schedule-modal select,
+.curriculum-schedule-modal input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 13px;
+    background: #fff;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.curriculum-schedule-modal select:focus,
+.curriculum-schedule-modal input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.curriculum-schedule-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.curriculum-schedule-error {
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.curriculum-schedule-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.curriculum-schedule-actions button {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 6px;
+    padding: 9px 15px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.curriculum-schedule-actions button[type="submit"] {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+}
+
+.curriculum-schedule-actions button[type="submit"]:hover {
+    background: #1d4ed8;
+}
+/* =========================================
+   TOPIC CONFIRMATION MODAL
+   ========================================= */
+
+.topic-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(15, 23, 42, 0.45);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.topic-confirm-modal {
+    width: min(420px, 100%);
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    padding: 20px;
+}
+
+.topic-confirm-modal-content h4 {
+    margin: 0 0 8px 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.topic-confirm-modal-content p {
+    margin: 0 0 6px 0;
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.4;
+}
+
+.topic-confirm-modal-content span {
+    font-size: 11px;
+    color: #dc2626;
+    font-weight: 600;
+}
+
+.topic-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.topic-confirm-cancel-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.topic-confirm-save-btn {
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.topic-confirm-save-btn:hover {
+    background: #1d4ed8;
+}/* =========================================
+   STUDENT INCOMPLETE TOPICS HEADER (LEFT ALIGN)
+   ========================================= */
+
+
+@media (max-width: 700px) {
+    .trainer-curriculum-header,
+    .curriculum-milestone-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .trainer-curriculum-summary {
+        text-align: left;
+    }
+
+    .milestone-status-block {
+        justify-content: flex-start;
+    }
+
+    .curriculum-week-progress {
+        display: none;
+    }
+
+    .trainer-curriculum-week-body {
+        padding-left: 12px;
+    }
+
+    .curriculum-schedule-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .student-milestone-main {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+
+}
+
+/* =========================================================
+   TRAINER DIRECT ASSESSMENT
+   Day-5 assessment modal. Rendered through React Portal so
+   it stays centered over the current screen.
+   ========================================================= */
+
+.trainer-assessment-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 11000;
+    background: rgba(15, 23, 42, 0.58);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.trainer-assessment-modal {
+    width: min(760px, 100%);
+    max-height: min(88vh, 900px);
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.trainer-assessment-modal.has-student-assessment {
+    width: min(920px, 100%);
+}
+
+.trainer-assessment-modal-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 20px 22px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+}
+
+.trainer-assessment-modal-header h4 {
+    margin: 4px 0 3px;
+    color: #0f172a;
+    font-size: 19px;
+}
+
+.trainer-assessment-modal-header p {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.trainer-assessment-modal-header > button {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #64748b;
+    border-radius: 7px;
+    font-size: 21px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.trainer-assessment-modal-header > button:hover {
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.trainer-assessment-error {
+    flex: 0 0 auto;
+    margin: 14px 20px 0;
+    padding: 10px 12px;
+    border: 1px solid #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.trainer-assessment-student-picker,
+.trainer-assessment-form {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 18px 20px 20px;
+}
+
+.trainer-assessment-picker-title {
+    margin-bottom: 12px;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.trainer-assessment-student-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.trainer-assessment-student-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.trainer-assessment-student-row > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.trainer-assessment-student-row strong {
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.trainer-assessment-student-row span {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.trainer-assessment-assess-btn,
+.trainer-assessment-form-actions button:last-child {
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #fff;
+    border-radius: 7px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.trainer-assessment-assess-btn:hover,
+.trainer-assessment-form-actions button:last-child:hover {
+    background: #1d4ed8;
+}
+
+.trainer-assessment-completed {
+    display: inline-flex !important;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #15803d !important;
+    border: 1px solid #bbf7d0;
+    font-weight: 700;
+}
+
+.trainer-assessment-loading,
+.trainer-assessment-empty {
+    padding: 28px 10px;
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.trainer-assessment-student-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #f8fafc;
+}
+
+.trainer-assessment-student-heading > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.trainer-assessment-student-heading span {
+    color: #64748b;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    font-weight: 800;
+}
+
+.trainer-assessment-student-heading strong {
+    color: #0f172a;
+    font-size: 14px;
+}
+
+.trainer-assessment-back-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.trainer-assessment-topic-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.trainer-assessment-topic-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 13px;
+    background: #fff;
+}
+
+.trainer-assessment-topic-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.trainer-assessment-topic-title strong {
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.trainer-assessment-topic-title span {
+    color: #64748b;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.trainer-assessment-levels {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 11px;
+}
+
+.trainer-assessment-level {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #475569;
+    background: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.trainer-assessment-level.selected {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.trainer-assessment-level input {
+    margin: 0;
+}
+
+.trainer-assessment-comment {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.trainer-assessment-comment span {
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.trainer-assessment-comment b {
+    color: #dc2626;
+}
+
+.trainer-assessment-comment textarea {
+    width: 100%;
+    min-height: 72px;
+    resize: vertical;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 9px 10px;
+    color: #334155;
+    font: inherit;
+    font-size: 12px;
+    outline: none;
+}
+
+.trainer-assessment-comment textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .10);
+}
+
+.trainer-assessment-form-actions {
+    position: sticky;
+    bottom: -20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin: 16px -20px -20px;
+    padding: 12px 20px;
+    border-top: 1px solid #e2e8f0;
+    background: rgba(255,255,255,.97);
+}
+
+.trainer-assessment-form-actions button {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 7px;
+    padding: 9px 15px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.trainer-assessment-form-actions button:disabled,
+.trainer-assessment-back-btn:disabled,
+.trainer-assessment-modal-header > button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+    .trainer-assessment-overlay {
+        padding: 10px;
+    }
+
+    .trainer-assessment-modal,
+    .trainer-assessment-modal.has-student-assessment {
+        width: 100%;
+        max-height: 94vh;
+        border-radius: 10px;
+    }
+
+    .trainer-assessment-student-row,
+    .trainer-assessment-student-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .trainer-assessment-assess-btn,
+    .trainer-assessment-back-btn {
+        width: 100%;
+    }
+
+    .trainer-assessment-levels {
+        flex-direction: column;
+    }
+
+    .trainer-assessment-level {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+
+.student-topics-section-heading {
+    font-size: 13px;
+    font-weight: 800;
+    color: #dc2626;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 14px 0 9px;
+    padding-left: 2px;
+}
+
+.student-topics-section-heading {
+    font-size: 13px;
+    font-weight: 800;
+    color: #dc2626;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 14px 0 9px;
+    padding-left: 2px;
+}
+
+
+.assessment-warning-toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); display: flex; gap: 12px; padding: 16px 18px; background: #ffffff; border: 1px solid #f59e0b; border-left: 4px solid #f59e0b; border-radius: 10px; box-shadow: 0 15px 40px rgba(15, 23, 42, 0.20), 0 4px 12px rgba(15, 23, 42, 0.10); z-index: 20000; box-sizing: border-box; }
+.assessment-warning-toast-icon { width: 34px; height: 34px; min-width: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #fef3c7; color: #b45309; font-weight: 800; }
+.assessment-warning-toast-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.assessment-warning-toast-content strong { color: #1e293b; font-size: 0.95rem; }
+.assessment-warning-toast-content span { color: #475569; font-size: 0.88rem; line-height: 1.5; white-space: pre-line; }
+.assessment-warning-toast-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.assessment-warning-toast-actions button { border: 0; border-radius: 7px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.assessment-warning-toast-actions button:first-child { background: #f1f5f9; color: #334155; }
+.assessment-warning-toast-actions button:last-child { background: #2563eb; color: #ffffff; }
+
+
+/* Make the topic completion count the strongest week-header indicator. */
+.curriculum-week-progress {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.curriculum-week-topic-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 54px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 15px;
+    line-height: 1.2;
+    font-weight: 900;
+    letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+}
+
+.curriculum-current-week-count {
+    font-weight: 800;
+    color: #334155;
+}
+
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+@media (max-width: 900px) {
+    .trainer-curriculum-title-row,
+    .trainer-curriculum-progress-meta,
+    .student-curriculum-milestone-header,
+    .trainer-curriculum-week-header {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .student-topic-actions,
+    .curriculum-schedule-actions,
+    .topic-confirm-actions {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+}
+
+@media (max-width: 700px) {
+    .trainer-assessment-student-row {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .trainer-assessment-levels {
+        flex-wrap: wrap;
+    }
+
+    .trainer-assessment-form-actions {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .trainer-assessment-topic-title span {
+        white-space: normal;
+    }
+
+    .assessment-warning-toast {
+        left: 10px !important;
+        right: 10px !important;
+        width: auto !important;
+        max-width: none !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .student-curriculum-milestone-header,
+    .trainer-curriculum-week-header {
+        padding: 12px;
+    }
+
+    .student-curriculum-milestone-body {
+        padding: 10px 12px;
+    }
+
+    .curriculum-schedule-modal,
+    .topic-confirm-modal {
+        padding: 14px;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .curriculum-schedule-overlay,
+    .topic-confirm-overlay {
+        padding: 10px;
+    }
+
+    .curriculum-schedule-actions button,
+    .topic-confirm-actions button,
+    .trainer-assessment-form-actions button {
+        flex: 1 1 100%;
+    }
+
+    .student-topic-action-btn {
+        white-space: normal;
+    }
+
+    .trainer-assessment-modal-header {
+        padding: 14px;
+    }
+
+    .trainer-assessment-student-picker,
+    .trainer-assessment-form {
+        padding: 12px;
+    }
+}

@@ -24,8 +24,9 @@ public class PersonVisaController {
     // =====================================================
 
     @PostMapping("/person/{personId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and " +
                     "@personVisaService.isOwner(#personId))"
     )
@@ -47,8 +48,9 @@ public class PersonVisaController {
     // =====================================================
 
     @GetMapping("/person/{personId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and " +
                     "@personVisaService.isOwner(#personId))"
     )
@@ -68,8 +70,9 @@ public class PersonVisaController {
     // =====================================================
 
     @PutMapping("/{visaId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR', 'STUDENT')"
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD', 'STUDENT')"
     )
     public ResponseEntity<PersonVisaDto> updateVisa(
             @PathVariable Long visaId,
@@ -96,8 +99,9 @@ public class PersonVisaController {
     // =====================================================
 
     @DeleteMapping("/{visaId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR', 'STUDENT')"
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD', 'STUDENT')"
     )
     public ResponseEntity<Void> deleteVisa(
             @PathVariable Long visaId) {

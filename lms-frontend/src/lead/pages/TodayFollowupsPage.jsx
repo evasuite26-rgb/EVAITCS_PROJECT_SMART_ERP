@@ -4,6 +4,13 @@ import {
     useState
 } from "react";
 
+// Added by Srishti Nigam - 25 Nov 2026 - Global toast notifications
+import { useToast } from "../../shared/components/ToastContext";
+import {
+    parseUtcDateTime,
+    formatUtcDateTime,formatPhoneNumber
+} from "../../shared/utils/formatDate";
+
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -26,11 +33,14 @@ import {
 import PageTitle from "../../shared/components/PageTitle";
 
 import "../styles/lead.css";
+// Added by Srishti Nigam - 24 Nov 2026 - isCounsellorRole helper (COUNSELLOR_TEAM_LEAD)
+import { isCounsellorRole } from "../../shared/utils/constants";
 
 
 function TodayFollowupsPage() {
 
     const navigate = useNavigate();
+    const { showToast } = useToast();
 
 
     // =====================================
@@ -54,12 +64,121 @@ function TodayFollowupsPage() {
 
 
     // =====================================
+    // TODAY BOUNDARY GUARD
+    // =====================================
+    //
+    // BUSINESS RULE:
+    //
+    // Today's Followups page par sirf AAJ ka reminder
+    // dikhna chahiye.
+    //
+    // Ek missed reminder (e.g. 17 Sep 6:00 PM) 18 Sep ko
+    // SIRF Pending page ka item hai - Today ka nahi.
+    //
+    // Backend already isi rule par filter karta hai.
+    // Ye client-side guard purane/galat data ke liye hai
+    // taki aisa koi card Today par render hi na ho.
+    // =====================================
+
+    const isTodayCard =
+        (item) => {
+
+            if (!item) {
+                return false;
+            }
+
+            const todayStart = new Date();
+            todayStart.setUTCHours(0, 0, 0, 0);
+
+            const tomorrowStart = new Date(todayStart);
+            tomorrowStart.setUTCDate(tomorrowStart.getUTCDate() + 1);
+
+            const fallsToday =
+                (value) => {
+
+                    if (!value) {
+                        return false;
+                    }
+
+                    const parsedDate = parseUtcDateTime(value);
+
+                    if (!parsedDate) {
+                        return false;
+                    }
+
+                    const time = parsedDate.getTime();
+
+                    return (
+                        time >= todayStart.getTime()
+                        &&
+                        time < tomorrowStart.getTime()
+                    );
+                };
+
+            // Primary / display reminder of the card
+            if (fallsToday(item.reminderTime)) {
+                return true;
+            }
+
+            if (fallsToday(item.highestPriorityReminderTime)) {
+                return true;
+            }
+
+            // Any reminder inside this lead's own history
+            if (Array.isArray(item.pendingFollowups)) {
+
+                return item.pendingFollowups.some(
+                    (entry) =>
+                        fallsToday(entry?.reminderTime)
+                );
+            }
+
+            return false;
+        };
+
+
+    // =====================================
     // LOAD TODAY FOLLOWUPS
     // =====================================
 
     useEffect(() => {
 
         fetchReminders();
+
+        let midnightTimer;
+
+        const scheduleMidnightRefresh = () => {
+
+            const now = new Date();
+
+            const nextMidnight = new Date(now);
+            nextMidnight.setUTCHours(24, 0, 0, 0);
+
+            const delay = nextMidnight.getTime() - now.getTime();
+
+            midnightTimer = setTimeout(async () => {
+
+                console.log(
+                    "===== MIDNIGHT: REFRESHING TODAY FOLLOWUPS ====="
+                );
+
+                await fetchReminders();
+
+                // Schedule next midnight
+                scheduleMidnightRefresh();
+
+            }, delay);
+        };
+
+        scheduleMidnightRefresh();
+
+        return () => {
+
+            clearTimeout(
+                midnightTimer
+            );
+
+        };
 
     }, []);
 
@@ -91,283 +210,26 @@ function TodayFollowupsPage() {
                     ? data
                     : [];
 
+            // Backend already returns ONE CARD PER LEAD with the business
+            // rules applied: missed reminders are counted separately and
+            // the next future reminder is selected as the primary reminder.
+            // Do not regroup/re-sort here; doing it in React was causing an
+            // old missed reminder to replace the actual next follow-up.
+            //
+            // Sirf ek safety filter: card ka koi bhi reminder AAJ ka hona
+            // chahiye. Purane missed reminders Pending page ka kaam hain.
+            const todayOnly =
+                list.filter(isTodayCard);
 
-            const now =
-                new Date();
+            if (todayOnly.length !== list.length) {
 
-
-            // =====================================
-            // TODAY ONLY
-            // =====================================
-
-            const todayList =
-                list.filter((item) => {
-
-                    if (!item.reminderTime) {
-
-                        return false;
-
-                    }
-
-
-                    const reminderDate =
-                        new Date(
-                            item.reminderTime
-                        );
-
-
-                    return (
-                        reminderDate.getFullYear()
-                        ===
-                        now.getFullYear()
-
-                        &&
-
-                        reminderDate.getMonth()
-                        ===
-                        now.getMonth()
-
-                        &&
-
-                        reminderDate.getDate()
-                        ===
-                        now.getDate()
-                    );
-
-                });
-
-
-            // =====================================
-            // PERSON-WISE GROUPING
-            // =====================================
-
-            const personMap =
-                new Map();
-
-
-            todayList.forEach((item) => {
-
-                const personId =
-                    item.personId;
-
-
-                if (!personId) {
-
-                    return;
-
-                }
-
-
-                // =================================
-                // FIRST RECORD
-                // =================================
-
-                if (!personMap.has(personId)) {
-
-                    personMap.set(
-                        personId,
-                        {
-                            ...item,
-
-                            pendingFollowups:
-                                Array.isArray(
-                                    item.pendingFollowups
-                                )
-                                    ? [
-                                        ...item.pendingFollowups
-                                    ]
-                                    : []
-                        }
-                    );
-
-                    return;
-
-                }
-
-
-                // =================================
-                // EXISTING PERSON
-                // =================================
-
-                const existing =
-                    personMap.get(
-                        personId
-                    );
-
-
-                const existingFollowups =
-                    Array.isArray(
-                        existing.pendingFollowups
-                    )
-                        ? existing.pendingFollowups
-                        : [];
-
-
-                const newFollowups =
-                    Array.isArray(
-                        item.pendingFollowups
-                    )
-                        ? item.pendingFollowups
-                        : [];
-
-
-                // =================================
-                // MERGE
-                // =================================
-
-                const merged = [
-                    ...existingFollowups,
-                    ...newFollowups
-                ];
-
-
-                // =================================
-                // REMOVE DUPLICATES
-                // =================================
-
-                const uniqueFollowups =
-                    Array.from(
-
-                        new Map(
-
-                            merged.map(
-                                (followup) => [
-
-                                    followup.reminderId,
-
-                                    followup
-
-                                ]
-                            )
-
-                        ).values()
-
-                    );
-
-
-                // =================================
-                // SORT BY TIME
-                // Oldest / most urgent first
-                // =================================
-
-                uniqueFollowups.sort(
-                    (a, b) => {
-
-                        const dateA =
-                            a.reminderTime
-                                ? new Date(
-                                    a.reminderTime
-                                ).getTime()
-                                : Infinity;
-
-
-                        const dateB =
-                            b.reminderTime
-                                ? new Date(
-                                    b.reminderTime
-                                ).getTime()
-                                : Infinity;
-
-
-                        return (
-                            dateA -
-                            dateB
-                        );
-
-                    }
+                console.log(
+                    "TODAY GUARD: non-today cards skipped =",
+                    list.length - todayOnly.length
                 );
+            }
 
-
-                // =================================
-                // HIGHEST / FIRST REMINDER
-                // =================================
-
-                const highest =
-                    uniqueFollowups[0];
-
-
-                personMap.set(
-                    personId,
-                    {
-
-                        ...existing,
-
-                        ...item,
-
-                        reminderId:
-                            highest?.reminderId
-                            ??
-                            existing.reminderId,
-
-                        reminderType:
-                            highest?.reminderType
-                            ??
-                            existing.reminderType,
-
-                        reminderTime:
-                            highest?.reminderTime
-                            ??
-                            existing.reminderTime,
-
-                        pendingFollowups:
-                            uniqueFollowups,
-
-                        pendingCount:
-                            uniqueFollowups.length
-
-                    }
-                );
-
-            });
-
-
-            // =====================================
-            // FINAL LIST
-            // =====================================
-
-            const grouped =
-                Array.from(
-                    personMap.values()
-                );
-
-
-            // =====================================
-            // SORT PEOPLE
-            // Most urgent first
-            // =====================================
-
-            grouped.sort(
-                (a, b) => {
-
-                    const dateA =
-                        a.reminderTime
-                            ? new Date(
-                                a.reminderTime
-                            ).getTime()
-                            : Infinity;
-
-
-                    const dateB =
-                        b.reminderTime
-                            ? new Date(
-                                b.reminderTime
-                            ).getTime()
-                            : Infinity;
-
-
-                    return (
-                        dateA -
-                        dateB
-                    );
-
-                }
-            );
-
-
-            setReminders(
-                grouped
-            );
-
+            setReminders(todayOnly);
 
         } catch (error) {
 
@@ -422,9 +284,9 @@ function TodayFollowupsPage() {
                 );
 
 
-                alert(
-                    "Reminder Completed"
-                );
+                // Added by Srishti Nigam - 25 Nov 2026
+                // Show success feedback using the global toast.
+                showToast("Reminder Completed", "success");
 
 
                 await fetchReminders();
@@ -438,9 +300,9 @@ function TodayFollowupsPage() {
                 );
 
 
-                alert(
-                    "Failed to complete reminder"
-                );
+                // Added by Srishti Nigam - 25 Nov 2026
+                // Show failure feedback using the global toast.
+                showToast("Failed to complete reminder", "error");
 
             }
 
@@ -486,8 +348,8 @@ function TodayFollowupsPage() {
 
 
             if (
-                currentRole ===
-                "COUNSELLOR"
+                // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+                isCounsellorRole(currentRole)
             ) {
 
                 navigate(
@@ -520,20 +382,14 @@ function TodayFollowupsPage() {
             }
 
 
-            const reminderDate =
-                new Date(
-                    reminderTime
-                );
+            const reminderDate = parseUtcDateTime(reminderTime);
 
+            if (!reminderDate) {
+                return "-";
+            }
 
-            const now =
-                new Date();
-
-
-            const diff =
-                reminderDate.getTime()
-                -
-                now.getTime();
+            const now = new Date();
+            const diff = reminderDate.getTime() - now.getTime();
 
 
             // =================================
@@ -600,72 +456,31 @@ function TodayFollowupsPage() {
             // TODAY UPCOMING
             // =================================
 
-            return (
-                `Today • ` +
-                reminderDate.toLocaleTimeString(
-                    [],
-                    {
-                        hour: "2-digit",
-                        minute: "2-digit"
-                    }
-                )
-            );
+            return `Today • ${formatUtcDateTime(reminderTime, {
+                hour: "2-digit",
+                minute: "2-digit",
+                day: undefined,
+                month: undefined,
+                year: undefined
+            })}`;
 
         };
 
 
     // =====================================
-    // GET PENDING LIST
+    // GET MISSED/PENDING HISTORY FOR A LEAD
     // =====================================
 
     const getPendingList =
         (item) => {
 
-            if (
-                !Array.isArray(
-                    item.pendingFollowups
-                )
-            ) {
-
+            if (!Array.isArray(item?.pendingFollowups)) {
                 return [];
-
             }
 
-
-            return item.pendingFollowups
-
-                .filter(
-                    (followup) =>
-                        !followup.completed
-                )
-
-                .sort(
-                    (a, b) => {
-
-                        const dateA =
-                            a.reminderTime
-                                ? new Date(
-                                    a.reminderTime
-                                ).getTime()
-                                : Infinity;
-
-
-                        const dateB =
-                            b.reminderTime
-                                ? new Date(
-                                    b.reminderTime
-                                ).getTime()
-                                : Infinity;
-
-
-                        return (
-                            dateA -
-                            dateB
-                        );
-
-                    }
-                );
-
+            // Backend sends only missed/overdue reminders here.
+            // Keep the order supplied by the backend (oldest first).
+            return item.pendingFollowups;
         };
 
 
@@ -859,147 +674,139 @@ function TodayFollowupsPage() {
 
                             <thead>
 
-                                <tr>
+                            <tr>
 
-                                    <th>
-                                        Name
-                                    </th>
+                                <th>
+                                    Name
+                                </th>
 
-                                    <th>
-                                        Email
-                                    </th>
+                                <th>
+                                    Email
+                                </th>
 
-                                    <th>
-                                        Status
-                                    </th>
+                                <th>
+                                    Status
+                                </th>
 
-                                    <th>
-                                        Next Followup
-                                    </th>
+                                <th>
+                                    Next Followup
+                                </th>
 
-                                    <th>
-                                        Pending
-                                    </th>
+                                <th>
+                                    Pending
+                                </th>
 
-                                    <th>
-                                        Reminder Status
-                                    </th>
+                                <th>
+                                    Reminder Status
+                                </th>
 
-                                    <th>
-                                        View
-                                    </th>
+                                <th>
+                                    View
+                                </th>
 
-                                    <th>
-                                        Action
-                                    </th>
+                                <th>
+                                    Action
+                                </th>
 
-                                </tr>
+                            </tr>
 
                             </thead>
 
 
                             <tbody>
 
-                                {reminders.map(
-                                    (item) => {
+                            {reminders.map(
+                                (item) => {
 
-                                        const reminderDate =
-                                            item.reminderTime
-                                                ? new Date(
-                                                    item.reminderTime
-                                                )
-                                                : null;
+                                    const reminderDate = item.reminderTime
+                                        ? parseUtcDateTime(item.reminderTime)
+                                        : null;
 
+                                    const isOverdue =
+                                        reminderDate != null &&
+                                        reminderDate.getTime() < Date.now();
 
-                                        const isOverdue =
-                                            reminderDate
-                                            &&
-                                            reminderDate.getTime()
-                                            <
-                                            new Date().getTime();
+                                    const pendingList =
+                                        getPendingList(
+                                            item
+                                        );
 
 
-                                        const pendingList =
-                                            getPendingList(
-                                                item
-                                            );
+                                    const pendingCount =
+                                        item.pendingCount
+                                        ??
+                                        pendingList.length;
 
 
-                                        const pendingCount =
-                                            item.pendingCount
-                                            ??
-                                            pendingList.length;
+                                    const isExpanded =
+                                        expandedPerson
+                                        ===
+                                        item.personId;
 
 
-                                        const isExpanded =
-                                            expandedPerson
-                                            ===
-                                            item.personId;
+                                    /*
+                                     * IMPORTANT:
+                                     *
+                                     * The Fragment itself is
+                                     * the direct child of map().
+                                     *
+                                     * Therefore the key MUST
+                                     * be on Fragment, not on
+                                     * the <tr>.
+                                     */
 
+                                    return (
 
-                                        /*
-                                         * IMPORTANT:
-                                         *
-                                         * The Fragment itself is
-                                         * the direct child of map().
-                                         *
-                                         * Therefore the key MUST
-                                         * be on Fragment, not on
-                                         * the <tr>.
-                                         */
+                                        <Fragment
+                                            key={
+                                                item.personId
+                                            }
+                                        >
 
-                                        return (
+                                            {/* ================================= */}
+                                            {/* MAIN ROW */}
+                                            {/* ================================= */}
 
-                                            <Fragment
-                                                key={
-                                                    item.personId
-                                                }
-                                            >
+                                            <tr>
 
-                                                {/* ================================= */}
-                                                {/* MAIN ROW */}
-                                                {/* ================================= */}
+                                                {/* NAME */}
 
-                                                <tr>
+                                                <td>
 
-                                                    {/* NAME */}
+                                                    <strong>
 
-                                                    <td>
-
-                                                        <strong>
-
-                                                            {[
+                                                        {[
                                                                 item.firstName,
                                                                 item.middleName,
                                                                 item.lastName
                                                             ]
                                                                 .filter(Boolean)
                                                                 .join(" ")
-                                                                ||
-                                                                "-"
-                                                            }
-
-                                                        </strong>
-
-                                                    </td>
-
-
-                                                    {/* EMAIL */}
-
-                                                    <td>
-
-                                                        {
-                                                            item.email
                                                             ||
                                                             "-"
                                                         }
 
-                                                    </td>
+                                                    </strong>
+
+                                                </td>
 
 
-                                                    {/* LEAD STATUS */}
+                                                {/* EMAIL */}
 
-                                                    <td>
+                                                <td>
+
+                                                    {
+                                                        item.email
+                                                        ||
+                                                        "-"
+                                                    }
+
+                                                </td>
+
+
+                                                {/* LEAD STATUS */}
+
+                                                <td>
 
                                                         <span
                                                             className="status-badge"
@@ -1013,45 +820,45 @@ function TodayFollowupsPage() {
 
                                                         </span>
 
-                                                    </td>
+                                                </td>
 
 
-                                                    {/* NEXT FOLLOWUP */}
+                                                {/* NEXT FOLLOWUP */}
 
-                                                    <td>
+                                                <td>
 
-                                                        <strong
-                                                            className={
-                                                                isOverdue
-                                                                    ? "status-overdue"
-                                                                    : "status-upcoming"
-                                                            }
-                                                        >
+                                                    <strong
+                                                        className={
+                                                            isOverdue
+                                                                ? "status-overdue"
+                                                                : "status-upcoming"
+                                                        }
+                                                    >
 
-                                                            {
-                                                                formatReminderTime(
-                                                                    item.reminderTime
-                                                                )
-                                                            }
+                                                        {
+                                                            formatReminderTime(
+                                                                item.reminderTime
+                                                            )
+                                                        }
 
-                                                        </strong>
+                                                    </strong>
 
-                                                    </td>
+                                                </td>
 
 
-                                                    {/* PENDING COUNT */}
+                                                {/* PENDING COUNT */}
 
-                                                    <td>
+                                                <td>
 
-                                                        <button
-                                                            type="button"
-                                                            className="pending-count-btn"
-                                                            onClick={() =>
-                                                                togglePending(
-                                                                    item.personId
-                                                                )
-                                                            }
-                                                        >
+                                                    <button
+                                                        type="button"
+                                                        className="pending-count-btn"
+                                                        onClick={() =>
+                                                            togglePending(
+                                                                item.personId
+                                                            )
+                                                        }
+                                                    >
 
                                                             <span>
                                                                 {
@@ -1059,38 +866,38 @@ function TodayFollowupsPage() {
                                                                 }
                                                             </span>
 
-                                                            <span>
+                                                        <span>
                                                                 Pending
                                                             </span>
 
-                                                            {
-                                                                isExpanded
+                                                        {
+                                                            isExpanded
 
-                                                                    ? (
+                                                                ? (
 
-                                                                        <FiChevronUp
-                                                                            size={15}
-                                                                        />
+                                                                    <FiChevronUp
+                                                                        size={15}
+                                                                    />
 
-                                                                    )
+                                                                )
 
-                                                                    : (
+                                                                : (
 
-                                                                        <FiChevronDown
-                                                                            size={15}
-                                                                        />
+                                                                    <FiChevronDown
+                                                                        size={15}
+                                                                    />
 
-                                                                    )
-                                                            }
+                                                                )
+                                                        }
 
-                                                        </button>
+                                                    </button>
 
-                                                    </td>
+                                                </td>
 
 
-                                                    {/* REMINDER STATUS */}
+                                                {/* REMINDER STATUS */}
 
-                                                    <td>
+                                                <td>
 
                                                         <span
                                                             className={
@@ -1108,38 +915,43 @@ function TodayFollowupsPage() {
 
                                                         </span>
 
-                                                    </td>
+                                                </td>
 
 
-                                                    {/* VIEW LEAD */}
+                                                {/* VIEW LEAD */}
 
-                                                    <td>
+                                                <td>
 
-                                                        <button
-                                                            type="button"
-                                                            className="secondary-btn view-lead-btn"
-                                                            onClick={() =>
-                                                                handleViewLead(
-                                                                    item.personId
-                                                                )
-                                                            }
-                                                        >
+                                                    <button
+                                                        type="button"
+                                                        className="secondary-btn view-lead-btn"
+                                                        onClick={() =>
+                                                            handleViewLead(
+                                                                item.personId
+                                                            )
+                                                        }
+                                                    >
 
-                                                            <FiExternalLink
-                                                                size={15}
-                                                            />
+                                                        <FiExternalLink
+                                                            size={15}
+                                                        />
 
-                                                            View Lead
+                                                        View Lead
 
-                                                        </button>
+                                                    </button>
 
-                                                    </td>
+                                                </td>
 
 
-                                                    {/* COMPLETE */}
+                                                {/* COMPLETE NEXT FOLLOW-UP */}
 
-                                                    <td>
+                                                <td>
 
+                                                    {item.reminderStatus === "MISSED" || item.completed ? (
+                                                        <span className="status-overdue">
+                                                                Missed
+                                                            </span>
+                                                    ) : (
                                                         <button
                                                             type="button"
                                                             className="primary-btn complete-btn"
@@ -1149,136 +961,123 @@ function TodayFollowupsPage() {
                                                                 )
                                                             }
                                                         >
-
-                                                            <FiCheck
-                                                                size={15}
-                                                            />
-
+                                                            <FiCheck size={15} />
                                                             Complete
-
                                                         </button>
+                                                    )}
 
-                                                    </td>
+                                                </td>
 
-                                                </tr>
-
-
-                                                {/* ================================= */}
-                                                {/* EXPANDED FOLLOWUPS */}
-                                                {/* ================================= */}
-
-                                                {isExpanded && (
-
-                                                    <tr>
-
-                                                        <td
-                                                            colSpan="8"
-                                                            className="pending-details-cell"
-                                                        >
-
-                                                            <div className="pending-followups-list">
+                                            </tr>
 
 
-                                                                {/* =================================
+                                            {/* ================================= */}
+                                            {/* EXPANDED FOLLOWUPS */}
+                                            {/* ================================= */}
+
+                                            {isExpanded && (
+
+                                                <tr>
+
+                                                    <td
+                                                        colSpan="8"
+                                                        className="pending-details-cell"
+                                                    >
+
+                                                        <div className="pending-followups-list">
+
+
+                                                            {/* =================================
                                                                    TITLE
                                                                 ================================= */}
 
-                                                                <div className="pending-details-title">
+                                                            <div className="pending-details-title">
 
-                                                                    <strong>
+                                                                <strong>
 
-                                                                        {
-                                                                            pendingCount
-                                                                        }
+                                                                    {
+                                                                        pendingCount
+                                                                    }
 
-                                                                        {" "}
+                                                                    {" "}
 
-                                                                        Followups for
+                                                                    Followups for
 
-                                                                        {" "}
+                                                                    {" "}
 
-                                                                        {[
+                                                                    {[
                                                                             item.firstName,
                                                                             item.middleName,
                                                                             item.lastName
                                                                         ]
                                                                             .filter(Boolean)
                                                                             .join(" ")
-                                                                            ||
-                                                                            "-"
-                                                                        }
+                                                                        ||
+                                                                        "-"
+                                                                    }
 
-                                                                    </strong>
+                                                                </strong>
 
-                                                                </div>
+                                                            </div>
 
 
-                                                                {/* =================================
+                                                            {/* =================================
                                                                    LIST
                                                                 ================================= */}
 
-                                                                {pendingList.length === 0 ? (
+                                                            {pendingList.length === 0 ? (
 
-                                                                    <div>
+                                                                <div>
 
-                                                                        No pending
-                                                                        followups.
+                                                                    No missed
+                                                                    followups.
 
-                                                                    </div>
+                                                                </div>
 
-                                                                ) : (
+                                                            ) : (
 
-                                                                    pendingList.map(
-                                                                        (
-                                                                            followup,
-                                                                            index
-                                                                        ) => {
+                                                                pendingList.map(
+                                                                    (
+                                                                        followup,
+                                                                        index
+                                                                    ) => {
 
-                                                                            const followupDate =
-                                                                                followup.reminderTime
-                                                                                    ? new Date(
-                                                                                        followup.reminderTime
-                                                                                    )
-                                                                                    : null;
+                                                                        const followupDate = followup.reminderTime
+                                                                            ? parseUtcDateTime(followup.reminderTime)
+                                                                            : null;
 
+                                                                        const overdue =
+                                                                            followupDate != null &&
+                                                                            followupDate.getTime() < Date.now();
+                                                                        return (
 
-                                                                            const overdue =
-                                                                                followupDate
-                                                                                &&
-                                                                                followupDate.getTime()
-                                                                                <
-                                                                                new Date().getTime();
-
-
-                                                                            return (
-
-                                                                                <div
-                                                                                    className="pending-followup-item"
-                                                                                    key={
-                                                                                        followup.reminderId
-                                                                                    }
-                                                                                >
+                                                                            <div
+                                                                                className="pending-followup-item"
+                                                                                key={
+                                                                                    followup.reminderId
+                                                                                }
+                                                                            >
 
 
-                                                                                    {/* NUMBER */}
+                                                                                {/* NUMBER */}
 
-                                                                                    <div>
+                                                                                <div>
 
-                                                                                        <strong>
+                                                                                    <strong>
 
-                                                                                            #
-                                                                                            {
-                                                                                                index + 1
-                                                                                            }
+                                                                                        #
+                                                                                        {
+                                                                                            index + 1
+                                                                                        }
 
-                                                                                        </strong>
+                                                                                    </strong>
 
-                                                                                    </div>
+                                                                                </div>
 
 
-                                                                                    {/* TYPE */}
+                                                                                {/* TYPE */}
 
-                                                                                    <div className="pending-followup-type">
+                                                                                <div className="pending-followup-type">
 
                                                                                         <span className="pending-type-icon">
 
@@ -1290,7 +1089,7 @@ function TodayFollowupsPage() {
 
                                                                                         </span>
 
-                                                                                        <span>
+                                                                                    <span>
 
                                                                                             {
                                                                                                 followup.reminderType
@@ -1298,18 +1097,18 @@ function TodayFollowupsPage() {
 
                                                                                         </span>
 
-                                                                                    </div>
+                                                                                </div>
 
 
-                                                                                    {/* TIME */}
+                                                                                {/* TIME */}
 
-                                                                                    <span
-                                                                                        className={
-                                                                                            overdue
-                                                                                                ? "status-overdue"
-                                                                                                : "status-upcoming"
-                                                                                        }
-                                                                                    >
+                                                                                <span
+                                                                                    className={
+                                                                                        overdue
+                                                                                            ? "status-overdue"
+                                                                                            : "status-upcoming"
+                                                                                    }
+                                                                                >
 
                                                                                         {
                                                                                             formatReminderTime(
@@ -1320,70 +1119,56 @@ function TodayFollowupsPage() {
                                                                                     </span>
 
 
-                                                                                    {/* VIEW */}
+                                                                                {/* VIEW */}
 
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        className="secondary-btn view-lead-btn"
-                                                                                        onClick={() =>
-                                                                                            handleViewLead(
-                                                                                                item.personId
-                                                                                            )
-                                                                                        }
-                                                                                    >
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="secondary-btn view-lead-btn"
+                                                                                    onClick={() =>
+                                                                                        handleViewLead(
+                                                                                            item.personId
+                                                                                        )
+                                                                                    }
+                                                                                >
 
-                                                                                        <FiExternalLink
-                                                                                            size={15}
-                                                                                        />
+                                                                                    <FiExternalLink
+                                                                                        size={15}
+                                                                                    />
 
-                                                                                        View Lead
+                                                                                    View Lead
 
-                                                                                    </button>
+                                                                                </button>
 
 
-                                                                                    {/* COMPLETE */}
+                                                                                {/* MISSED STATUS */}
 
-                                                                                    <button
-                                                                                        type="button"
-                                                                                        className="primary-btn complete-btn"
-                                                                                        onClick={() =>
-                                                                                            handleComplete(
-                                                                                                followup.reminderId
-                                                                                            )
-                                                                                        }
-                                                                                    >
+                                                                                <span className="status-overdue">
+                                                                                        {followup.reminderStatus || "MISSED"}
+                                                                                    </span>
 
-                                                                                        <FiCheck
-                                                                                            size={15}
-                                                                                        />
+                                                                            </div>
 
-                                                                                        Complete
+                                                                        );
 
-                                                                                    </button>
+                                                                    }
+                                                                )
 
-                                                                                </div>
+                                                            )}
 
-                                                                            );
+                                                        </div>
 
-                                                                        }
-                                                                    )
+                                                    </td>
 
-                                                                )}
+                                                </tr>
 
-                                                            </div>
+                                            )}
 
-                                                        </td>
+                                        </Fragment>
 
-                                                    </tr>
+                                    );
 
-                                                )}
-
-                                            </Fragment>
-
-                                        );
-
-                                    }
-                                )}
+                                }
+                            )}
 
                             </tbody>
 

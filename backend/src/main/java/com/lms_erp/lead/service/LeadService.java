@@ -1,4 +1,5 @@
 package com.lms_erp.lead.service;
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.common.util.NameFormatterUtil;
 import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.exception.HttpException;
@@ -66,8 +67,6 @@ public class LeadService {
     private final LeadActivityRepository leadActivityRepository;
     private final FollowupRepository followupRepository;
     private final NotificationRepository notificationRepository;
-
-    private final LeadScoreService leadScoreService;
 
 
     private final CurrentUserService currentUserService;
@@ -251,19 +250,7 @@ public class LeadService {
             employee = currentEmployee;
         }
 
-
-        // =====================================================
-        // ADMIN CREATES LEAD
-        //
-        // ADMIN MUST SELECT A COUNSELLOR.
-        //
-        // employeePersonId comes from:
-        //
-        // CreateLeadRequest.employeePersonId
-        //
-        // =====================================================
-
-        else if (currentUserService.hasRole("ADMIN")) {
+        else if (currentUserService.hasAdminAccess()) {
 
             if (request.getEmployeePersonId() == null) {
 
@@ -429,15 +416,6 @@ public class LeadService {
                         + employee.getPerson().getFirstName()
                         + " "
                         + employee.getPerson().getLastName()
-        );
-
-
-        // =====================================================
-        // INITIAL SCORE
-        // =====================================================
-
-        leadScoreService.createInitialScore(
-                savedLead.getPersonId()
         );
 
 
@@ -880,7 +858,7 @@ public class LeadService {
 
         notification.setIsRead(false);
 
-        notification.setCreatedAt(LocalDateTime.now());
+        notification.setCreatedAt(UtcDateTime.now());
 
         notificationRepository.save(notification);
     }
@@ -1238,6 +1216,28 @@ public class LeadService {
 
         return leadRepository
                 .findAssignedLeadsByEmployee(employeePersonId)
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<LeadResponse> getMyLeads(
+            LocalDateTime start,
+            LocalDateTime end
+    ) {
+
+        Long employeePersonId =
+                currentUserService
+                        .getCurrentEmployee()
+                        .getPersonId();
+
+        return leadRepository
+                .findAssignedLeadsByEmployeeBetween(
+                        employeePersonId,
+                        start,
+                        end
+                )
                 .stream()
                 .map(this::mapToResponse)
                 .toList();

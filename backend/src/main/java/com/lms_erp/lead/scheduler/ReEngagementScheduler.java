@@ -1,5 +1,6 @@
 package com.lms_erp.lead.scheduler;
 
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.lead.entity.Lead;
 import com.lms_erp.lead.entity.LeadStatusMaster;
 import com.lms_erp.lead.enums.LeadPriority;
@@ -31,7 +32,7 @@ public class ReEngagementScheduler {
     @Scheduled(cron = "0 0 0 * * ?")
     public void reEngageOldLeads() {
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = UtcDateTime.now();
 
         List<Lead> leads =
                 leadRepository.findArchivedLeadsForReEngagement(now);
@@ -70,7 +71,7 @@ public class ReEngagementScheduler {
             // =====================================
 
             lead.setNextFollowupDate(
-                    LocalDateTime.now().plusDays(2)
+                    UtcDateTime.now().plusDays(2)
             );
 
             leadRepository.save(lead);

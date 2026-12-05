@@ -1,5 +1,6 @@
 package com.lms_erp.lead.controller;
 
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.lead.dto.CreateLeadRequest;
 import com.lms_erp.lead.dto.LeadActivityResponse;
 import com.lms_erp.lead.dto.LeadAssignmentResponse;
@@ -33,7 +34,8 @@ public class LeadController {
     // =====================================================
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<LeadResponse> createLead(
             @Valid
             @RequestBody CreateLeadRequest request
@@ -54,7 +56,7 @@ public class LeadController {
     // =====================================================
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<List<LeadResponse>> getAllLeads() {
 
         return ResponseEntity.ok(
@@ -63,35 +65,52 @@ public class LeadController {
     }
 
 
-    // =====================================================
-    // GET MY LEADS
-    //
-    // ADMIN:
-    //     Shows leads currently assigned to admin.
-    //
-    // COUNSELLOR:
-    //     Shows leads currently assigned to that counsellor.
-    //
-    // IMPORTANT:
-    // This is based on LeadAssignment, NOT createdBy.
-    // =====================================================
-
     @GetMapping("/my-leads")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
-    public ResponseEntity<List<LeadResponse>> getMyLeads() {
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
+    public ResponseEntity<List<LeadResponse>> getMyLeads(
+            @RequestParam(required = false)
+            String fromDate,
+
+            @RequestParam(required = false)
+            String toDate
+    ) {
+
+        // Default behaviour: only the last 7 days.
+        // Explicit dates can be supplied when an older range
+        // needs to be searched.
+        LocalDateTime end =
+                UtcDateTime.now();
+
+        LocalDateTime start =
+                end.minusDays(7);
+
+        if (fromDate != null && !fromDate.isBlank()) {
+            start =
+                    LocalDate
+                            .parse(fromDate)
+                            .atStartOfDay();
+        }
+
+        if (toDate != null && !toDate.isBlank()) {
+            end =
+                    LocalDate
+                            .parse(toDate)
+                            .plusDays(1)
+                            .atStartOfDay();
+        }
 
         return ResponseEntity.ok(
-                leadService.getMyLeads()
+                leadService.getMyLeads(
+                        start,
+                        end
+                )
         );
     }
 
-
-    // =====================================================
-    // GET LEAD BY PERSON ID
-    // =====================================================
-
     @GetMapping("/{personId}")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<LeadResponse> getLeadById(
             @PathVariable Long personId
     ) {
@@ -107,7 +126,8 @@ public class LeadController {
     // =====================================================
 
     @PutMapping("/{leadId}/status")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<String> updateLeadStatus(
             @PathVariable Long leadId,
 
@@ -132,7 +152,7 @@ public class LeadController {
     // =====================================================
 
     @PutMapping("/{leadId}/archive")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<String> archiveLead(
             @PathVariable Long leadId
     ) {
@@ -156,7 +176,7 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/search")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<List<LeadResponse>> searchLeads(
             @RequestParam String keyword
     ) {
@@ -179,7 +199,8 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/filter")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadResponse>> filterLeads(
 
             @RequestParam(required = false)
@@ -254,7 +275,7 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/status/{status}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<List<LeadResponse>> getLeadsByStatus(
             @PathVariable String status
     ) {
@@ -271,7 +292,8 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/my-leads/status/{status}")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadResponse>> getMyLeadsByStatus(
             @PathVariable String status
     ) {
@@ -290,7 +312,7 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/re-engagement")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<List<LeadResponse>> getReEngagementLeads() {
 
         return ResponseEntity.ok(
@@ -308,7 +330,8 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/my-re-engagement")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadResponse>> getMyReEngagementLeads() {
 
         return ResponseEntity.ok(
@@ -325,7 +348,7 @@ public class LeadController {
     // =====================================================
 
     @PutMapping("/{leadId}/assign/{employeePersonId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<String> assignLead(
 
             @PathVariable Long leadId,
@@ -349,7 +372,8 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/{leadId}/status-history")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadStatusHistoryResponse>> getStatusHistory(
             @PathVariable Long leadId
     ) {
@@ -365,7 +389,8 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/{leadId}/assignment-history")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadAssignmentResponse>> getAssignmentHistory(
             @PathVariable Long leadId
     ) {
@@ -381,7 +406,8 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/{personId}/activities")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadActivityResponse>> getActivities(
             @PathVariable Long personId
     ) {
@@ -397,7 +423,8 @@ public class LeadController {
     // =====================================================
 
     @PutMapping("/{leadId}/application-started")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<String> applicationStarted(
             @PathVariable Long leadId
     ) {
@@ -418,7 +445,7 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/interested")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<List<LeadResponse>> getInterestedLeads() {
 
         return ResponseEntity.ok(
@@ -436,7 +463,8 @@ public class LeadController {
     // =====================================================
 
     @GetMapping("/my-interested")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadResponse>> getMyInterestedLeads() {
 
         return ResponseEntity.ok(
@@ -445,7 +473,7 @@ public class LeadController {
     }
 
     @GetMapping("/interested/filter")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<List<LeadResponse>> filterInterestedLeads(
 
             @RequestParam(required = false)
@@ -487,7 +515,8 @@ public class LeadController {
 
 
     @GetMapping("/my-interested/filter")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadResponse>> filterMyInterestedLeads(
 
             @RequestParam(required = false)
@@ -528,7 +557,7 @@ public class LeadController {
     }
 
     @GetMapping("/re-engagement/filter")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGEMENT')")
     public ResponseEntity<List<LeadResponse>> filterReEngagementLeads(
 
             @RequestParam(required = false)
@@ -574,7 +603,8 @@ public class LeadController {
 
 
     @GetMapping("/my-re-engagement/filter")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<LeadResponse>> filterMyReEngagementLeads(
 
             @RequestParam(required = false)

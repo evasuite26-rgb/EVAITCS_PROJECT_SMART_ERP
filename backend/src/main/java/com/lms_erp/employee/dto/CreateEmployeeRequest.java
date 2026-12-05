@@ -13,25 +13,23 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class CreateEmployeeRequest {
-
-    // =====================================================
-    // PERSON DETAILS
-    // =====================================================
-
-    private String firstName;
+  private String firstName;
     private String middleName;
     private String lastName;
 
     private Long genderId;
     private Year birthYear;
     private Long nationalityId;
-    private Boolean isMarried;
+ private String employeeCode;
+    private String workEmail;
 
-    // =====================================================
-    // EMPLOYEE DETAILS
-    // =====================================================
+    // Admin-defined initial password. Validated and BCrypt-hashed by the
+    // backend; never persisted as plain text and excluded from toString().
+    @ToString.Exclude
+    private String password;
 
-    private String employeeCode;
+    @ToString.Exclude
+    private String confirmPassword;
 
     private LocalDate joiningDate;
 
@@ -42,7 +40,7 @@ public class CreateEmployeeRequest {
 
     private Long employeeStatusId;
     private Long workModeId;
-    private Long shiftId;
+
     private Long locationId;
 
     private LocalDate probationEndDate;
@@ -62,10 +60,5 @@ public class CreateEmployeeRequest {
     private List<PersonDocumentDto> documents;
 
     private List<PersonWorkExperienceDto> workExperiences;
-
-    // =====================================================
-    // EMERGENCY CONTACTS
-    // =====================================================
-
-    private List<PersonEmergencyContactRequest> emergencyContacts;
+ private List<PersonEmergencyContactRequest> emergencyContacts;
 }

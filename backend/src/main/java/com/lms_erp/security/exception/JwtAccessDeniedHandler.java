@@ -1,6 +1,7 @@
 package com.lms_erp.security.exception;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.config.properties.SecurityConfigProperties;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -56,7 +57,7 @@ public class JwtAccessDeniedHandler implements AccessDeniedHandler {
             AccessDeniedException accessDeniedException) {
 
         Map<String, Object> errorDetails = new HashMap<>();
-        errorDetails.put("timestamp", LocalDateTime.now().toString());
+        errorDetails.put("timestamp", UtcDateTime.now().toString());
         errorDetails.put("status", HttpStatus.FORBIDDEN.value());
         errorDetails.put("error", "Forbidden");
 

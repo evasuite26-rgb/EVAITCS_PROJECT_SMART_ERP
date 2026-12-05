@@ -23,6 +23,8 @@ public class TrainerBatchDetailsResponse {
 
     private Long graduatedStudentCount;
 
+    private Long placedStudentCount;
+
     private LocalDate startDate;
 
     private LocalDate endDate;
@@ -35,6 +37,7 @@ public class TrainerBatchDetailsResponse {
             String batchStatus,
             Long enrolledStudentCount,
             Long graduatedStudentCount,
+            Long placedStudentCount,
             LocalDate startDate,
             LocalDate endDate
     ) {
@@ -44,6 +47,7 @@ public class TrainerBatchDetailsResponse {
         this.batchStatus = batchStatus;
         this.enrolledStudentCount = enrolledStudentCount;
         this.graduatedStudentCount = graduatedStudentCount;
+        this.placedStudentCount = placedStudentCount;
         this.startDate = startDate;
         this.endDate = endDate;
     }

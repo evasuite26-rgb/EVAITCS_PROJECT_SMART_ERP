@@ -22,7 +22,7 @@
     --accent-red: #dc2626;
     --accent-red-light: #fef2f2;
 
-    --border-color: #e2e8f0;
+    --border-color: #cbd5e1;
     --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
@@ -646,7 +646,372 @@
 }
 
 /* ==========================================================================
-   8. RESPONSIVE BREAKPOINTS
+   8. SYSTEM NOTIFICATIONS CARD FIX
+   ========================================================================== */
+.system-notification-card {
+    --sn-blue: #2563eb;
+    --sn-blue-bg: #eff6ff;
+    --sn-shadow-hover: 0 8px 20px -4px rgba(15, 23, 42, 0.08);
+
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 14px !important;
+    padding: 16px !important;
+    background-color: #ffffff !important;
+    border: 1px solid var(--neutral-200, #e2e8f0) !important;
+    border-radius: 12px !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+.system-notification-card:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: var(--sn-shadow-hover) !important;
+    border-color: var(--neutral-300, #cbd5e1) !important;
+}
+
+.system-notification-card:focus-visible {
+    outline: 2px solid var(--sn-blue) !important;
+    outline-offset: 2px !important;
+}
+
+.system-notification-card.unread {
+    border-left: 4px solid var(--sn-blue) !important;
+    background-color: #f8fafc !important;
+}
+
+.system-notification-card.read {
+    opacity: 0.9 !important;
+    background-color: #ffffff !important;
+}
+
+.system-notification-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 10px !important;
+    background-color: var(--sn-blue-bg) !important;
+    color: var(--sn-blue) !important;
+}
+
+.system-notification-content {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+}
+
+.system-notification-title-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+
+.system-notification-title-row h3 {
+    margin: 0 !important;
+    font-size: 0.95rem !important;
+    font-weight: 600 !important;
+    color: #0f172a !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+}
+
+.system-notification-dot {
+    flex-shrink: 0 !important;
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    background-color: var(--sn-blue) !important;
+}
+
+.system-notification-content p {
+    margin: 2px 0 6px 0 !important;
+    font-size: 0.85rem !important;
+    line-height: 1.4 !important;
+    color: #475569 !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+}
+
+.system-notification-date {
+    font-size: 0.75rem !important;
+    font-weight: 500 !important;
+    color: #94a3b8 !important;
+    margin-bottom: 6px !important;
+}
+
+.system-notification-actions {
+    display: flex !important;
+    width: 100% !important;
+    margin-top: 6px !important;
+}
+
+.schedule-notification-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: auto !important;
+    height: 30px !important;
+    padding: 20px 18px !important;
+    border: 1.5px solid #2563eb !important; /* Blue border */
+    border-radius: 7px !important; /* Smooth rounded corners */
+    background: transparent !important; /* Transparent background */
+    color: #2563eb !important; /* Blue text color */
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    transition: all 0.2s ease !important;
+}
+
+/* Hover Effect: blue background aur subtle change */
+.schedule-notification-btn:hover {
+    background: #eff6ff !important; /* Light blue background on hover */
+    border-color: #1d4ed8 !important;
+    color: #1d4ed8 !important;
+}
+
+.schedule-notification-btn:active {
+    transform: translateY(1px) !important;
+}
+
+.meeting-notification-status {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    padding: 8px 12px !important;
+    margin-top: 6px !important;
+    border-radius: 6px !important;
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #475569 !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    box-sizing: border-box !important;
+}
+
+/* ==========================================================================
+   9. ASSESSMENT SCHEDULING FOR BATCHES (added from friend's CSS)
+   ========================================================================== */
+
+/* ---- Base styles ---- */
+.assessment-batch-section {
+    margin-top: 8px;
+}
+
+.assessment-batch-grid {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)) !important;
+}
+
+.assessment-batch-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid #dbe3ef;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.assessment-batch-card.unread {
+    border-left: 4px solid #2563eb;
+}
+
+.assessment-batch-card.read {
+    opacity: 0.92;
+}
+
+.assessment-batch-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.assessment-batch-card-header h3 {
+    margin: 5px 0 0;
+    font-size: 17px;
+    color: #0f172a;
+}
+
+.assessment-batch-label {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #2563eb;
+}
+
+.assessment-batch-name {
+    margin: 0;
+    font-weight: 700;
+    color: #334155;
+    line-height: 1.45;
+}
+
+.assessment-batch-message {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.assessment-batch-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.assessment-schedule-btn {
+    width: fit-content;
+    margin-top: 3px;
+}
+
+.assessment-empty-card {
+    padding: 28px 20px;
+}
+
+/* ---- Compact overrides (less spacing) ---- */
+.assessment-batch-section {
+    margin-top: 4px !important;
+}
+
+.assessment-batch-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+    gap: 10px !important;
+}
+
+.assessment-batch-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px !important;
+    padding: 12px 14px !important;
+    background: #ffffff !important;
+    border: 1px solid var(--border-color, #cbd5e1) !important;
+    border-radius: 8px !important;
+    transition: all 0.15s ease !important;
+}
+
+.assessment-batch-card:hover {
+    border-color: #94a3b8 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05) !important;
+}
+
+.assessment-batch-card.unread {
+    border-left: 4px solid var(--accent-blue, #2563eb) !important;
+}
+
+.assessment-batch-card.read {
+    opacity: 0.85;
+    background-color: var(--neutral-100, #f8fafc) !important;
+}
+
+.assessment-batch-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px !important;
+}
+
+.assessment-batch-label {
+    display: inline-block;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    color: var(--accent-blue, #2563eb) !important;
+    background-color: var(--accent-blue-light, #eff6ff) !important;
+    padding: 2px 6px !important;
+    border-radius: 4px !important;
+    text-transform: uppercase !important;
+}
+
+.assessment-batch-card-header h3 {
+    margin: 4px 0 0 0 !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--neutral-900, #0f172a) !important;
+    line-height: 1.2 !important;
+}
+
+.assessment-batch-name {
+    margin: 0 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: var(--neutral-700, #334155) !important;
+    line-height: 1.35 !important;
+}
+
+.assessment-batch-message {
+    margin: 0 !important;
+    color: var(--neutral-500, #64748b) !important;
+    font-size: 11.5px !important;
+    line-height: 1.4 !important;
+    background-color: var(--neutral-100, #f8fafc) !important;
+    padding: 6px 8px !important;
+    border-radius: 5px !important;
+}
+
+.assessment-batch-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px !important;
+    color: var(--neutral-500, #64748b) !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    padding-top: 2px !important;
+}
+
+.assessment-schedule-btn {
+    width: 100% !important;
+    height: 32px !important;
+    margin-top: 2px !important;
+    background-color: var(--accent-blue, #2563eb) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 6px !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    transition: background-color 0.15s ease !important;
+}
+
+.assessment-schedule-btn:hover {
+    background-color: var(--accent-blue-hover, #1d4ed8) !important;
+}
+
+.assessment-empty-card {
+    padding: 18px 14px !important;
+}
+
+/* ==========================================================================
+   10. RESPONSIVE BREAKPOINTS
    ========================================================================== */
 @media (max-width: 1024px) {
     .notification-grid {
@@ -663,3 +1028,368 @@
         grid-template-columns: 1fr !important;
     }
 }
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 25 Nov 2026 - Responsive layout (all screen sizes)
+   (existing rules use !important, so the responsive overrides do too)
+   ========================================================================== */
+
+.notification-grid > *,
+.assessment-batch-grid > *,
+.notification-summary > * {
+    min-width: 0;
+}
+
+@media (min-width: 1600px) {
+    .notification-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+    }
+}
+
+@media (max-width: 1200px) {
+    .notifications-page {
+        padding: 0 18px 18px 18px !important;
+    }
+}
+
+@media (max-width: 1024px) {
+    .notifications-card-wrapper {
+        gap: 18px !important;
+    }
+
+    .assessment-batch-grid {
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .notifications-page {
+        padding: 0 12px 12px 12px !important;
+    }
+
+    .notifications-card-wrapper .card-header {
+        flex-wrap: wrap !important;
+        gap: 10px !important;
+    }
+
+    .notification-summary {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+        gap: 10px !important;
+    }
+
+    .assessment-batch-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .assessment-batch-card-header {
+        flex-wrap: wrap;
+    }
+
+    .system-notification-card {
+        padding: 12px !important;
+        gap: 10px !important;
+    }
+
+    .system-notification-title-row {
+        flex-wrap: wrap !important;
+    }
+
+    .system-notification-title-row h3 {
+        white-space: normal !important;
+    }
+
+    .reminder-footer {
+        flex-wrap: wrap !important;
+    }
+
+    .inline-assign-actions {
+        flex-wrap: wrap !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .notifications-page {
+        padding: 0 8px 8px 8px !important;
+    }
+
+    .notification-summary {
+        grid-template-columns: 1fr 1fr !important;
+    }
+
+    .notification-summary .summary-card {
+        padding: 10px 12px !important;
+    }
+
+    .notification-summary .summary-icon {
+        width: 34px !important;
+        height: 34px !important;
+    }
+
+    .notifications-card-wrapper .refresh-btn,
+    .notifications-card-wrapper .back-btn {
+        flex: 1 1 auto !important;
+    }
+
+    .system-notification-icon {
+        width: 34px !important;
+        height: 34px !important;
+    }
+
+    .admin-escalation-actions button {
+        flex: 1 1 100% !important;
+    }
+
+    .reminder-footer button,
+    .inline-assign-actions button,
+    .schedule-notification-btn,
+    .assessment-schedule-btn {
+        flex: 1 1 100% !important;
+    }
+
+    .assessment-batch-card {
+        padding: 12px !important;
+    }
+}
+
+
+/* ==========================================================================
+   10. NOTIFICATION FEED  (professional list instead of square boxes)
+   Colour comes from .nt-<tone> (see notificationTones.css):
+   application=blue, assessment=violet, meeting=teal, reminder=amber,
+   enrolled=green, alert=red.
+   ========================================================================== */
+
+.notification-grid.notification-feed {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+}
+
+.notification-feed .system-notification-card {
+    position: relative !important;
+    align-items: center !important;
+    gap: 16px !important;
+    padding: 16px 20px 16px 22px !important;
+    background-color: #ffffff !important;
+    border: 1px solid #e5eaf1 !important;
+    border-left: 1px solid #e5eaf1 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    cursor: default !important;
+}
+
+/* coloured accent rail on the left edge */
+.notification-feed .system-notification-card::before {
+    content: "" !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 12px !important;
+    bottom: 12px !important;
+    width: 4px !important;
+    border-radius: 0 4px 4px 0 !important;
+    background: var(--nt-accent, #475569) !important;
+}
+
+.notification-feed .system-notification-card:hover {
+    transform: none !important;
+    border-color: var(--nt-ring, #cbd5e1) !important;
+    box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12) !important;
+}
+
+/* unread = soft tinted background, read = plain white and calmer */
+.notification-feed .system-notification-card.unread {
+    border-left: 1px solid #e5eaf1 !important;
+    background: linear-gradient(90deg, var(--nt-soft, #f8fafc) 0%, #ffffff 55%) !important;
+}
+
+.notification-feed .system-notification-card.read {
+    opacity: 1 !important;
+    background-color: #ffffff !important;
+}
+
+.notification-feed .system-notification-card.read::before {
+    opacity: 0.35 !important;
+}
+
+/* round, coloured icon */
+.notification-feed .system-notification-icon {
+    align-self: flex-start !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    background-color: var(--nt-soft, #f1f5f9) !important;
+    color: var(--nt-accent, #475569) !important;
+    border: 1px solid var(--nt-ring, #cbd5e1) !important;
+}
+
+.notification-feed .system-notification-content {
+    gap: 2px !important;
+}
+
+.notification-feed .system-notification-title-row h3 {
+    font-size: 0.98rem !important;
+    font-weight: 650 !important;
+    color: #0f172a !important;
+}
+
+.notification-feed .system-notification-meta {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex-shrink: 0 !important;
+}
+
+.notification-feed .system-notification-dot {
+    width: 9px !important;
+    height: 9px !important;
+    background-color: var(--nt-accent, #2563eb) !important;
+    box-shadow: 0 0 0 3px var(--nt-soft, #eff6ff) !important;
+}
+
+.notification-feed .system-notification-content p {
+    margin: 2px 0 4px 0 !important;
+    font-size: 0.875rem !important;
+    line-height: 1.5 !important;
+    color: #475569 !important;
+}
+
+.notification-feed .system-notification-date {
+    margin-bottom: 0 !important;
+    font-size: 0.75rem !important;
+    color: #94a3b8 !important;
+}
+
+.notification-feed .system-notification-actions {
+    margin-top: 10px !important;
+    gap: 8px !important;
+}
+
+/* action button: filled with the notification colour */
+.notification-feed .schedule-notification-btn {
+    height: 34px !important;
+    padding: 0 16px !important;
+    border: 1px solid var(--nt-accent, #2563eb) !important;
+    border-radius: 8px !important;
+    background: var(--nt-accent, #2563eb) !important;
+    color: #ffffff !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12) !important;
+}
+
+.notification-feed .schedule-notification-btn:hover {
+    background: var(--nt-text, #1d4ed8) !important;
+    border-color: var(--nt-text, #1d4ed8) !important;
+    color: #ffffff !important;
+}
+
+.notification-feed .meeting-notification-status {
+    width: auto !important;
+    background: var(--nt-soft, #f1f5f9) !important;
+    border: 1px solid var(--nt-ring, #cbd5e1) !important;
+    color: var(--nt-text, #475569) !important;
+    border-radius: 8px !important;
+}
+
+@media (max-width: 768px) {
+    .notification-feed .system-notification-card {
+        align-items: flex-start !important;
+        gap: 12px !important;
+        padding: 14px 14px 14px 18px !important;
+    }
+
+    .notification-feed .system-notification-icon {
+        width: 38px !important;
+        height: 38px !important;
+    }
+
+    .notification-feed .system-notification-title-row {
+        flex-wrap: wrap !important;
+    }
+}
+
+/* ==========================================================================
+   NOTIFICATION TONES
+   One colour per kind of notification so the user knows what it is about
+   at a glance. Pipeline:  application -> assessment -> meeting -> enrolled
+   Shared by the Notifications page and the bell dropdown.
+   ========================================================================== */
+
+.nt-application { --nt-accent: #2563eb; --nt-soft: #eff6ff; --nt-ring: #bfdbfe; --nt-text: #1d4ed8; }
+.nt-assessment  { --nt-accent: #7c3aed; --nt-soft: #f5f3ff; --nt-ring: #ddd6fe; --nt-text: #6d28d9; }
+.nt-meeting     { --nt-accent: #0d9488; --nt-soft: #f0fdfa; --nt-ring: #99f6e4; --nt-text: #0f766e; }
+.nt-reminder    { --nt-accent: #d97706; --nt-soft: #fffbeb; --nt-ring: #fde68a; --nt-text: #b45309; }
+.nt-enrolled    { --nt-accent: #16a34a; --nt-soft: #f0fdf4; --nt-ring: #bbf7d0; --nt-text: #15803d; }
+.nt-lead        { --nt-accent: #0284c7; --nt-soft: #f0f9ff; --nt-ring: #bae6fd; --nt-text: #0369a1; }
+.nt-followup    { --nt-accent: #ea580c; --nt-soft: #fff7ed; --nt-ring: #fed7aa; --nt-text: #c2410c; }
+.nt-alert       { --nt-accent: #dc2626; --nt-soft: #fef2f2; --nt-ring: #fecaca; --nt-text: #b91c1c; }
+.nt-sales       { --nt-accent: #0891b2; --nt-soft: #ecfeff; --nt-ring: #a5f3fc; --nt-text: #0e7490; }
+.nt-default     { --nt-accent: #475569; --nt-soft: #f1f5f9; --nt-ring: #cbd5e1; --nt-text: #334155; }
+
+/* Small label chip: "New Application", "Meeting", "Enrolled" ... */
+.nt-chip {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--nt-soft);
+    color: var(--nt-text);
+    border: 1px solid var(--nt-ring);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   BELL DROPDOWN
+   -------------------------------------------------------------------------- */
+.notification-hover-item[class*="nt-"] {
+    position: relative;
+    padding-left: 18px;
+}
+
+.notification-hover-item[class*="nt-"]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--nt-accent);
+}
+
+.notification-hover-item[class*="nt-"] .notification-hover-item-icon {
+    background: var(--nt-soft);
+    color: var(--nt-accent);
+    border-radius: 50%;
+    border: 1px solid var(--nt-ring);
+}
+
+.notification-hover-item-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+}
+
+.notification-hover-item-title-row .notification-hover-item-title {
+    margin-bottom: 0;
+}
+
+.notification-hover-item[class*="nt-"] .notification-hover-action {
+    border-color: var(--nt-ring);
+    color: var(--nt-text);
+    background: var(--nt-soft);
+}
+
+.notification-hover-item[class*="nt-"] .notification-hover-action:hover {
+    background: var(--nt-accent);
+    border-color: var(--nt-accent);
+    color: #ffffff;
+}
+

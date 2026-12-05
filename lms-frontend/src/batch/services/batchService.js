@@ -92,7 +92,7 @@ export const getBatchDashboard =
 
 
 
-    export const getActivePrograms =
+export const getActivePrograms =
     async () => {
 
         const response =
@@ -118,6 +118,19 @@ export const getAllTrainers =
         return response;
     };
 
+
+// =========================
+// GET EXTERNAL TRAINERS
+// =========================
+
+export const getExternalTrainers = async () => {
+    const response = await api.get(
+        `${BASE_URL}/external-trainers`
+    );
+
+    return response;
+};
+
 // =========================
 // ASSIGN TRAINER
 // =========================
@@ -134,6 +147,8 @@ export const assignTrainer =
         return response;
     };
 
+
+
 // =========================
 // GENERATE BATCH CODE
 // =========================
@@ -149,7 +164,7 @@ export const generateBatchCode =
         return response;
     };
 
-    export const getAvailableTrainers = async () => {
+export const getAvailableTrainers = async () => {
 
     const response = await api.get(
         "/api/batches/trainers/available"
@@ -166,6 +181,39 @@ export const getAvailableTrainersForEdit = async (batchId) => {
 
     return response;
 };
+export const getAvailableTrainersByDate = (startDate, endDate) => {
+    return api.get(`${BASE_URL}/trainers/available-by-date`, {
+        params: {
+            startDate,
+            endDate
+        }
+    });
+};
+
+// Assign the first published curriculum version to a batch.
+export const assignBatchCurriculum = async (batchId, data) => {
+    const response = await api.post(
+        `${BASE_URL}/${batchId}/curriculum/assign`,
+        data
+    );
+    return response;
+};
+
+// Explicitly migrate a batch to another curriculum version.
+export const migrateBatchCurriculum = async (batchId, data) => {
+    const response = await api.patch(
+        `${BASE_URL}/${batchId}/curriculum/migrate`,
+        data
+    );
+
+    return response;
+};
+
+// Get the curriculum currently assigned to a batch.
+export const getBatchCurriculum = async (batchId) => {
+    return api.get(`${BASE_URL}/${batchId}/curriculum`);
+};
+
 
 // =========================
 // EXPORT
@@ -177,16 +225,44 @@ const batchService = {
     getAllBatches,
     getBatchDetails,
     updateBatch,
-
-
+    getBatchCurriculum,
+    assignBatchCurriculum,
+    getAvailableTrainersByDate,
+    getExternalTrainers,
     assignTrainer,
     getAllTrainers,
 
     getBatchDashboard,
 
     getActivePrograms,
-
+    migrateBatchCurriculum,
     generateBatchCode
+};
+
+// =========================
+// STUDENT BATCH TRANSFER
+// =========================
+
+export const getTransferOptions = async (batchId, personId) => {
+    const response = await api.get(
+        `${BASE_URL}/${batchId}/students/${personId}/transfer-options`
+    );
+    return response.data;
+};
+
+export const transferStudentBatch = async (batchId, personId, data) => {
+    const response = await api.post(
+        `${BASE_URL}/${batchId}/students/${personId}/transfer`,
+        data
+    );
+    return response.data;
+};
+
+export const getBatchTransferHistory = async (batchId) => {
+    const response = await api.get(
+        `${BASE_URL}/${batchId}/transfer-history`
+    );
+    return response.data;
 };
 
 export default batchService;

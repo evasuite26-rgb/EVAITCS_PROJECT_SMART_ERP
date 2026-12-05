@@ -4,6 +4,7 @@ import com.lms_erp.person.dto.PersonAddressDto;
 import com.lms_erp.person.dto.PersonDocumentDto;
 import com.lms_erp.person.dto.PersonEmergencyContactResponse;
 import com.lms_erp.person.dto.PersonVisaDto;
+import com.lms_erp.student.enums.MeetingStatus;
 import lombok.Builder;
 import lombok.Data;
 
@@ -23,10 +24,11 @@ public class StudentApplicationResponse {
     private String lastName;
 
     private Long genderId;
+    private String gender;
     private Long nationalityId;
-
+    private String nationality;
     private Integer birthYear;
-    private Boolean isMarried;
+
 
     // CONTACT
 
@@ -52,9 +54,8 @@ public class StudentApplicationResponse {
     private Integer currentStep;
 
     // ADDRESS
-
-    private String houseNumber;
     private String addressLine;
+    private String addressLine2;
     private String city;
     private String state;
     private String country;
@@ -66,15 +67,11 @@ public class StudentApplicationResponse {
 
     private String visaType;
     private String eadType;
+    private String otherEadType;
     private LocalDate visaExpiryDate;
 
     private List<PersonVisaDto> visas;
 
-    // DOCUMENTS
-
-    private String resume;
-    private String transcript;
-    private String idProof;
 
     private List<PersonDocumentDto> documents;
 
@@ -89,8 +86,22 @@ public class StudentApplicationResponse {
     // EMERGENCY CONTACT
 
     private List<PersonEmergencyContactResponse> emergencyContacts;
-
-    // INVITATION
-
     private boolean invitationSent;
+
+    private Boolean meetingScheduled;
+    private Long meetingId;
+    private MeetingStatus meetingStatus;
+
+    private Long technicalMeetingId;
+    private MeetingStatus technicalMeetingStatus;
+
+    private Long finalReviewMeetingId;
+    private MeetingStatus finalReviewMeetingStatus;
+
+    // True when an Admin approved a "Convert to Employee" request for this student.
+    private Boolean employeeConversionApproved;
+
+    private boolean technicalAssessmentCompleted;
+    private boolean counsellorCommunicationCompleted;
+    private boolean finalReviewCommunicationCompleted;
 }

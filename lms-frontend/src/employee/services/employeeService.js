@@ -17,6 +17,13 @@ const getEmployeeById = (personId) => {
 };
 
 // =====================================================
+// GET EMPLOYEE UPDATE HISTORY
+// =====================================================
+const getEmployeeUpdateHistory = (personId) => {
+  return api.get(`${BASE_URL}/${personId}/history`);
+};
+
+// =====================================================
 // CREATE EMPLOYEE
 // =====================================================
 const createEmployee = (employeeData) => {
@@ -61,6 +68,7 @@ const employeeService = {
   getAllEmployees,
   getMyProfile,
   getEmployeeById,
+  getEmployeeUpdateHistory,
   createEmployee,
   updateEmployee,
   deleteEmployee,

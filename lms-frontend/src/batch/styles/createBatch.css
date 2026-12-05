@@ -291,3 +291,66 @@
         transform: translateY(0);
     }
 }
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+/* The container is shifted left with a negative margin on large screens only;
+   on smaller screens that shift pushed the form partly off-screen. */
+@media (max-width: 1200px) {
+    .create-batch-container {
+        margin-left: 0;
+        padding: 0 24px;
+    }
+}
+
+@media (max-width: 768px) {
+    .create-batch-container {
+        margin-left: 0;
+    }
+
+    .form-actions-footer {
+        justify-content: stretch;
+        padding: 16px 20px 20px;
+    }
+
+    .submit-form-btn {
+        width: 100%;
+    }
+
+    .form-status-alert {
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 480px) {
+    .create-batch-container {
+        padding: 0 8px;
+    }
+
+    .form-card-wrapper {
+        border-radius: 12px;
+    }
+
+    .form-title,
+    .form-card-wrapper > h1 {
+        padding: 16px;
+        font-size: 20px;
+    }
+
+    .form-fields-grid {
+        padding: 16px;
+        gap: 14px;
+    }
+
+    .form-group input,
+    .form-group select {
+        height: 44px;
+    }
+
+    .auto-date-badge {
+        white-space: normal;
+    }
+}

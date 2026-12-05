@@ -1,5 +1,6 @@
 package com.lms_erp.student.entity;
 
+import com.lms_erp.common.UtcDateTime;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -113,7 +114,7 @@ public class ProfileChangeRequest {
     protected void onCreate() {
 
         if (createdAt == null) {
-            createdAt = LocalDateTime.now();
+            createdAt = UtcDateTime.now();
         }
 
         if (status == null || status.isBlank()) {

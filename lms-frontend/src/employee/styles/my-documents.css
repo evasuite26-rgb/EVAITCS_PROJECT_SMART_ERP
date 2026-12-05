@@ -1,0 +1,33 @@
+.my-documents-page{max-width:1440px;margin:0 auto;padding:28px clamp(16px,3vw,36px) 36px;color:#172033;box-sizing:border-box}.my-documents-page *{box-sizing:border-box}.my-documents-header{display:flex;align-items:center;gap:18px;margin-bottom:24px}.my-documents-title-icon{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(135deg,#e8efff,#f0eaff);color:#3569e8;font-size:27px}.my-documents-heading{flex:1;min-width:0}.my-documents-eyebrow{margin:0 0 5px;font-size:11px;font-weight:800;letter-spacing:1.3px;color:#5478c9}.my-documents-heading h1{font-size:clamp(24px,2.4vw,32px);line-height:1.2;margin:0 0 7px;font-weight:800;color:#16213a}.my-documents-heading>p:last-child{margin:0;color:#6b7891;font-size:14px;line-height:1.6}.my-documents-refresh{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #dce4f2;border-radius:11px;background:#fff;color:#345fba;font-weight:700;cursor:pointer;white-space:nowrap}.my-documents-refresh:disabled{opacity:.6}.my-documents-progress-card{padding:20px 22px;margin-bottom:22px;background:#fff;border:1px solid #e5ebf5;border-radius:17px;box-shadow:0 6px 22px rgba(26,48,91,.045)}.my-documents-progress-card>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:12px}.my-documents-progress-label{font-weight:700;color:#273651;font-size:14px}.my-documents-progress-card strong{color:#2f63d7;font-size:15px}.my-documents-progress-track{height:8px;margin:14px 0 10px;border-radius:99px;background:#edf1f8;overflow:hidden}.my-documents-progress-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#477cf4,#8c72f4);transition:width .25s ease}.my-documents-progress-card p{margin:0;color:#758198;font-size:12px;line-height:1.6}.my-documents-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.my-document-card{min-width:0;background:#fff;border:1px solid #e3e9f3;border-radius:17px;padding:20px;box-shadow:0 5px 20px rgba(26,48,91,.035);transition:border-color .2s,transform .2s}.my-document-card:hover{border-color:#c5d4f3;transform:translateY(-1px)}.my-document-card.is-uploaded{border-color:#cdebdc}.my-document-card-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.my-document-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#eef3ff;color:#416fe1;font-size:20px}.my-document-status{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:99px;font-size:11px;font-weight:800;white-space:nowrap}.status-uploaded{color:#16804b;background:#e9f8ef}.status-pending{color:#a5670a;background:#fff4dc}.status-optional{color:#66738a;background:#f0f3f8}.my-document-card h2{margin:0 0 8px;font-size:17px;line-height:1.45;color:#1e2b43;display:flex;align-items:center;flex-wrap:wrap;gap:8px}.my-document-required{font-size:10px;letter-spacing:.2px;text-transform:uppercase;color:#b34a4a;background:#fff0f0;padding:4px 6px;border-radius:5px}.my-document-hint{margin:0 0 14px;min-height:36px;color:#758198;font-size:13px;line-height:1.55}.my-document-existing{display:flex;align-items:center;gap:7px;min-width:0;margin:0 0 12px;padding:9px 10px;border-radius:9px;background:#f0fbf4;color:#268052;font-size:12px}.my-document-existing span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.my-document-file-label{display:flex;align-items:center;gap:9px;min-height:43px;padding:10px 12px;border:1px dashed #c8d4e8;border-radius:10px;background:#fafcff;color:#4e6284;font-size:12px;font-weight:600;overflow:hidden;cursor:pointer}.my-document-file-label svg{flex:0 0 auto;color:#4974db;font-size:17px}.my-document-file-label:hover{border-color:#6e91e8;background:#f5f8ff}.my-document-card input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}.my-document-upload-btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;margin-top:12px;padding:11px 14px;border:0;border-radius:10px;background:#356cf0;color:#fff;font-size:13px;font-weight:750;cursor:pointer;transition:background .2s}.my-document-upload-btn:hover:not(:disabled){background:#2857ca}.my-document-upload-btn:disabled{opacity:.45;cursor:not-allowed}.my-documents-state{display:flex;justify-content:center;align-items:center;gap:10px;padding:48px 20px;color:#64738e;background:#fff;border:1px solid #e5ebf5;border-radius:16px}.my-documents-spinner{width:20px;height:20px;border:2px solid #d9e3f6;border-top-color:#3c6ee8;border-radius:50%;animation:my-doc-spin .7s linear infinite}@keyframes my-doc-spin{to{transform:rotate(360deg)}}.my-documents-error{display:flex;align-items:center;gap:10px;padding:15px 16px;margin-bottom:18px;border:1px solid #f3cccc;border-radius:12px;background:#fff6f6;color:#a63c3c;font-size:13px}.my-documents-error span{flex:1}.my-documents-error button{border:1px solid #e6b4b4;background:#fff;border-radius:8px;padding:7px 10px;color:#963333;font-weight:700;cursor:pointer}.my-documents-footer-note{margin:18px 2px 0;color:#8490a4;font-size:12px;line-height:1.6}@media(max-width:760px){.my-documents-page{padding:20px 14px 28px}.my-documents-header{align-items:flex-start;gap:12px;flex-wrap:wrap}.my-documents-title-icon{width:48px;height:48px;flex-basis:48px;font-size:23px}.my-documents-heading{width:calc(100% - 62px);flex:1}.my-documents-refresh{margin-left:60px}.my-documents-grid{grid-template-columns:1fr;gap:13px}.my-documents-progress-card{padding:17px}.my-document-card{padding:17px}}
+.my-documents-experience-rule{margin-top:13px;padding:11px 13px;border-radius:10px;font-size:12px;line-height:1.55}.my-documents-experience-rule.is-pending{background:#fff7e7;border:1px solid #f3dfb2;color:#865b12}.my-documents-experience-rule.is-satisfied{background:#eaf8f0;border:1px solid #c9ead7;color:#187347}
+
+
+/* ========================================================================== */
+/* Added by Srishti Nigam - 27 Nov 2026                                        */
+/* RESPONSIVE MY DOCUMENTS PAGE (all screen sizes) - font is Cambria (global)  */
+/* ========================================================================== */
+@media (min-width: 1280px) {
+    .my-documents-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .my-documents-refresh {
+        margin-left: 0;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .my-documents-heading h1 {
+        font-size: 22px;
+    }
+
+    .my-documents-error {
+        flex-wrap: wrap;
+    }
+
+    .my-documents-progress-card > div:first-child {
+        flex-wrap: wrap;
+    }
+}

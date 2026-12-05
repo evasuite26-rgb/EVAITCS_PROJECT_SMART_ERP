@@ -43,4 +43,5 @@ public interface TrainerDropRequestService {
     StudentDropRequestResponse getRequest(
             Long dropRequestId
     );
+    List<StudentDropRequestResponse> getCounselorCompletedRequests();
 }

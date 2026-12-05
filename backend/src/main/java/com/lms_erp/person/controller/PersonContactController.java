@@ -25,8 +25,9 @@ public class PersonContactController {
     // =====================================================
 
     @PostMapping
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and " +
                     "@personContactService.isOwner(#personId))"
     )
@@ -49,8 +50,9 @@ public class PersonContactController {
     // =====================================================
 
     @GetMapping
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and " +
                     "@personContactService.isOwner(#personId))"
     )
@@ -69,8 +71,9 @@ public class PersonContactController {
     // =====================================================
 
     @PutMapping("/{contactId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and " +
                     "@personContactService.isOwner(#personId))"
     )
@@ -99,8 +102,9 @@ public class PersonContactController {
     // =====================================================
 
     @DeleteMapping("/{contactId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and " +
                     "@personContactService.isOwner(#personId))"
     )

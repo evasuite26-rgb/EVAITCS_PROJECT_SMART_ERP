@@ -37,6 +37,10 @@ public class Batch {
     private Employee trainer;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "counselor_person_id")
+    private Employee counsellor;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "batch_status_id", nullable = false)
     private BatchStatusMaster batchStatus;
 
@@ -52,14 +56,22 @@ public class Batch {
     @Column(name = "max_students")
     private Integer maxStudents;
 
-    @Column(name = "current_strength")
-    @Builder.Default
-    private Integer currentStrength = 0;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_person_id")
     private Employee createdBy;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", insertable = false, updatable = false)
+    private LocalDateTime updatedAt;
+
+    // Added by Shweta - 2026-10-27
+// Admin-controlled Sales batch handover.
+
+    @Column(name = "sales_team_lead_person_id")
+    private Long salesTeamLeadPersonId;
+
+    @Column(name = "sales_handover_at")
+    private LocalDateTime salesHandoverAt;
 }

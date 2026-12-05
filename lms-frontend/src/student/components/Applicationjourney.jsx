@@ -58,8 +58,9 @@ function getStepIndex(rawStage) {
         [
             "APPROVED",
             "ENROLLED",
-            "ACTIVE",
+            "IN_CLASS",
             "COURSE_COMPLETED",
+            "GRADUATED",
             "PLACED",
             "REJECTED",
             "DROPPED",
@@ -165,8 +166,8 @@ function Stepper({ activeIndex, isRecheck }) {
                                 {done
                                     ? "✓"
                                     : flagged
-                                    ? "!"
-                                    : i + 1}
+                                        ? "!"
+                                        : i + 1}
                             </span>
 
                             {active && (
@@ -211,11 +212,11 @@ function Stepper({ activeIndex, isRecheck }) {
 ============================================================ */
 
 function ActionRequiredCard({
-    isRecheck,
-    recheckReason,
-    formStep,
-    formStepLabel,
-}) {
+                                isRecheck,
+                                recheckReason,
+                                formStep,
+                                formStepLabel,
+                            }) {
     const navigate = useNavigate();
 
     const hasStarted =
@@ -253,9 +254,9 @@ function ActionRequiredCard({
                             : "Our team requested a correction on your application. Please review and resubmit."
 
                         : hasStarted
-                        ? `You're partway through your application — currently on "${formStepLabel}". Finish the remaining steps to move to review.`
+                            ? `You're partway through your application — currently on "${formStepLabel}". Finish the remaining steps to move to review.`
 
-                        : "Your account is set up. Complete your application form so our team can review it."
+                            : "Your account is set up. Complete your application form so our team can review it."
                     }
 
                 </p>
@@ -270,8 +271,8 @@ function ActionRequiredCard({
                     {isRecheck
                         ? "Review & Resubmit"
                         : hasStarted
-                        ? "Continue Application"
-                        : "Start Application"}
+                            ? "Continue Application"
+                            : "Start Application"}
                     <span className="ej-btn-arrow">→</span>
                 </button>
 
@@ -364,8 +365,8 @@ function DecisionCard({ rawStage }) {
 ============================================================ */
 
 export default function ApplicationJourney({
-    data,
-}) {
+                                               data,
+                                           }) {
 
     const rawStage = data?.currentStage;
 

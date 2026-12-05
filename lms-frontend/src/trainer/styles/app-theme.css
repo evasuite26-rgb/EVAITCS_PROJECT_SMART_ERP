@@ -1,0 +1,238 @@
+/* ==========================================================================
+   ADMIN COUNSELLOR REVIEWED REQUESTS PAGE (Dedicated Stylesheet)
+   ========================================================================== */
+
+/* Page Container & Layout */
+.page {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 14px 18px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #334155;
+    box-sizing: border-box;
+}
+
+/* Page Header & Actions */
+.page .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.page .page-header h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    letter-spacing: -0.01em;
+}
+
+/* Header Refresh Button */
+.page .page-header .save-btn {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    background-color: #2563eb;
+    color: #ffffff;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.page .page-header .save-btn:hover {
+    background-color: #1d4ed8;
+}
+
+.page .page-header .save-btn:active {
+    transform: translateY(1px);
+}
+
+/* Loading State Text */
+.page > p {
+    padding: 24px 16px;
+    font-size: 13px;
+    color: #64748b;
+    text-align: center;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin: 12px 0;
+}
+
+/* Empty State Box */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 36px 20px;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    margin-top: 10px;
+}
+
+.empty-state h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 4px 0;
+}
+
+.empty-state p {
+    font-size: 12.5px;
+    color: #64748b;
+    margin: 0;
+}
+
+/* Table Responsive Wrapper */
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    margin-bottom: 16px;
+}
+
+/* Data Table */
+.drop-request-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 12.5px;
+    color: #334155;
+    white-space: nowrap;
+}
+
+/* Table Headers */
+.drop-request-table th {
+    background-color: #f8fafc;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+/* Table Cells */
+.drop-request-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+    color: #1e293b;
+    line-height: 1.35;
+}
+
+.drop-request-table tbody tr {
+    transition: background-color 0.12s ease;
+}
+
+.drop-request-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+.drop-request-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Recommendation Status Badges */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    white-space: nowrap;
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.status-badge.approved {
+    background-color: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+}
+
+.status-badge.rejected {
+    background-color: #fef2f2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+
+/* Action Button inside Table (View & Decide) */
+.drop-request-table td .save-btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border-radius: 5px;
+    background-color: #2563eb;
+    color: #ffffff;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.drop-request-table td .save-btn:hover {
+    background-color: #1d4ed8;
+}
+
+.drop-request-table td .save-btn:active {
+    transform: translateY(1px);
+}
+
+/* Responsive Table Breakpoint */
+@media (max-width: 768px) {
+    .page {
+        padding: 12px;
+    }
+
+    .table-container {
+        border-radius: 6px;
+    }
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+@media (max-width: 480px) {
+    .page {
+        padding: 10px;
+    }
+
+    .empty-state {
+        padding: 24px 12px;
+    }
+
+    .page .page-header {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+}

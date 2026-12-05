@@ -16,5 +16,7 @@ public interface DesignationService {
 
     List<DesignationResponse> getAllDesignations();
 
+    List<DesignationResponse> getDesignationsByDepartment(Long departmentId);
+
     void deleteDesignation(Long designationId);
 }

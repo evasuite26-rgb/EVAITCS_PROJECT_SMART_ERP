@@ -1,6 +1,7 @@
 package com.lms_erp.lead.entity;
 
 import com.lms_erp.employee.entity.Employee;
+import com.lms_erp.lead.enums.LeadImportJobStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -65,8 +66,9 @@ public class LeadImportJob {
     @Column(name = "final_records", nullable = false)
     private Integer finalRecords = 0;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
-    private String status;
+    private LeadImportJobStatus status;
 
     @Column(name = "remarks", columnDefinition = "TEXT")
     private String remarks;

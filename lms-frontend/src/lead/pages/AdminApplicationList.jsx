@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
-import "../styles/AdminStudentList.css";
+import "../styles/AdminApplication.css";
 
 export default function AdminApplicationList() {
 

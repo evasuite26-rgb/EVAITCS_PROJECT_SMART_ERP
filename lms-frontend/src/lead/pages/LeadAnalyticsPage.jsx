@@ -8,6 +8,9 @@ import { filterLeads } from "../services/leadService";
 import { getCounsellors } from "../../user/service/userService";
 
 import "../styles/lead.css";
+// Added by Srishti Nigam - 24 Nov 2026 - isCounsellorRole helper (COUNSELLOR_TEAM_LEAD)
+import { isCounsellorRole } from "../../shared/utils/constants";
+import {formatPhoneNumber} from "../../shared/utils/formatDate";
 
 
 function LeadAnalyticsPage() {
@@ -227,7 +230,8 @@ function LeadAnalyticsPage() {
       // =====================================
 
       const counsellorPersonId =
-          role === "COUNSELLOR"
+          // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+          isCounsellorRole(role)
               ? loggedInPersonId
               : selectedCounsellor || null;
 
@@ -851,12 +855,7 @@ function LeadAnalyticsPage() {
                               }
                             </td>
 
-                            <td>
-                              {
-                                  lead.phone
-                                  || "-"
-                              }
-                            </td>
+                            <td>{formatPhoneNumber(lead.phone)}</td>
 
                             <td>
 

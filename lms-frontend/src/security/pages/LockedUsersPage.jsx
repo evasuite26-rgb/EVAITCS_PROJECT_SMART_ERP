@@ -1,9 +1,12 @@
-import React, { useEffect, useState } from "react";
+
+import React, { useEffect, useState, useCallback } from "react";
 import securityService from "../services/securityService";
 import LockedUsersTable from "../components/LockedUsersTable";
+import { useToast } from "../../shared/components/ToastContext";
 import "../styles/security.css";
 
 export default function LockedUsersPage() {
+    const { showToast } = useToast();
 
     const [lockedUsers, setLockedUsers] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -12,46 +15,35 @@ export default function LockedUsersPage() {
     // ==============================
     // LOAD LOCKED USERS
     // ==============================
-
-    const loadLockedUsers = async () => {
-
+    const loadLockedUsers = useCallback(async () => {
         try {
-
             setLoading(true);
+            setError("");
 
-            const data =
-                await securityService.getLockedUsers();
+            const data = await securityService.getLockedUsers();
 
-            setLockedUsers(data);
-
+            setLockedUsers(Array.isArray(data) ? data : []);
         } catch (err) {
-
-            console.error(err);
+            console.error("Error loading locked users:", err);
 
             setError("Unable to load locked users.");
-
+            showToast("Unable to load locked users.", "error");
         } finally {
-
             setLoading(false);
         }
-    };
+    }, [showToast]);
 
     // ==============================
     // PAGE LOAD
     // ==============================
-
     useEffect(() => {
-
         loadLockedUsers();
-
-    }, []);
+    }, [loadLockedUsers]);
 
     // ==============================
     // UNLOCK USER
     // ==============================
-
     const handleUnlock = async (userId) => {
-
         const confirmUnlock = window.confirm(
             "Unlock this account?"
         );
@@ -59,103 +51,93 @@ export default function LockedUsersPage() {
         if (!confirmUnlock) return;
 
         try {
-
             await securityService.unlockUser(userId);
 
-            alert("User unlocked successfully.");
+            showToast("User unlocked successfully.", "success");
 
-            loadLockedUsers();
-
+            await loadLockedUsers();
         } catch (err) {
+            console.error("Error unlocking user:", err);
 
-            console.error(err);
-
-            alert("Unable to unlock user.");
+            showToast("Unable to unlock user.", "error");
         }
     };
 
     // ==============================
     // LOADING
     // ==============================
-
     if (loading) {
-
         return (
-
             <div className="security-page">
-
                 <h2>Security Management</h2>
-
                 <p>Loading Locked Users...</p>
-
             </div>
-
         );
     }
 
     // ==============================
     // ERROR
     // ==============================
-
     if (error) {
-
         return (
-
             <div className="security-page">
-
                 <h2>Security Management</h2>
 
                 <p className="security-error">
-
                     {error}
-
                 </p>
 
+                <button
+                    type="button"
+                    className="refresh-btn"
+                    onClick={loadLockedUsers}
+                >
+                    Retry
+                </button>
             </div>
-
         );
     }
 
     // ==============================
     // PAGE
     // ==============================
-return (
-    <div className="locked-users-page">
+    return (
+        <div className="locked-users-page">
+            <div className="security-page">
 
-        <div className="security-page">
+                <div className="security-header">
+                    <div>
+                        <h2>Locked User Accounts</h2>
 
-            <div className="security-header">
+                        <p>
+                            Accounts locked after repeated failed logins
+                            or by an administrator security policy.
+                        </p>
+                    </div>
 
-                <div>
-                    <h2>Locked User Accounts</h2>
-                    <p>Accounts locked after 3 failed login attempts.</p>
+                    <button
+                        type="button"
+                        className="refresh-btn"
+                        onClick={loadLockedUsers}
+                        disabled={loading}
+                    >
+                        Refresh
+                    </button>
                 </div>
 
-                <button
-                    className="refresh-btn"
-                    onClick={loadLockedUsers}
-                >
-                    Refresh
-                </button>
-
-            </div>
-
-            <div className="security-summary">
-
-                <div className="summary-card">
-                    <h3>{lockedUsers.length}</h3>
-                    <span>Locked Accounts</span>
+                <div className="security-summary">
+                    <div className="summary-card">
+                        <h3>{lockedUsers.length}</h3>
+                        <span>Locked Accounts</span>
+                    </div>
                 </div>
 
+                <LockedUsersTable
+                    users={lockedUsers}
+                    onUnlock={handleUnlock}
+                />
+
             </div>
-
-            <LockedUsersTable
-                users={lockedUsers}
-                onUnlock={handleUnlock}
-            />
-
         </div>
-
-    </div>
-);
+    );
 }

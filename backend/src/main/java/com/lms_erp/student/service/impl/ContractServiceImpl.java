@@ -2,6 +2,7 @@ package com.lms_erp.student.service.impl;
 
 import com.lms_erp.batch.entity.Batch;
 import com.lms_erp.batch.repository.BatchRepository;
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.lead.entity.LeadNotification;
@@ -26,7 +27,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.lms_erp.common.storage.FileStorageService;
+import com.lms_erp.person.dto.DocumentFileResponse;
 
+import org.springframework.core.io.InputStreamResource;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -44,6 +48,7 @@ public class ContractServiceImpl implements ContractService {
     private final CandidateContractRepository candidateContractRepository;
     private final NotificationRepository notificationRepository;
     private final EmployeeRepository employeeRepository;
+    private final FileStorageService fileStorageService;
 
     @Override
     public ContractResponseDto uploadContract(
@@ -75,13 +80,19 @@ public class ContractServiceImpl implements ContractService {
                 .orElseThrow(() ->
                         new RuntimeException("Person not found with id: " + uploadedByPersonId));
 
+        String storageKey = fileStorageService.upload(
+                file,
+                "contracts/batches/" + batchId
+        );
+
         try {
             Contract contract = Contract.builder()
                     .batch(batch)
                     .fileName(fileName)
                     .uploadedBy(uploadedBy)
                     .status(ContractStatus.ACTIVE)
-                    .fileData(file.getBytes())
+                    .storageKey(storageKey)
+
                     .contentType(contentType)
                     .fileSize(file.getSize())
                     .build();
@@ -92,8 +103,15 @@ public class ContractServiceImpl implements ContractService {
 
             return mapToResponse(savedContract);
 
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to save contract file.", e);
+        } catch (RuntimeException ex) {
+
+            try {
+                fileStorageService.delete(storageKey);
+            } catch (RuntimeException cleanupException) {
+                ex.addSuppressed(cleanupException);
+            }
+
+            throw ex;
         }
     }
 
@@ -278,6 +296,11 @@ public class ContractServiceImpl implements ContractService {
                     .orElseThrow(() ->
                             new RuntimeException("Person not found."));
 
+            String signatureStorageKey = fileStorageService.upload(
+                    signatureFile,
+                    "person-documents/" + personId + "/contract-signatures"
+            );
+
             try {
                 PersonDocument signatureDocument = new PersonDocument();
 
@@ -286,9 +309,7 @@ public class ContractServiceImpl implements ContractService {
                 signatureDocument.setFileName(
                         signatureFile.getOriginalFilename()
                 );
-                signatureDocument.setFileData(
-                        signatureFile.getBytes()
-                );
+                signatureDocument.setStorageKey(signatureStorageKey);
                 signatureDocument.setContentType(contentType);
                 signatureDocument.setFileSize(signatureFile.getSize());
 
@@ -300,11 +321,15 @@ public class ContractServiceImpl implements ContractService {
                                 + savedDocument.getPersonDocumentId()
                                 + "/file";
 
-            } catch (IOException e) {
-                throw new RuntimeException(
-                        "Failed to save signature file.",
-                        e
-                );
+            } catch (RuntimeException ex) {
+
+                try {
+                    fileStorageService.delete(signatureStorageKey);
+                } catch (RuntimeException cleanupException) {
+                    ex.addSuppressed(cleanupException);
+                }
+
+                throw ex;
             }
 
         } else {
@@ -316,7 +341,7 @@ public class ContractServiceImpl implements ContractService {
         candidateContract.setSignatureType(normalizedSignatureType);
         candidateContract.setSignatureData(finalSignatureData);
         candidateContract.setStatus(CandidateContractStatus.SIGNED);
-        candidateContract.setSignedAt(LocalDateTime.now());
+        candidateContract.setSignedAt(UtcDateTime.now());
 
         CandidateContract savedContract =
                 candidateContractRepository.save(candidateContract);
@@ -483,5 +508,30 @@ public class ContractServiceImpl implements ContractService {
         }
 
         return contract;
+    }
+    // Added by Shweta - 2026-11-04
+    @Override
+    @Transactional(readOnly = true)
+    public DocumentFileResponse getContractFile(Long contractId) {
+
+        Contract contract = getContractEntity(contractId);
+
+        if (contract.getStorageKey() == null
+                || contract.getStorageKey().isBlank()) {
+            throw new RuntimeException(
+                    "Contract file is not available in cloud storage."
+            );
+        }
+
+        return new DocumentFileResponse(
+                new InputStreamResource(
+                        fileStorageService.download(
+                                contract.getStorageKey()
+                        )
+                ),
+                contract.getFileName(),
+                contract.getContentType(),
+                contract.getFileSize()
+        );
     }
 }

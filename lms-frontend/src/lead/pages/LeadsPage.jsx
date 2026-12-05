@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react";
+import api from "../../api/axios";
+import FollowupModal from "../components/FollowupModal";
+import { createFollowup } from "../services/followupService";
+import { completeReminder } from "../services/reminderService";
+import { useToast } from "../../shared/components/ToastContext";
 
 import {
   getAllLeads,
@@ -13,6 +18,11 @@ import PageTitle from "../../shared/components/PageTitle";
 
 function LeadsPage() {
 
+  const { showToast } = useToast();
+  const [openFollowup, setOpenFollowup] = useState(false);
+  const [selectedLead, setSelectedLead] = useState(null);
+  const [selectedLeadReminders, setSelectedLeadReminders] = useState([]);
+
   // =====================================
   // STATE
   // =====================================
@@ -20,7 +30,7 @@ function LeadsPage() {
   const [counsellors, setCounsellors] = useState([]);
   const [leads, setLeads] = useState([]);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   // =====================================
@@ -41,8 +51,9 @@ function LeadsPage() {
 
   useEffect(() => {
 
+    // Load only counsellors on page load.
+    // Leads are fetched only when the user clicks Search.
     loadCounsellors();
-    loadAllLeads();
 
   }, []);
 
@@ -79,6 +90,60 @@ function LeadsPage() {
   // =====================================
   // LOAD ALL ACTIVE LEADS
   // =====================================
+
+  // Follow-up flow shared with My Leads.
+  const handleAddFollowup = async (lead) => {
+    if (!lead?.personId) {
+      showToast("Cannot add follow-up: lead person ID is missing", "error");
+      return;
+    }
+    setSelectedLead(lead);
+    setOpenFollowup(true);
+    try {
+      const response = await api.get(`/api/reminders/lead/${lead.personId}`);
+      setSelectedLeadReminders(Array.isArray(response.data) ? response.data : []);
+    } catch (err) {
+      console.error("Failed to load lead reminders:", err);
+      setSelectedLeadReminders([]);
+    }
+  };
+
+  const handleCloseFollowup = () => {
+    setOpenFollowup(false);
+    setSelectedLead(null);
+    setSelectedLeadReminders([]);
+  };
+
+  const handleSubmitFollowup = async (followupData) => {
+    if (!selectedLead?.personId) {
+      showToast("Cannot add follow-up: lead person ID is missing", "error");
+      return;
+    }
+    try {
+      const payload = {
+        personId: Number(selectedLead.personId),
+        employeePersonId: Number(localStorage.getItem("personId")),
+        followupType: followupData.actionType,
+        actionResult: followupData.actionResult,
+        remarks: followupData.note,
+        callbackScheduledAt: followupData.actionResult === "CALLBACK_REQUESTED" ? followupData.callbackScheduledAt : null,
+        nextFollowupAt: followupData.actionResult === "SMS_REPLIED" ? followupData.nextFollowupAt : null
+      };
+      await createFollowup(payload);
+      const openReminders = selectedLeadReminders.filter((reminder) => !reminder.completed);
+      await Promise.all(openReminders.map((reminder) =>
+          completeReminder(reminder.reminderId).catch((err) => {
+            console.error("Failed to complete reminder", reminder.reminderId, err);
+          })
+      ));
+      showToast("Follow-up added successfully", "success");
+      handleCloseFollowup();
+      await handleSearch();
+    } catch (err) {
+      console.error("Failed to save follow-up:", err);
+      showToast("Failed to save follow-up", "error");
+    }
+  };
 
   const loadAllLeads = async () => {
 
@@ -234,8 +299,11 @@ function LeadsPage() {
     setFromDate("");
     setToDate("");
 
-    // Show all active leads again
-    loadAllLeads();
+    // Do not load all leads automatically.
+    // Clear the current search results instead.
+    setLeads([]);
+    setError("");
+    setLoading(false);
 
   };
 
@@ -573,8 +641,16 @@ function LeadsPage() {
 
             <LeadTable
                 leads={leads}
+                onAddFollowup={handleAddFollowup}
             />
 
+        )}
+
+        {openFollowup && selectedLead && (
+            <FollowupModal
+                onClose={handleCloseFollowup}
+                onSubmit={handleSubmitFollowup}
+            />
         )}
 
       </div>

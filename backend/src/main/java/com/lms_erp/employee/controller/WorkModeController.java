@@ -39,6 +39,8 @@ public class WorkModeController {
         return workModeService.getWorkModeById(modeId);
     }
 
+    // Added by Srishti Nigam - 26 Nov 2026 - read-only list needed by COUNSELLOR_TEAM_LEAD on the enroll-as-employee form
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR_TEAM_LEAD')")
     @GetMapping
     public List<WorkModeResponse> getAllWorkModes() {
 

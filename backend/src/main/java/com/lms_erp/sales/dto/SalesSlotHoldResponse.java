@@ -1,0 +1,23 @@
+package com.lms_erp.sales.dto;
+import java.time.LocalDateTime;
+public record SalesSlotHoldResponse(
+        Long holdId,
+        String holdGroupId,
+        Long studentPersonId,
+        String studentName,
+        Long salesPersonId,
+        String salesPersonName,
+        Long clientId,
+        String clientName,
+        Long contactId,
+        Long clientJobId,
+        String roundType,
+        String interviewMode,
+        LocalDateTime slotStart,
+        LocalDateTime slotEnd,
+        String status,
+        LocalDateTime responseDueAt,
+        String releaseRequestReason,
+        String releaseReason,
+        Long convertedInterviewId
+) {}

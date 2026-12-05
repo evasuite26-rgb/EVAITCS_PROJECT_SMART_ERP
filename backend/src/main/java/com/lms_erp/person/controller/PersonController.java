@@ -25,7 +25,8 @@ public class PersonController {
     // =========================================================
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<PersonResponse> createPerson(
             @RequestBody PersonRequest request
     ) {
@@ -47,8 +48,9 @@ public class PersonController {
     // =========================================================
 
     @GetMapping("/{personId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and " +
                     "@personService.isOwner(#personId))"
     )
@@ -72,7 +74,8 @@ public class PersonController {
     // =========================================================
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<PersonResponse>> getAllPersons() {
 
         return ResponseEntity.ok(
@@ -95,8 +98,9 @@ public class PersonController {
     // =========================================================
 
     @PutMapping("/{personId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and " +
                     "@personService.isOwner(#personId))"
     )
@@ -124,7 +128,8 @@ public class PersonController {
     // =========================================================
 
     @DeleteMapping("/{personId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<Void> deletePerson(
             @PathVariable Long personId
     ) {

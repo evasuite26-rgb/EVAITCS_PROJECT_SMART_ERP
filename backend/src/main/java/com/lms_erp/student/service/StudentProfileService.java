@@ -1,5 +1,9 @@
 package com.lms_erp.student.service;
 
+import com.lms_erp.common.storage.FileStorageService;
+import com.lms_erp.person.dto.PersonDocumentDto;
+import com.lms_erp.person.dto.PersonEmergencyContactRequest;
+import com.lms_erp.person.dto.PersonEmergencyContactResponse;
 import com.lms_erp.person.entity.*;
 import com.lms_erp.person.repository.*;
 import com.lms_erp.student.dto.EducationRequest;
@@ -14,7 +18,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -27,13 +34,10 @@ public class StudentProfileService {
     private final PersonEducationRepository personEducationRepository;
     private final PersonWorkExperienceRepository personWorkExperienceRepository;
     private final PersonVisaRepository personVisaRepository;
+    private final PersonEmergencyContactRepository personEmergencyContactRepository;
     private final ContactTypeMasterRepository contactTypeMasterRepository;
     private final PersonContactRepository personContactRepository;
-
-    private static final String DOC_RESUME = "Resume";
-    private static final String DOC_ID_PROOF = "ID Proof";
-    private static final String DOC_TRANSCRIPT = "Transcript";
-
+    private final FileStorageService fileStorageService;
     private Person getPersonByPrimaryEmail(String email) {
         ContactTypeMaster emailType = contactTypeMasterRepository
                 .findByContactTypeName("PRIMARY_EMAIL")
@@ -65,6 +69,29 @@ public class StudentProfileService {
 
         response.setPersonId(person.getPersonId());
 
+        response.setFirstName(person.getFirstName());
+        response.setMiddleName(person.getMiddleName());
+        response.setLastName(person.getLastName());
+
+        if (person.getGender() != null) {
+            response.setGenderId(person.getGender().getGenderId());
+            response.setGender(person.getGender().getGenderName());
+        }
+
+        if (person.getNationality() != null) {
+            response.setNationalityId(person.getNationality().getNationalityId());
+            response.setNationality(person.getNationality().getNationalityName());
+        }
+
+        if (person.getBirthYear() != null) {
+            response.setBirthYear(person.getBirthYear().getValue());
+        }
+
+        response.setEmail(getEmail(person));
+        response.setAlternateEmail(getAlternateEmail(person));
+        response.setPhone(getPhone(person));
+        response.setAlternatePhone(getAlternatePhone(person));
+
         if (app.getApplicationStage() != null) {
             response.setApplicationStageId(
                     app.getApplicationStage().getApplicationStageId()
@@ -76,29 +103,43 @@ public class StudentProfileService {
 
         response.setRecheckReason(app.getRecheckReason());
 
-        response.setFirstName(person.getFirstName());
-        response.setMiddleName(person.getMiddleName());
-        response.setLastName(person.getLastName());
-        response.setEmail(getEmail(person));
-        response.setAlternateEmail(getAlternateEmail(person));
-        response.setPhone(getPhone(person));
-        response.setAlternatePhone(getAlternatePhone(person));
+        List<PersonAddress> addresses =
+                personAddressRepository.findByPersonPersonId(
+                        person.getPersonId()
+                );
+
+        if (!addresses.isEmpty()) {
+            PersonAddress address = addresses.get(0);
+            // Added by Shweta - 2026-10-29
+            response.setAddressId(address.getAddressId());
+
+            response.setAddressLine(address.getAddressLine1());
+            response.setCity(address.getCity());
+            response.setState(address.getState());
+            response.setCountry(address.getCountry());
+            response.setZipcode(address.getZipcode());
+        }
 
         List<PersonVisa> visas =
-                personVisaRepository.findByPersonPersonId(person.getPersonId());
+                personVisaRepository.findByPersonPersonId(
+                        person.getPersonId()
+                );
 
         if (!visas.isEmpty()) {
             PersonVisa visa = visas.get(0);
 
             response.setVisaType(visa.getVisaType());
             response.setEadType(visa.getEadType());
+            response.setOtherEadType(visa.getOtherEadType());
             response.setVisaExpiryDate(visa.getVisaExpiryDate());
         }
 
         List<EducationRequest> educations = new ArrayList<>();
 
         List<PersonEducation> educationEntities =
-                personEducationRepository.findByPersonPersonId(person.getPersonId());
+                personEducationRepository.findByPersonPersonId(
+                        person.getPersonId()
+                );
 
         for (PersonEducation edu : educationEntities) {
             EducationRequest dto = new EducationRequest();
@@ -108,7 +149,9 @@ public class StudentProfileService {
             dto.setFieldOfStudy(edu.getFieldOfStudy());
 
             if (edu.getPassingYear() != null) {
-                dto.setPassingYear(String.valueOf(edu.getPassingYear()));
+                dto.setPassingYear(
+                        String.valueOf(edu.getPassingYear())
+                );
             }
 
             educations.add(dto);
@@ -119,28 +162,17 @@ public class StudentProfileService {
         List<ExperienceRequest> experiences = new ArrayList<>();
 
         List<PersonWorkExperience> experienceEntities =
-                personWorkExperienceRepository.findByPersonPersonId(person.getPersonId());
+                personWorkExperienceRepository.findByPersonPersonId(
+                        person.getPersonId()
+                );
 
         for (PersonWorkExperience exp : experienceEntities) {
-
             ExperienceRequest dto = new ExperienceRequest();
 
-            dto.setCompanyName(
-                    exp.getCompanyName()
-            );
-
-            dto.setDesignation(
-                    exp.getDesignation()
-            );
-
-            dto.setStartDate(
-                    exp.getStartDate()
-            );
-
-            dto.setEndDate(
-                    exp.getEndDate()
-            );
-
+            dto.setCompanyName(exp.getCompanyName());
+            dto.setDesignation(exp.getDesignation());
+            dto.setStartDate(exp.getStartDate());
+            dto.setEndDate(exp.getEndDate());
             dto.setCurrentlyWorking(
                     Boolean.TRUE.equals(
                             exp.getCurrentlyWorking()
@@ -149,45 +181,128 @@ public class StudentProfileService {
 
             experiences.add(dto);
         }
-
         response.setExperiences(experiences);
 
-        List<PersonAddress> addresses =
-                personAddressRepository.findByPersonPersonId(person.getPersonId());
 
-        if (!addresses.isEmpty()) {
-            PersonAddress address = addresses.get(0);
+// =====================================================
+// EMERGENCY CONTACTS
+// =====================================================
 
-            response.setAddressLine(address.getAddressLine1());
-            response.setCity(address.getCity());
-            response.setState(address.getState());
-            response.setCountry(address.getCountry());
-            response.setZipcode(address.getZipcode());
-        }
+        List<PersonEmergencyContact> emergencyContactEntities =
+                personEmergencyContactRepository.findByPersonPersonId(
+                        person.getPersonId()
+                );
 
-        List<PersonDocument> documents =
-                personDocumentRepository.findByPersonPersonId(person.getPersonId());
+        List<PersonEmergencyContactResponse> emergencyContactList =
+                new ArrayList<>();
 
-        for (PersonDocument doc : documents) {
-            if (doc.getDocumentType() == null ||
-                    doc.getFileData() == null ||
-                    doc.getFileData().length == 0) {
+        for (PersonEmergencyContact contact : emergencyContactEntities) {
+
+            if (contact == null) {
                 continue;
             }
 
-            String fileUrl =
-                    "/api/person-documents/" +
-                            doc.getPersonDocumentId() +
-                            "/file";
+            PersonEmergencyContactResponse dto =
+                    new PersonEmergencyContactResponse();
 
-            if (DOC_RESUME.equals(doc.getDocumentType())) {
-                response.setResume(fileUrl);
-            } else if (DOC_ID_PROOF.equals(doc.getDocumentType())) {
-                response.setIdProof(fileUrl);
-            } else if (DOC_TRANSCRIPT.equals(doc.getDocumentType())) {
-                response.setTranscript(fileUrl);
-            }
+            dto.setEmergencyContactId(
+                    contact.getEmergencyContactId()
+            );
+
+            dto.setPersonId(
+                    person.getPersonId()
+            );
+
+            dto.setContactName(
+                    contact.getContactName()
+            );
+
+            dto.setRelationship(
+                    contact.getRelationship()
+            );
+
+            dto.setPhoneNumber(
+                    contact.getPhoneNumber()
+            );
+
+            dto.setAddressLine1(
+                    contact.getAddressLine1()
+            );
+
+            dto.setAddressLine2(
+                    contact.getAddressLine2()
+            );
+
+            dto.setCity(
+                    contact.getCity()
+            );
+
+            dto.setState(
+                    contact.getState()
+            );
+
+            dto.setCountry(
+                    contact.getCountry()
+            );
+
+            dto.setZipcode(
+                    contact.getZipcode()
+            );
+
+            dto.setCreatedAt(
+                    contact.getCreatedAt()
+            );
+
+            dto.setUpdatedAt(
+                    contact.getUpdatedAt()
+            );
+
+            emergencyContactList.add(dto);
         }
+
+        response.setEmergencyContacts(emergencyContactList);
+
+
+        List<PersonDocumentDto> documentList = new ArrayList<>();
+
+        List<PersonDocument> documents =
+                personDocumentRepository.findByPersonPersonId(
+                        person.getPersonId()
+                );
+
+        for (PersonDocument doc : documents) {
+            if (doc == null) {
+                continue;
+            }
+
+            PersonDocumentDto dto = new PersonDocumentDto();
+
+            dto.setPersonDocumentId(
+                    doc.getPersonDocumentId()
+            );
+
+            dto.setDocumentType(
+                    doc.getDocumentType()
+            );
+
+            dto.setFileName(
+                    doc.getFileName()
+            );
+
+            dto.setContentType(
+                    doc.getContentType()
+            );
+
+            dto.setFileUrl(
+                    "/api/person-documents/"
+                            + doc.getPersonDocumentId()
+                            + "/file"
+            );
+
+            documentList.add(dto);
+        }
+
+        response.setDocuments(documentList);
 
         return response;
     }
@@ -197,7 +312,8 @@ public class StudentProfileService {
             String email,
             EducationRequest request
     ) {
-        StudentApplication app = getCurrentApplication(email);
+        StudentApplication app =
+                getCurrentApplication(email);
 
         profileChangeRequestService.createRequest(
                 app.getPerson(),
@@ -213,7 +329,8 @@ public class StudentProfileService {
             String email,
             ExperienceRequest request
     ) {
-        StudentApplication app = getCurrentApplication(email);
+        StudentApplication app =
+                getCurrentApplication(email);
 
         profileChangeRequestService.createRequest(
                 app.getPerson(),
@@ -225,11 +342,55 @@ public class StudentProfileService {
     }
 
     @Transactional
+    public void updateEmergencyContact(
+            String email,
+            Long emergencyContactId,
+            PersonEmergencyContactRequest request
+    ) {
+
+        StudentApplication app =
+                getCurrentApplication(email);
+
+        if (emergencyContactId == null) {
+            throw new IllegalArgumentException(
+                    "Emergency contact ID is required"
+            );
+        }
+
+        if (request == null) {
+            throw new IllegalArgumentException(
+                    "Emergency contact data is required"
+            );
+        }
+
+        PersonEmergencyContact contact =
+                personEmergencyContactRepository
+                        .findByEmergencyContactIdAndPersonPersonId(
+                                emergencyContactId,
+                                app.getPerson().getPersonId()
+                        )
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Emergency contact not found"
+                                )
+                        );
+
+        profileChangeRequestService.createRequest(
+                app.getPerson(),
+                "EMERGENCY_CONTACT",
+                "UPDATE",
+                contact.getEmergencyContactId(),
+                request
+        );
+    }
+
+    @Transactional
     public void updatePersonal(
             String email,
             StudentProfileResponse request
     ) {
-        StudentApplication app = getCurrentApplication(email);
+        StudentApplication app =
+                getCurrentApplication(email);
 
         profileChangeRequestService.createRequest(
                 app.getPerson(),
@@ -240,16 +401,11 @@ public class StudentProfileService {
         );
     }
 
-    // =========================================================
-// UPDATE ADDRESS
-// =========================================================
-
     @Transactional
     public void updateAddress(
             String email,
             StudentProfileResponse request
     ) {
-
         StudentApplication app =
                 getCurrentApplication(email);
 
@@ -257,7 +413,7 @@ public class StudentProfileService {
                 app.getPerson(),
                 "ADDRESS",
                 "UPDATE",
-                null,
+                request.getAddressId(),
                 request
         );
     }
@@ -267,7 +423,8 @@ public class StudentProfileService {
             String email,
             StudentProfileResponse request
     ) {
-        StudentApplication app = getCurrentApplication(email);
+        StudentApplication app =
+                getCurrentApplication(email);
 
         List<PersonVisa> visas =
                 personVisaRepository.findByPersonPersonId(
@@ -286,7 +443,6 @@ public class StudentProfileService {
                 request
         );
     }
-
     @Transactional
     public void uploadDocument(
             String email,
@@ -294,123 +450,59 @@ public class StudentProfileService {
             MultipartFile file
     ) {
         if (file == null || file.isEmpty()) {
-            throw new RuntimeException(
-                    "Document file is required"
-            );
+            throw new RuntimeException("Document file is required");
         }
 
         StudentApplication app =
                 getCurrentApplication(email);
 
-        String type;
-
-        switch (documentType) {
-
-            case "resume" ->
-                    type = DOC_RESUME;
-
-            case "idProof" ->
-                    type = DOC_ID_PROOF;
-
-            case "transcript" ->
-                    type = DOC_TRANSCRIPT;
-
-            default ->
-                    throw new RuntimeException(
-                            "Invalid Document Type: " +
-                                    documentType
-                    );
+        if (documentType == null ||
+                documentType.trim().isEmpty()) {
+            throw new RuntimeException("Document Type is required");
         }
 
+        String type = documentType.trim();
+
+        List<PersonDocument> documents =
+                personDocumentRepository.findByPersonPersonId(
+                        app.getPerson().getPersonId()
+                );
+
+        PersonDocument existingDocument =
+                documents.stream()
+                        .filter(doc ->
+                                type.equalsIgnoreCase(
+                                        doc.getDocumentType()
+                                )
+                        )
+                        .findFirst()
+                        .orElse(null);
+
+        // Added by Shweta - 2026-11-04
+        String folder = "profile-change-documents/"
+                + app.getPerson().getPersonId();
+
+        String storageKey = fileStorageService.upload(
+                file,
+                folder
+        );
+
         try {
+            Map<String, Object> newData = new LinkedHashMap<>();
 
-            /*
-             * Check whether this document type already exists.
-             *
-             * If it exists:
-             *     UPDATE request
-             *
-             * If it does not exist:
-             *     ADD request
-             */
+            newData.put("documentType", type);
+            newData.put("fileName", file.getOriginalFilename());
+            newData.put("contentType", file.getContentType());
+            newData.put("fileSize", file.getSize());
+            newData.put("storageKey", storageKey);
 
-            List<PersonDocument> documents =
-                    personDocumentRepository
-                            .findByPersonPersonId(
-                                    app.getPerson()
-                                            .getPersonId()
-                            );
+            String operationType = existingDocument != null
+                    ? "UPDATE"
+                    : "ADD";
 
-            PersonDocument existingDocument =
-                    documents.stream()
-                            .filter(doc ->
-                                    type.equals(
-                                            doc.getDocumentType()
-                                    )
-                            )
-                            .findFirst()
-                            .orElse(null);
-
-            /*
-             * Convert uploaded file into Base64.
-             *
-             * The actual PersonDocument will NOT be saved now.
-             * It will be saved only after admin approval.
-             */
-
-            String base64File =
-                    java.util.Base64
-                            .getEncoder()
-                            .encodeToString(
-                                    file.getBytes()
-                            );
-
-            java.util.Map<String, Object> newData =
-                    new java.util.LinkedHashMap<>();
-
-            newData.put(
-                    "documentType",
-                    type
-            );
-
-            newData.put(
-                    "fileName",
-                    file.getOriginalFilename()
-            );
-
-            newData.put(
-                    "contentType",
-                    file.getContentType()
-            );
-
-            newData.put(
-                    "fileSize",
-                    file.getSize()
-            );
-
-            newData.put(
-                    "fileData",
-                    base64File
-            );
-
-            /*
-             * Existing document
-             *      -> UPDATE
-             *
-             * New document
-             *      -> ADD
-             */
-
-            String operationType =
-                    existingDocument != null
-                            ? "UPDATE"
-                            : "ADD";
-
-            Long targetId =
-                    existingDocument != null
-                            ? existingDocument
-                              .getPersonDocumentId()
-                            : null;
+            Long targetId = existingDocument != null
+                    ? existingDocument.getPersonDocumentId()
+                    : null;
 
             profileChangeRequestService.createRequest(
                     app.getPerson(),
@@ -420,21 +512,24 @@ public class StudentProfileService {
                     newData
             );
 
-        } catch (IOException e) {
-
-            throw new RuntimeException(
-                    "Failed to prepare document change request",
-                    e
-            );
+        } catch (RuntimeException ex) {
+            try {
+                fileStorageService.delete(storageKey);
+            } catch (RuntimeException cleanupException) {
+                ex.addSuppressed(cleanupException);
+            }
+            throw ex;
         }
     }
-
     private String getEmail(Person person) {
         return contactTypeMasterRepository
                 .findByContactTypeName("PRIMARY_EMAIL")
                 .flatMap(type ->
                         personContactRepository
-                                .findByPersonAndContactType(person, type)
+                                .findByPersonAndContactType(
+                                        person,
+                                        type
+                                )
                 )
                 .map(PersonContact::getContactValue)
                 .orElse(null);
@@ -445,7 +540,10 @@ public class StudentProfileService {
                 .findByContactTypeName("PRIMARY_PHONE")
                 .flatMap(type ->
                         personContactRepository
-                                .findByPersonAndContactType(person, type)
+                                .findByPersonAndContactType(
+                                        person,
+                                        type
+                                )
                 )
                 .map(PersonContact::getContactValue)
                 .orElse(null);
@@ -456,7 +554,10 @@ public class StudentProfileService {
                 .findByContactTypeName("ALTERNATE_EMAIL")
                 .flatMap(type ->
                         personContactRepository
-                                .findByPersonAndContactType(person, type)
+                                .findByPersonAndContactType(
+                                        person,
+                                        type
+                                )
                 )
                 .map(PersonContact::getContactValue)
                 .orElse(null);
@@ -467,7 +568,10 @@ public class StudentProfileService {
                 .findByContactTypeName("ALTERNATE_PHONE")
                 .flatMap(type ->
                         personContactRepository
-                                .findByPersonAndContactType(person, type)
+                                .findByPersonAndContactType(
+                                        person,
+                                        type
+                                )
                 )
                 .map(PersonContact::getContactValue)
                 .orElse(null);

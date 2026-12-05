@@ -5,7 +5,8 @@ import React, {
 import { useToast } from "../../shared/components/ToastContext";
 import employeeLeaveService
     from "../services/employeeLeaveService";
-
+import Sidebar from "../../shared/components/Sidebar";
+import Navbar from "../../shared/components/Navbar";
 import leaveTypeService
     from "../services/leaveTypeService";
 
@@ -13,16 +14,12 @@ import PageTitle
     from "../../shared/components/PageTitle";
 
 import "../styles/employee.css";
+import {useNavigate} from "react-router-dom";
 
 
 function ApplyLeavePage() {
 
-    // =====================================================
-    // PERSON ID
-    // =====================================================
-
-    const personId =
-        localStorage.getItem("personId");
+    const navigate = useNavigate();
 
     const { showToast } = useToast();
     // =====================================================
@@ -51,9 +48,6 @@ function ApplyLeavePage() {
         formData,
         setFormData
     ] = useState({
-
-        personId:
-            personId || "",
 
         leaveTypeId: "",
 
@@ -198,21 +192,6 @@ function ApplyLeavePage() {
 
 
             // =================================================
-            // PERSON ID CHECK
-            // =================================================
-
-            if (!personId) {
-
-                showToast(
-                    "Person ID not found. Please login again.",
-                    "error"
-                );
-
-                return;
-            }
-
-
-            // =================================================
             // DATE VALIDATION
             // =================================================
 
@@ -222,28 +201,13 @@ function ApplyLeavePage() {
             }
 
 
-            // =================================================
-            // REQUEST PAYLOAD
-            // =================================================
-
+            // Added by Shweta - 2026-11-23
+            // Backend resolves the authenticated employee from session/token.
             const payload = {
-
-                personId:
-                    Number(personId),
-
-                leaveTypeId:
-                    Number(
-                        formData.leaveTypeId
-                    ),
-
-                startDate:
-                formData.startDate,
-
-                endDate:
-                formData.endDate,
-
-                reason:
-                    formData.reason.trim()
+                leaveTypeId: Number(formData.leaveTypeId),
+                startDate: formData.startDate,
+                endDate: formData.endDate,
+                reason: formData.reason.trim()
             };
 
 
@@ -272,18 +236,10 @@ function ApplyLeavePage() {
                 // =================================================
 
                 setFormData({
-
-                    personId:
-                    personId,
-
                     leaveTypeId: "",
-
                     startDate: "",
-
                     endDate: "",
-
                     reason: ""
-
                 });
 
 
@@ -545,8 +501,7 @@ function ApplyLeavePage() {
                     className="submit-btn"
                     disabled={
                         submitting ||
-                        loadingLeaveTypes ||
-                        !personId
+                        loadingLeaveTypes
                     }
                 >
 

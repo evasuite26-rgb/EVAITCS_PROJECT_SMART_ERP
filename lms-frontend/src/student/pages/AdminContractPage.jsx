@@ -3,7 +3,7 @@ import React, {
     useRef,
     useState
 } from "react";
-
+import { formatUtcDate } from "../../shared/utils/formatDate";
 import api from "../../api/axios";
 import batchService from "../../batch/services/batchService";
 import contractService from "../services/contractService";
@@ -770,14 +770,15 @@ export default function AdminContractPage() {
                                                     borderBottom: "1px solid #e5e7eb"
                                                 }}>
 
-                                                    {
-                                                        contract.uploadedAt
-                                                            ? new Date(
-                                                                contract.uploadedAt
-                                                            ).toLocaleDateString()
-                                                            : "—"
-                                                    }
-
+                                                  {
+    contract.uploadedAt
+        ? formatUtcDate(contract.uploadedAt, {
+            hour: undefined,
+            minute: undefined,
+            second: undefined
+        })
+        : "—"
+}
                                                 </td>
 
 

@@ -59,15 +59,20 @@ public class PersonVisaServiceImpl implements PersonVisaService {
         // EAD TYPE
         // =================================================
 
-        if ("EAD".equalsIgnoreCase(
-                dto.getVisaType())) {
+        if ("EAD".equalsIgnoreCase(dto.getVisaType())) {
 
-            visa.setEadType(
-                    dto.getEadType());
+            visa.setEadType(dto.getEadType());
+
+            if ("Other".equalsIgnoreCase(dto.getEadType())) {
+                visa.setOtherEadType(dto.getOtherEadType());
+            } else {
+                visa.setOtherEadType(null);
+            }
 
         } else {
 
             visa.setEadType(null);
+            visa.setOtherEadType(null);
         }
 
 
@@ -160,15 +165,20 @@ public class PersonVisaServiceImpl implements PersonVisaService {
         // EAD TYPE
         // =================================================
 
-        if ("EAD".equalsIgnoreCase(
-                visa.getVisaType())) {
+        if ("EAD".equalsIgnoreCase(visa.getVisaType())) {
 
-            visa.setEadType(
-                    dto.getEadType());
+            visa.setEadType(dto.getEadType());
+
+            if ("Other".equalsIgnoreCase(dto.getEadType())) {
+                visa.setOtherEadType(dto.getOtherEadType());
+            } else {
+                visa.setOtherEadType(null);
+            }
 
         } else {
 
             visa.setEadType(null);
+            visa.setOtherEadType(null);
         }
 
 
@@ -256,7 +266,14 @@ public class PersonVisaServiceImpl implements PersonVisaService {
                                         .equals("ROLE_ADMIN")
                                         ||
                                         authority.getAuthority()
+                                                .equals("ROLE_MANAGEMENT")
+                                        ||
+                                        authority.getAuthority()
                                                 .equals("ROLE_COUNSELLOR")
+                                        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+                                        ||
+                                        authority.getAuthority()
+                                                .equals("ROLE_COUNSELLOR_TEAM_LEAD")
                         );
 
         if (privilegedUser) {
@@ -316,6 +333,9 @@ public class PersonVisaServiceImpl implements PersonVisaService {
 
         dto.setEadType(
                 visa.getEadType());
+
+        dto.setOtherEadType(
+                visa.getOtherEadType());
 
         dto.setVisaExpiryDate(
                 visa.getVisaExpiryDate());

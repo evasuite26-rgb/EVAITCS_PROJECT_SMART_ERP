@@ -16,7 +16,15 @@ const studentService = {
 
     getMyBatch: () =>
         api.get("/student/my-batch"),
+// for interview
+    getInterviews: () => api.get("/student/interviews"),
 
+    getMyCurriculum: () =>
+        api.get("/student/curriculum"),
+
+    // Completed assessment results belonging to the logged-in student
+    getMyAssessmentResults: () =>
+        api.get("/api/student-assessments/my-results"),
 
     // ==========================================
     // STUDENT PROFILE
@@ -65,38 +73,38 @@ const studentService = {
     // Admin / Counsellor
     // Get all PENDING profile change requests
 
-   getPendingProfileChangeRequests: () =>
-    api.get("/api/student/profile-change-requests/pending"),
+    getPendingProfileChangeRequests: () =>
+        api.get("/api/student/profile-change-requests/pending"),
 
 
     // Student
     // Get student's own profile change requests
 
-   getCandidateProfileChangeRequests: (candidatePersonId) =>
-    api.get(
-        `/api/student/profile-change-requests/candidate/${candidatePersonId}`
-    ),
+    getCandidateProfileChangeRequests: (candidatePersonId) =>
+        api.get(
+            `/api/student/profile-change-requests/candidate/${candidatePersonId}`
+        ),
 
 
     // Admin / Counsellor
     // Approve / Reject request
 
-reviewProfileChangeRequest: (
-    requestId,
-    data
-) =>
-    api.put(
-        `/api/student/profile-change-requests/${requestId}/review`,
+    reviewProfileChangeRequest: (
+        requestId,
         data
-    ),
+    ) =>
+        api.put(
+            `/api/student/profile-change-requests/${requestId}/review`,
+            data
+        ),
 
     getPendingProfileChangeDocument: requestId =>
-    api.get(
-        `/api/student/profile-change-requests/${requestId}/document`,
-        {
-            responseType: "blob"
-        }
-    ),
+        api.get(
+            `/api/student/profile-change-requests/${requestId}/document`,
+            {
+                responseType: "blob"
+            }
+        ),
 
 
     // ==========================================
@@ -110,9 +118,11 @@ reviewProfileChangeRequest: (
         window.location.href = "/";
     }
 
-    
+
 
 };
+
+
 
 
 export default studentService;

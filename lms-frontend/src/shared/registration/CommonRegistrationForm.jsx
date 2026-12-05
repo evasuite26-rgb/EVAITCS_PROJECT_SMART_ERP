@@ -32,7 +32,7 @@ function CommonRegistrationForm({
                                     formData,
                                     setFormData,
                                     handleChange,
-
+                                    errors = {},
                                     // =====================================================
                                     // COMMON MASTER DATA
                                     // =====================================================
@@ -70,6 +70,7 @@ function CommonRegistrationForm({
                                     removeVisa,
                                     addDocument,
                                     removeDocument,
+                                    replaceIdProofType,
 
                                     // =====================================================
                                     // FORM MODE
@@ -107,6 +108,7 @@ function CommonRegistrationForm({
                 nationalities={nationalities}
                 starStyle={starStyle}
                 isUpdate={isUpdate}
+                errors={errors}
             />
         );
     }
@@ -126,6 +128,7 @@ function CommonRegistrationForm({
                 isUpdate={isUpdate}
                 emailError={emailError}
                 setEmailError={setEmailError}
+                errors={errors}
             />
         );
     }
@@ -143,6 +146,7 @@ function CommonRegistrationForm({
                 handleSameAsPermanent={handleSameAsPermanent}
                 starStyle={starStyle}
                 isUpdate={isUpdate}
+                errors={errors}
             />
         );
     }
@@ -162,6 +166,7 @@ function CommonRegistrationForm({
                 removeEducation={removeEducation}
                 starStyle={starStyle}
                 isUpdate={isUpdate}
+                errors={errors}
             />
         );
     }
@@ -181,6 +186,7 @@ function CommonRegistrationForm({
                 removeExperience={removeExperience}
                 starStyle={starStyle}
                 isUpdate={isUpdate}
+                errors={errors}
             />
         );
     }
@@ -200,6 +206,8 @@ function CommonRegistrationForm({
                 removeVisa={removeVisa}
                 starStyle={starStyle}
                 isUpdate={isUpdate}
+                errors={errors}
+                nationalities={nationalities}
             />
         );
     }
@@ -208,6 +216,9 @@ function CommonRegistrationForm({
     // =====================================================
     // STEP 7 — DOCUMENTS
     // =====================================================
+
+    // Added by Srishti Nigam | 04-Dec-2026 - Document upload re-enabled on the Update Employee form
+    // (the temporary isUpdate guard is removed because the app is now deployed on AWS).
 
     if (currentStep === 7) {
         return (
@@ -218,8 +229,10 @@ function CommonRegistrationForm({
                 handleDocumentFileChange={handleDocumentFileChange}
                 addDocument={addDocument}
                 removeDocument={removeDocument}
+                replaceIdProofType={replaceIdProofType}
                 starStyle={starStyle}
                 isUpdate={isUpdate}
+                errors={errors}
             />
         );
     }
@@ -239,6 +252,7 @@ function CommonRegistrationForm({
                 }
                 starStyle={starStyle}
                 isUpdate={isUpdate}
+                errors={errors}
             />
         );
     }

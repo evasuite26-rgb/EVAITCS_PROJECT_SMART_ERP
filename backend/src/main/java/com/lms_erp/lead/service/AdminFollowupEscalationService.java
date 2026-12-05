@@ -1,5 +1,7 @@
 package com.lms_erp.lead.service;
 
+import com.lms_erp.common.UtcDateTime;
+import com.lms_erp.lead.enums.ReminderStatus;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.employee.repository.EmployeeRepository;
 
@@ -63,7 +65,7 @@ public class AdminFollowupEscalationService {
         // ADMIN CHECK
         // =================================================
 
-        if (!currentUserService.hasRole("ADMIN")) {
+        if (!currentUserService.hasAdminAccess()) {
 
             throw new RuntimeException(
                     "Only ADMIN can reset follow-up cycle."
@@ -242,12 +244,9 @@ public class AdminFollowupEscalationService {
                         ||
                         newEmployee.getDesignation().getRole() == null
                         ||
-                        !"COUNSELLOR".equalsIgnoreCase(
-                                newEmployee
-                                        .getDesignation()
-                                        .getRole()
-                                        .getRoleName()
-                        )
+                        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+                        (!"COUNSELLOR".equalsIgnoreCase(newEmployee.getDesignation().getRole().getRoleName())
+                                && !"COUNSELLOR_TEAM_LEAD".equalsIgnoreCase(newEmployee.getDesignation().getRole().getRoleName()))
         ) {
 
             throw new RuntimeException(
@@ -473,7 +472,7 @@ public class AdminFollowupEscalationService {
 
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
 
         for (ReminderSchedule reminder : reminders) {
@@ -485,7 +484,7 @@ public class AdminFollowupEscalationService {
             reminder.setIsCompleted(true);
 
             reminder.setReminderStatus(
-                    "ADMIN_RESOLVED"
+                    ReminderStatus.ADMIN_RESOLVED
             );
 
 
@@ -562,7 +561,7 @@ public class AdminFollowupEscalationService {
         // =================================================
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
 
         // =================================================
@@ -582,20 +581,13 @@ public class AdminFollowupEscalationService {
                 LeadFollowup.builder()
                         .lead(lead)
                         .employee(employee)
-                        .followupType(
-                                FollowupType.CALL
-                        )
-                        .followupStatus(
-                                FollowupStatus.PENDING
-                        )
+                        .followupType(FollowupType.CALL)
+                        .followupStatus(FollowupStatus.PENDING)
                         .remarks(remarks)
                         .scheduledAt(now)
-                        .nextFollowupAt(
-                                reminderTime
-                        )
-                        .retryCount(
-                                retryCount
-                        )
+                        .nextFollowupAt(reminderTime)
+                        .retryCount(retryCount)
+                        .actionResult("FOLLOWUP_REQUIRED")
                         .build();
 
 
@@ -619,7 +611,7 @@ public class AdminFollowupEscalationService {
                                 FollowupType.CALL.name()
                         )
                         .reminderStatus(
-                                "PENDING"
+                                ReminderStatus.PENDING
                         )
                         .isCompleted(false)
                         .notificationSent(false)

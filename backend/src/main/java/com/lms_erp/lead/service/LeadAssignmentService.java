@@ -10,6 +10,7 @@ import com.lms_erp.lead.repository.LeadRepository;
 import com.lms_erp.security.CurrentUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -76,7 +77,7 @@ public class LeadAssignmentService {
     // =========================================
     // MANUAL ASSIGNMENT
     // =========================================
-
+    @Transactional
     public void assignLead(
             Lead lead,
             Long employeePersonId

@@ -17,14 +17,9 @@ import java.util.List;
 public class LeaveStatusController {
 
     private final LeaveStatusService leaveStatusService;
-
-
-    // =====================================================
-    // CREATE
+ // CREATE
     // ADMIN ONLY
-    // =====================================================
-
-    @PostMapping
+ @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<LeaveStatusResponse> createLeaveStatus(
             @Valid

@@ -4,6 +4,10 @@ import { useNavigate } from "react-router-dom";
 import PageTitle from "../../shared/components/PageTitle";
 import SearchBar from "../components/SearchBar";
 import { getCounsellors } from "../../user/service/userService";
+import {
+  parseUtcDateTime,
+  formatUtcDateTime,formatPhoneNumber
+} from "../../shared/utils/formatDate";
 
 import {
   filterInterestedLeads,
@@ -39,6 +43,8 @@ function InterestedLeadsPage() {
   const [appliedToDate, setAppliedToDate] = useState("");
 
   const navigate = useNavigate();
+  const isAdminView =
+      role === "ADMIN" || role === "MANAGEMENT";
 
   // =====================================================
   // INITIAL LOAD
@@ -49,7 +55,7 @@ function InterestedLeadsPage() {
 
     setRole(userRole);
 
-    if (userRole === "ADMIN") {
+    if (userRole === "ADMIN" || userRole === "MANAGEMENT") {
       loadCounsellors();
     }
 
@@ -108,7 +114,7 @@ function InterestedLeadsPage() {
       // ADMIN
       // =================================================
 
-      if (userRole === "ADMIN") {
+      if (userRole === "ADMIN" || userRole === "MANAGEMENT") {
         data = await filterInterestedLeads({
           keyword:
               searchValue?.trim() || null,
@@ -297,7 +303,7 @@ function InterestedLeadsPage() {
           // =============================================
 
           if (
-              role === "ADMIN" &&
+              isAdminView &&
               appliedCounsellor
           ) {
 
@@ -333,19 +339,11 @@ function InterestedLeadsPage() {
               return false;
             }
 
-            const actionDate =
-                new Date(
-                    lead.actionPerformedAt
-                );
+            const actionDate = parseUtcDateTime(lead.actionPerformedAt);
 
-            const fromDate =
-                new Date(
-                    `${appliedFromDate}T00:00:00`
-                );
+            const fromDate = new Date(`${appliedFromDate}T00:00:00.000Z`);
 
-            if (
-                actionDate < fromDate
-            ) {
+            if (!actionDate || actionDate.getTime() < fromDate.getTime()) {
               return false;
             }
           }
@@ -363,19 +361,11 @@ function InterestedLeadsPage() {
               return false;
             }
 
-            const actionDate =
-                new Date(
-                    lead.actionPerformedAt
-                );
+            const actionDate = parseUtcDateTime(lead.actionPerformedAt);
 
-            const toDate =
-                new Date(
-                    `${appliedToDate}T23:59:59`
-                );
+            const toDate = new Date(`${appliedToDate}T23:59:59.999Z`);
 
-            if (
-                actionDate > toDate
-            ) {
+            if (!actionDate || actionDate.getTime() > toDate.getTime()) {
               return false;
             }
           }
@@ -386,7 +376,7 @@ function InterestedLeadsPage() {
 
   }, [
     leads,
-    role,
+    isAdminView,
     appliedSearch,
     appliedCounsellor,
     appliedFromDate,
@@ -490,7 +480,7 @@ function InterestedLeadsPage() {
 
             {/* COUNSELLOR */}
 
-            {role === "ADMIN" && (
+            {isAdminView && (
                 <select
                     value={counsellorFilter}
                     onChange={(e) =>
@@ -683,13 +673,9 @@ function InterestedLeadsPage() {
                             </td>
 
                             {/* PHONE */}
+                            {/*  srishti nigam 25/nov/26 format correction of phone number */}
 
-                            <td>
-                              {
-                                  lead.phone ||
-                                  "-"
-                              }
-                            </td>
+                            <td>{formatPhoneNumber(lead.phone)}</td>
 
                             {/* COUNSELLOR */}
 
@@ -721,11 +707,8 @@ function InterestedLeadsPage() {
                             <td>
 
                               {lead.actionPerformedAt
-                                  ? new Date(
-                                      lead.actionPerformedAt
-                                  ).toLocaleString()
+                                  ? formatUtcDateTime(lead.actionPerformedAt)
                                   : "-"}
-
                             </td>
 
                             {/* ACTION */}

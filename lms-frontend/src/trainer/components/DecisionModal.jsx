@@ -1,27 +1,29 @@
+
 import { useState } from "react";
 
 import { adminDecision } from "../services/dropRequestService";
-import "../styles/dropRequest.css";
+
+import "../styles/dropsRequests.css";
 
 function DecisionModal({
   request,
-
   adminEmployeeId,
-
   onClose,
-
   onSuccess,
 }) {
   const [approved, setApproved] = useState(true);
-
   const [decisionReason, setDecisionReason] = useState("");
-
   const [loading, setLoading] = useState(false);
+
+  // Student Drop Status Master
+  // APPROVED = 4
+  // REJECTED = 5
+  const APPROVED_STATUS_ID = 4;
+  const REJECTED_STATUS_ID = 5;
 
   const handleSubmit = async () => {
     if (!decisionReason.trim()) {
       alert("Decision reason is required.");
-
       return;
     }
 
@@ -30,97 +32,140 @@ function DecisionModal({
 
       await adminDecision(
         request.dropRequestId,
-
         adminEmployeeId,
-
         {
           approved,
-
-          decisionReason,
-        },
+          dropStatusId: approved
+            ? APPROVED_STATUS_ID
+            : REJECTED_STATUS_ID,
+          reviewRemarks: decisionReason.trim(),
+        }
       );
 
       alert("Decision submitted successfully.");
 
       onSuccess();
-
       onClose();
-    } catch (error) {
-      console.error(error);
 
-      alert("Failed to submit decision.");
+    } catch (error) {
+      console.error("Admin decision error:", error);
+
+      const message =
+        error?.response?.data?.message ||
+        "Failed to submit decision.";
+
+      alert(message);
+
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="modal">
-      <h2>Final Decision</h2>
+    <div className="modal-overlay">
+      <div className="modal">
 
-      <p>
-        <strong>Student:</strong>
+        <h2>Final Decision</h2>
 
-        {request.studentName}
-      </p>
+        <div className="drop-request-details">
 
-      <p>
-        <strong>Batch:</strong>
+          <p>
+            <strong>Student:</strong>{" "}
+            {request.studentName || "-"}
+          </p>
 
-        {request.batchName}
-      </p>
+          <p>
+            <strong>Batch:</strong>{" "}
+            {request.batchCode || "-"}
+          </p>
 
-      <p>
-        <strong>Trainer:</strong>
+          <p>
+            <strong>Trainer:</strong>{" "}
+            {request.requestedByName || "-"}
+          </p>
 
-        {request.trainerName}
-      </p>
+          <p>
+            <strong>Trainer's Initial Reason:</strong>{" "}
+            {request.dropReason || "-"}
+          </p>
 
-      <p>
-        <strong>COUNSELLOR Recommendation:</strong>
+          <p>
+            <strong>Counsellor Recommendation:</strong>{" "}
+            {request.recommendation || "-"}
+          </p>
 
-        {request.COUNSELLORRecommendation}
-      </p>
+          <p>
+            <strong>Counsellor's Review / Actual Reason:</strong>{" "}
+            {request.reviewRemarks || "-"}
+          </p>
 
-      <div>
-        <label>
-          <input
-            type="radio"
-            checked={approved}
-            onChange={() => setApproved(true)}
-          />
-          Approve
-        </label>
+        </div>
 
-        <label style={{ marginLeft: "20px" }}>
-          <input
-            type="radio"
-            checked={!approved}
-            onChange={() => setApproved(false)}
-          />
-          Reject
-        </label>
-      </div>
+        <hr />
 
-      <br />
+        <h3>Admin Final Decision</h3>
 
-      <textarea
-        rows={5}
-        placeholder="Decision Reason"
-        value={decisionReason}
-        onChange={(e) => setDecisionReason(e.target.value)}
-      />
+        <div className="decision-options">
 
-      <br />
+          <label>
+            <input
+              type="radio"
+              name="decision"
+              checked={approved}
+              onChange={() => setApproved(true)}
+            />
 
-      <div className="modal-actions">
-        <button className="cancel-btn" onClick={onClose}>
-          Cancel
-        </button>
+            Approve Drop
+          </label>
 
-        <button className="save-btn" disabled={loading} onClick={handleSubmit}>
-          {loading ? "Submitting..." : "Submit Decision"}
-        </button>
+          <label style={{ marginLeft: "20px" }}>
+            <input
+              type="radio"
+              name="decision"
+              checked={!approved}
+              onChange={() => setApproved(false)}
+            />
+
+            Reject Drop
+          </label>
+
+        </div>
+
+        <br />
+
+        <textarea
+          rows={5}
+          placeholder="Enter admin decision remarks..."
+          value={decisionReason}
+          onChange={(e) =>
+            setDecisionReason(e.target.value)
+          }
+        />
+
+        <div className="modal-actions">
+
+          <button
+            type="button"
+            className="cancel-btn"
+            onClick={onClose}
+            disabled={loading}
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            className="save-btn"
+            disabled={loading}
+            onClick={handleSubmit}
+          >
+            {loading
+              ? "Submitting..."
+              : "Submit Decision"}
+          </button>
+
+        </div>
+
       </div>
     </div>
   );

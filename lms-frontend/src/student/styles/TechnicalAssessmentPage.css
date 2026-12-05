@@ -1,0 +1,1653 @@
+
+
+/* ---------- Design tokens ---------- */
+.technical-assessment-page,
+.assessment-loading-card,
+.assessment-error-card {
+    --ta-text: #1e293b;
+    --ta-text-2: #475569;
+    --ta-text-3: #64748b;
+    --ta-border: #e2e8f0;
+    --ta-border-soft: #eef2f6;
+    --ta-surface: #ffffff;
+    --ta-bg: #f8fafc;
+    --ta-primary: #1d4ed8;
+    --ta-primary-hover: #1e40af;
+    --ta-primary-soft: #eff6ff;
+    --ta-primary-line: #bfdbfe;
+    --ta-green: #15803d;
+    --ta-green-soft: #f0fdf4;
+    --ta-green-line: #bbf7d0;
+    --ta-amber: #b45309;
+    --ta-amber-soft: #fffbeb;
+    --ta-red: #b91c1c;
+    --ta-red-soft: #fef2f2;
+    --ta-radius: 12px;
+    --ta-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+    --ta-font: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+}
+
+
+/* =========================================================
+   PAGE BASE & LAYOUT
+   ========================================================= */
+.technical-assessment-page {
+    width: 100%;
+    min-height: 100%;
+    background: var(--ta-bg);
+    color: var(--ta-text);
+    font-family: var(--ta-font);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+.technical-assessment-page *,
+.technical-assessment-page *::before,
+.technical-assessment-page *::after,
+.assessment-loading-card *,
+.assessment-error-card * {
+    box-sizing: border-box;
+}
+
+.assessment-loading-card,
+.assessment-error-card {
+    font-family: var(--ta-font);
+}
+
+.technical-assessment-container {
+    width: min(960px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 0px 0 56px;
+}
+
+
+/* =========================================================
+   BUTTONS
+   ========================================================= */
+.assessment-primary-btn,
+.assessment-secondary-btn,
+.save-next-button,
+.assessment-back-button,
+.technical-review-back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.assessment-primary-btn,
+.save-next-button {
+    background: var(--ta-primary);
+    border-color: var(--ta-primary);
+    color: #ffffff;
+    box-shadow: 0 1px 2px rgba(29, 78, 216, 0.25);
+}
+
+.assessment-primary-btn:hover:not(:disabled),
+.save-next-button:hover:not(:disabled) {
+    background: var(--ta-primary-hover);
+    border-color: var(--ta-primary-hover);
+}
+
+.save-next-button {
+    min-width: 150px;
+}
+
+.save-next-button:disabled,
+.assessment-primary-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.assessment-secondary-btn,
+.assessment-back-button,
+.technical-review-back-button {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+
+.assessment-secondary-btn:hover,
+.assessment-back-button:hover,
+.technical-review-back-button:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+.assessment-back-button {
+    min-height: 30px;
+    padding: 0 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+}
+
+.assessment-primary-btn:focus-visible,
+.assessment-secondary-btn:focus-visible,
+.save-next-button:focus-visible,
+.assessment-back-button:focus-visible,
+.technical-review-back-button:focus-visible,
+.communication-review-panel-header:focus-visible {
+    outline: 2px solid var(--ta-primary);
+    outline-offset: 2px;
+}
+
+
+/* =========================================================
+   PAGE HEADING
+   ========================================================= */
+.assessment-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.assessment-eyebrow,
+.technical-review-eyebrow,
+.question-label,
+.technical-review-section-header span {
+    color: var(--ta-primary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.assessment-eyebrow,
+.technical-review-eyebrow {
+    margin-bottom: 4px;
+}
+
+.assessment-heading h1,
+.technical-review-header h1 {
+    margin: 0;
+    color: var(--ta-text);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+
+/* =========================================================
+   ERRORS
+   ========================================================= */
+.assessment-inline-error {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    background: var(--ta-red-soft);
+    color: #991b1b;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.assessment-inline-error span {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+
+/* =========================================================
+   AREA RAIL (React / Java / Spring / AWS)
+   ========================================================= */
+.technical-area-rail {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.technical-area-card {
+    position: relative;
+    padding: 14px 16px;
+    border: 1px solid var(--ta-border);
+    border-radius: var(--ta-radius);
+    background: var(--ta-surface);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.technical-area-card.active {
+    border-color: var(--ta-primary);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+}
+
+.technical-area-card.completed {
+    border-color: var(--ta-green-line);
+    background: var(--ta-green-soft);
+}
+
+.technical-area-card.completed::after {
+    content: "✓";
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.technical-area-card.upcoming {
+    background: #f8fafc;
+}
+
+.technical-area-card.upcoming .technical-area-title {
+    color: var(--ta-text-3);
+}
+
+.technical-area-title {
+    color: var(--ta-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.technical-area-card.completed .technical-area-title {
+    color: #166534;
+}
+
+.technical-area-status {
+    margin-top: 2px;
+    color: var(--ta-text-3);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.technical-area-status.current {
+    color: var(--ta-primary);
+    font-weight: 600;
+}
+
+.technical-area-status.completed-status {
+    color: var(--ta-green);
+    font-weight: 500;
+}
+
+
+/* =========================================================
+   CARDS (question / submit / result)
+   ========================================================= */
+.question-card,
+.assessment-submit-card,
+.assessment-result-card {
+    margin-bottom: 20px;
+    padding: 24px 28px;
+    border: 1px solid var(--ta-border);
+    border-radius: 14px;
+    background: var(--ta-surface);
+    box-shadow: var(--ta-shadow);
+}
+
+.question-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--ta-border-soft);
+}
+
+.question-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.question-number,
+.question-area-tag,
+.question-difficulty-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.question-number {
+    background: var(--ta-text);
+    color: #ffffff;
+}
+
+.question-area-tag {
+    border: 1px solid var(--ta-primary-line);
+    background: var(--ta-primary-soft);
+    color: var(--ta-primary);
+}
+
+.question-difficulty-tag {
+    color: #ffffff;
+}
+
+.difficulty-easy   { background: #0d9488; }
+.difficulty-medium { background: #d97706; }
+.difficulty-hard   { background: #e11d48; }
+
+.question-meta-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.compact-assessment-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--ta-primary-line);
+    border-radius: 8px;
+    background: var(--ta-primary-soft);
+    color: var(--ta-primary-hover);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.compact-assessment-timer small {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    opacity: 0.75;
+}
+
+.compact-timer-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2563eb;
+    box-shadow: 0 0 0 3px var(--ta-primary-line);
+}
+
+.compact-assessment-timer.timer-low {
+    border-color: #fecaca;
+    background: var(--ta-red-soft);
+    color: #dc2626;
+}
+
+.compact-assessment-timer.timer-low .compact-timer-dot {
+    background: #dc2626;
+    box-shadow: 0 0 0 3px #fee2e2;
+}
+
+.question-thread {
+    color: var(--ta-text-3);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.question-content {
+    padding: 22px 0 24px;
+}
+
+.question-label {
+    margin-bottom: 8px;
+}
+
+.question-content h2 {
+    margin: 0;
+    max-width: 78ch;
+    color: var(--ta-text);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.55;
+}
+
+
+/* =========================================================
+   RATING OPTIONS
+   ========================================================= */
+.rating-section {
+    padding-top: 10px;
+    border-top: 1px solid var(--ta-border-soft);
+}
+
+.rating-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.rating-heading h3 {
+    margin: 0;
+    color: var(--ta-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.rating-heading p {
+    margin: 2px 0 0;
+    color: var(--ta-text-3);
+    font-size: 13.5px;
+}
+
+.rating-required {
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border: 1px solid var(--ta-border);
+    border-radius: 999px;
+    background: #f8fafc;
+    color: var(--ta-text-3);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.rating-options {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.rating-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    padding: 0px 10px;
+    border: 1.5px solid var(--ta-border);
+    border-radius: 10px;
+    background: #ffffff;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rating-option:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.rating-option:focus-within {
+    outline: 1px solid var(--ta-primary);
+    outline-offset: 2px;
+}
+
+.rating-option.selected {
+    background: var(--ta-primary-soft);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+}
+
+.rating-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.rating-check {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.rating-option.selected .rating-check {
+    border-color: var(--ta-primary);
+    background: var(--ta-primary);
+}
+
+.rating-option-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.rating-option-title {
+    color: var(--ta-text);
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.rating-option.selected .rating-option-title {
+    color: var(--ta-primary);
+    font-weight: 600;
+}
+
+.question-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--ta-border-soft);
+}
+
+.selection-hint {
+    color: var(--ta-text-3);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+
+/* =========================================================
+   SUBMIT / RESULT / EMPTY CARDS
+   ========================================================= */
+.assessment-result-card,
+.empty-question-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 36px 32px;
+    text-align: center;
+}
+
+.assessment-submit-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 32px;
+    text-align: left;
+}
+
+.result-success-icon,
+.empty-question-icon {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #dcfce7;
+    color: #166534;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.empty-question-icon {
+    background: var(--ta-primary-soft);
+    color: var(--ta-primary);
+}
+
+.result-heading {
+    max-width: 100%;
+    margin-bottom: 24px;
+}
+
+.result-heading h2,
+.empty-question-card h2 {
+    margin: 4px 0 8px;
+    color: var(--ta-text);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.result-heading p,
+.empty-question-card p {
+    max-width: 62ch;
+    margin: 0;
+    color: var(--ta-text-3);
+    font-size: 14.5px;
+    line-height: 1.6;
+}
+
+.assessment-result-card .result-heading p {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.result-stat-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.result-stat,
+.technical-review-summary-card {
+    padding: 16px 18px;
+    border: 1px solid var(--ta-border);
+    border-radius: var(--ta-radius);
+    background: #ffffff;
+    text-align: left;
+}
+
+.result-stat span,
+.technical-review-summary-card span {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--ta-text-3);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.result-stat strong,
+.technical-review-summary-card strong {
+    color: var(--ta-text);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.result-status {
+    width: 100%;
+    margin-top: 14px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid var(--ta-primary-line);
+    border-radius: 10px;
+    background: var(--ta-primary-soft);
+}
+
+.result-status span {
+    color: var(--ta-text-2);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.result-status strong {
+    color: var(--ta-primary);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.result-actions {
+    margin-top: 24px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.assessment-result-card .result-actions {
+    justify-content: center;
+}
+
+
+/* =========================================================
+   REVIEW MODE (counsellor / admin / trainer after completion)
+   ========================================================= */
+.technical-review-container {
+    width: min(1040px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 28px 0 56px;
+}
+
+.technical-review-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.technical-review-header p {
+    margin: 4px 0 0;
+    color: var(--ta-text-3);
+    font-size: 14.5px;
+}
+
+.technical-review-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+/* .status-completed also exists in the interview scheduler CSS —
+   scoped + reset here so its pill background doesn't leak in. */
+.technical-review-summary-card strong.status-completed {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #166534;
+}
+
+.technical-review-section {
+    margin-top: 20px;
+    padding: 24px;
+    border: 1px solid var(--ta-border);
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: var(--ta-shadow);
+}
+
+.technical-review-section-header h2 {
+    margin: 4px 0 16px;
+    color: var(--ta-text);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+
+/* ---------- Area result table ---------- */
+.technical-area-result-table {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--ta-border);
+    border-radius: 10px;
+}
+
+.technical-area-result-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 140px minmax(0, 2fr);
+    gap: 20px;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--ta-border-soft);
+}
+
+.technical-area-result-row:last-child {
+    border-bottom: none;
+}
+
+.technical-area-result-header {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    background: #f8fafc;
+    color: var(--ta-text-3);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.technical-area-result-name {
+    color: var(--ta-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.technical-level-pill,
+.technical-performance-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.level-easy,   .performance-excellent { background: var(--ta-green-soft); color: #166534; }
+.level-medium, .performance-fair      { background: var(--ta-amber-soft); color: var(--ta-amber); }
+.level-hard,   .performance-poor      { background: var(--ta-red-soft); color: #991b1b; }
+.performance-good                     { background: #f0fdfa; color: #0f766e; }
+.level-none                           { background: #f1f5f9; color: var(--ta-text-3); }
+
+.technical-area-performance {
+    min-width: 0;
+}
+
+.technical-area-performance-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.technical-area-average {
+    color: var(--ta-text-2);
+    font-size: 13.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.technical-area-progress {
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #eef2f6;
+}
+
+.technical-area-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+}
+
+.technical-area-progress-fill.performance-excellent { background: #16a34a; }
+.technical-area-progress-fill.performance-good      { background: #0d9488; }
+.technical-area-progress-fill.performance-fair      { background: #d97706; }
+.technical-area-progress-fill.performance-poor      { background: #dc2626; }
+
+.technical-area-overall-average {
+    margin-top: 16px;
+    color: var(--ta-text-3);
+    font-size: 14px;
+}
+
+.technical-area-overall-average strong {
+    color: var(--ta-text);
+    font-weight: 600;
+}
+
+
+/* =========================================================
+   COMMUNICATION REVIEW PANELS
+   ========================================================= */
+.communication-review-panels {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.communication-review-panel {
+    overflow: hidden;
+    border: 1px solid var(--ta-border);
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.communication-review-panel-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 18px;
+    border: 0;
+    background: #ffffff;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.communication-review-panel-header:hover,
+.communication-review-panel-header.expanded {
+    background: #f8fafc;
+}
+
+.communication-review-panel-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.communication-review-panel-heading > div:last-child {
+    display: flex;
+    flex-direction: column;
+}
+
+.communication-review-panel-heading strong {
+    color: var(--ta-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.communication-review-panel-heading span {
+    color: var(--ta-text-3);
+    font-size: 13px;
+}
+
+.communication-review-icon {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--ta-primary-soft);
+    color: var(--ta-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.communication-review-panel-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.communication-completed-badge,
+.communication-pending-badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.communication-completed-badge {
+    background: var(--ta-green-soft);
+    color: #166534;
+}
+
+.communication-pending-badge {
+    background: var(--ta-amber-soft);
+    color: var(--ta-amber);
+}
+
+.communication-expand-icon {
+    color: var(--ta-text-3);
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.2s ease;
+}
+
+.communication-expand-icon.expanded {
+    transform: rotate(180deg);
+}
+
+.communication-review-panel-body {
+    padding: 18px;
+    border-top: 1px solid var(--ta-border-soft);
+    background: #f8fafc;
+}
+
+.communication-review-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.communication-review-item {
+    padding: 12px 14px;
+    border: 1px solid var(--ta-border);
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.communication-review-item span {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--ta-text-3);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.communication-review-item strong {
+    color: var(--ta-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.communication-review-feedback {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--ta-border);
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.communication-feedback-label {
+    margin-bottom: 4px;
+    color: var(--ta-text-3);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+.communication-review-feedback p {
+    margin: 0;
+    color: var(--ta-text-2);
+    font-size: 14.5px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+/* Pending state (class used in JSX, was missing in old CSS) */
+.communication-pending-message {
+    padding: 14px 16px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.communication-pending-message strong {
+    display: block;
+    color: var(--ta-text);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.communication-pending-message p {
+    margin: 4px 0 0;
+    color: var(--ta-text-3);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+
+/* =========================================================
+   LOADING & ERROR CARDS
+   ========================================================= */
+.assessment-loading-card,
+.assessment-error-card {
+    width: min(440px, calc(100% - 40px));
+    margin: 14vh auto 0;
+    padding: 32px;
+    border: 1px solid var(--ta-border);
+    border-radius: 14px;
+    background: #ffffff;
+    color: var(--ta-text);
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.assessment-loading-card h2,
+.assessment-error-card h2 {
+    margin: 0 0 8px;
+    color: var(--ta-text);
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.assessment-error-card p {
+    margin: 0 0 20px;
+    color: var(--ta-text-3);
+    font-size: 14.5px;
+}
+
+.assessment-error-icon {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fee2e2;
+    color: #dc2626;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.assessment-spinner {
+    width: 36px;
+    height: 36px;
+    margin: 0 auto 16px;
+    border: 3px solid var(--ta-border);
+    border-top-color: var(--ta-primary);
+    border-radius: 50%;
+    animation: assessment-spin 0.8s linear infinite;
+}
+
+@keyframes assessment-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .assessment-spinner { animation-duration: 2s; }
+
+    .technical-area-card,
+    .rating-option,
+    .technical-area-progress-fill,
+    .communication-expand-icon {
+        transition: none;
+    }
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+@media (max-width: 900px) {
+    .technical-area-rail,
+    .rating-options,
+    .communication-review-grid,
+    .technical-review-summary,
+    .result-stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .technical-assessment-container,
+    .technical-review-container {
+        width: calc(100% - 32px);
+        padding-top: 20px;
+    }
+
+    .technical-area-rail,
+    .rating-options,
+    .communication-review-grid,
+    .technical-review-summary,
+    .result-stat-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .question-card,
+    .assessment-submit-card,
+    .assessment-result-card {
+        padding: 20px 18px;
+    }
+
+    .question-meta {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .question-meta-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .question-content h2 {
+        font-size: 17px;
+    }
+
+    .question-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .save-next-button {
+        width: 100%;
+    }
+
+    .technical-review-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .technical-area-result-header {
+        display: none;
+    }
+
+    .technical-area-result-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .result-status {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .result-actions {
+        justify-content: stretch;
+    }
+
+    .result-actions button {
+        width: 100%;
+    }
+}
+
+/* =========================================================
+   Added by Srishti Nigam - 2-12-26 - Professional colourful theme for the technical assessment pages.
+   ========================================================= */
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-assessment-page. */
+.technical-assessment-page {
+    --ta-primary: #4f46e5;
+    --ta-primary-hover: #4338ca;
+    --ta-primary-soft: #eef2ff;
+    --ta-primary-line: #c7d2fe;
+    background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 260px);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Gradient buttons. */
+.save-next-button,
+.assessment-primary-btn {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    border-color: transparent;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .save-next-button:hover:not(:disabled). */
+.save-next-button:hover:not(:disabled),
+.assessment-primary-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+    transform: translateY(-1px);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Question card with coloured accent. */
+.question-card {
+    border-top: 4px solid #6366f1;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(79, 70, 229, 0.10);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-area-tag. */
+.question-area-tag {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-number. */
+.question-number {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #ffffff;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Yes / No answer buttons. */
+.rating-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option. */
+.rating-option {
+    min-height: 56px;
+    justify-content: center;
+    padding: 0 18px;
+    border-width: 2px;
+    border-radius: 14px;
+    font-weight: 700;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option .rating-option-title. */
+.rating-option .rating-option-title {
+    font-size: 17px;
+    font-weight: 700;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-yes. */
+.rating-option-yes {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-yes .rating-option-title { color: #15803d; }. */
+.rating-option-yes .rating-option-title { color: #15803d; }
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-yes:hover. */
+.rating-option-yes:hover {
+    background: #dcfce7;
+    border-color: #4ade80;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-yes.selected. */
+.rating-option-yes.selected {
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    border-color: #15803d;
+    box-shadow: 0 8px 20px rgba(22, 163, 74, 0.30);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-yes.selected .rating-option-title { color: #ffffff; }. */
+.rating-option-yes.selected .rating-option-title { color: #ffffff; }
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-yes.selected .rating-check { background: #15803d; border-color: #ffffff; }. */
+.rating-option-yes.selected .rating-check { background: #15803d; border-color: #ffffff; }
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-no. */
+.rating-option-no {
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-no .rating-option-title { color: #b91c1c; }. */
+.rating-option-no .rating-option-title { color: #b91c1c; }
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-no:hover. */
+.rating-option-no:hover {
+    background: #fee2e2;
+    border-color: #f87171;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-no.selected. */
+.rating-option-no.selected {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+    border-color: #b91c1c;
+    box-shadow: 0 8px 20px rgba(220, 38, 38, 0.30);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-no.selected .rating-option-title { color: #ffffff; }. */
+.rating-option-no.selected .rating-option-title { color: #ffffff; }
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option-no.selected .rating-check { background: #b91c1c; border-color: #ffffff; }. */
+.rating-option-no.selected .rating-check { background: #b91c1c; border-color: #ffffff; }
+
+/* Added by Srishti Nigam - 2-12-26 - Review page header and summary cards. */
+.technical-review-header {
+    padding: 22px 26px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%);
+    box-shadow: 0 12px 28px rgba(79, 70, 229, 0.25);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-header h1. */
+.technical-review-header h1,
+.technical-review-header p,
+.technical-review-header .technical-review-eyebrow {
+    color: #ffffff;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-header p { opacity: 0.9; }. */
+.technical-review-header p { opacity: 0.9; }
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-header .technical-review-back-button. */
+.technical-review-header .technical-review-back-button {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #ffffff;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-header .technical-review-back-button:hover. */
+.technical-review-header .technical-review-back-button:hover {
+    background: rgba(255, 255, 255, 0.30);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-summary-card. */
+.technical-review-summary-card {
+    border-radius: 14px;
+    border-top: 4px solid #6366f1;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-summary-card:nth-child(1) { border-top-color: #0ea5e9; }. */
+.technical-review-summary-card:nth-child(1) { border-top-color: #0ea5e9; }
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-summary-card:nth-child(2) { border-top-color: #8b5cf6; }. */
+.technical-review-summary-card:nth-child(2) { border-top-color: #8b5cf6; }
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-summary-card:nth-child(3) { border-top-color: #f59e0b; }. */
+.technical-review-summary-card:nth-child(3) { border-top-color: #f59e0b; }
+
+/* Added by Srishti Nigam - 2-12-26 - Poor / Fair / Good / Excellent result words. */
+.technical-review-summary-card strong.result-excellent { color: #15803d; }
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-summary-card strong.result-good { color: #0f766e; }. */
+.technical-review-summary-card strong.result-good { color: #0f766e; }
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-summary-card strong.result-fair { color: #b45309; }. */
+.technical-review-summary-card strong.result-fair { color: #b45309; }
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-summary-card strong.result-poor { color: #b91c1c; }. */
+.technical-review-summary-card strong.result-poor { color: #b91c1c; }
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-section. */
+.technical-review-section {
+    border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-review-section-header span { color: #6366f1; }. */
+.technical-review-section-header span { color: #6366f1; }
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-area-result-header. */
+.technical-area-result-header {
+    background: #eef2ff;
+    color: #4338ca;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-area-result-row:not(.technical-area-result-header):hover. */
+.technical-area-result-row:not(.technical-area-result-header):hover {
+    background: #f8faff;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Performance pills for Poor / Fair / Good / Excellent. */
+.technical-performance-pill {
+    padding: 5px 16px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .performance-excellent. */
+.performance-excellent {
+    background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .performance-good. */
+.performance-good {
+    background: linear-gradient(135deg, #ccfbf1, #99f6e4);
+    color: #0f766e;
+    border: 1px solid #5eead4;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .performance-fair. */
+.performance-fair {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #b45309;
+    border: 1px solid #fcd34d;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .performance-poor. */
+.performance-poor {
+    background: linear-gradient(135deg, #fee2e2, #fecaca);
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .level-easy { background: #dcfce7; color: #166534; }. */
+.level-easy { background: #dcfce7; color: #166534; }
+/* Added by Srishti Nigam - 2-12-26 - Style for .level-medium { background: #fef3c7; color: #b45309; }. */
+.level-medium { background: #fef3c7; color: #b45309; }
+/* Added by Srishti Nigam - 2-12-26 - Style for .level-hard { background: #ede9fe; color: #6d28d9; }. */
+.level-hard { background: #ede9fe; color: #6d28d9; }
+
+/* Added by Srishti Nigam - 2-12-26 - Communication panel styling. */
+.communication-review-panel {
+    border-left: 4px solid #8b5cf6;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(124, 58, 237, 0.08);
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .communication-review-icon. */
+.communication-review-icon {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #ffffff;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .communication-completed-badge. */
+.communication-completed-badge {
+    background: #dcfce7;
+    color: #166534;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .communication-pending-badge. */
+.communication-pending-badge {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .communication-review-item. */
+.communication-review-item {
+    border-radius: 10px;
+    background: #faf5ff;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .result-stat. */
+.result-stat {
+    border-radius: 14px;
+    background: linear-gradient(135deg, #eef2ff, #faf5ff);
+    border: 1px solid #c7d2fe;
+}
+
+@media (max-width: 600px) {
+    .rating-options { grid-template-columns: 1fr; }
+}
+
+/* =========================================================
+   Added by Srishti Nigam - 2-12-26 - Compact question page so question, Yes / No and Save fit on one screen.
+   ========================================================= */
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-assessment-container. */
+.technical-assessment-container {
+    width: min(920px, calc(100% - 32px));
+    padding: 0 0 16px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .assessment-heading. */
+.assessment-heading {
+    margin-bottom: 10px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .assessment-heading h1. */
+.assessment-heading h1 {
+    font-size: 17px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-area-rail. */
+.technical-area-rail {
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-area-card. */
+.technical-area-card {
+    padding: 7px 12px;
+    border-radius: 10px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-area-title. */
+.technical-area-title {
+    font-size: 13.5px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-area-status. */
+.technical-area-status {
+    margin-top: 0;
+    font-size: 11.5px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .technical-area-card.completed::after. */
+.technical-area-card.completed::after {
+    top: 8px;
+    right: 8px;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-card. */
+.question-card,
+.assessment-submit-card,
+.assessment-result-card {
+    margin-bottom: 10px;
+    padding: 14px 20px;
+    border-radius: 14px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-meta. */
+.question-meta {
+    padding-bottom: 10px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-number. */
+.question-number,
+.question-area-tag,
+.question-difficulty-tag {
+    min-height: 22px;
+    padding: 0 10px;
+    font-size: 11px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .compact-assessment-timer. */
+.compact-assessment-timer {
+    padding: 3px 10px;
+    font-size: 13px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-thread. */
+.question-thread {
+    font-size: 12px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-content. */
+.question-content {
+    padding: 12px 0 14px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-label. */
+.question-label {
+    margin-bottom: 4px;
+    font-size: 9.5px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-content h2. */
+.question-content h2 {
+    font-size: 15.5px;
+    line-height: 1.5;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-section. */
+.rating-section {
+    padding-top: 10px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-heading. */
+.rating-heading {
+    margin-bottom: 10px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-heading h3. */
+.rating-heading h3 {
+    font-size: 14px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Helper line hidden to save vertical space. */
+.rating-heading p {
+    display: none;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-options. */
+.rating-options {
+    gap: 12px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option. */
+.rating-option {
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-option .rating-option-title. */
+.rating-option .rating-option-title {
+    font-size: 15px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .rating-check. */
+.rating-check {
+    flex-basis: 18px;
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .question-footer. */
+.question-footer {
+    margin-top: 12px;
+    padding-top: 12px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .selection-hint. */
+.selection-hint {
+    font-size: 12.5px;
+}
+
+/* Added by Srishti Nigam - 2-12-26 - Style for .save-next-button. */
+.save-next-button {
+    min-height: 38px;
+    padding: 0 18px;
+    font-size: 14px;
+}

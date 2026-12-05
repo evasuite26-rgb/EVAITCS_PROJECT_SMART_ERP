@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import LeadTable from "../components/LeadTable";
 import { getMyLeads } from "../services/leadService";
 import FollowupModal from "../components/FollowupModal";
@@ -7,8 +7,36 @@ import { completeReminder } from "../services/reminderService";
 import { useToast } from "../../shared/components/ToastContext";
 import api from "../../api/axios";
 import "../styles/lead.css";
-
+import { parseUtcDateTime } from "../../shared/utils/formatDate";
 function MyLeadsPage() {
+    // Added by Shweta - 2026-11-02
+const getUtcDateBoundary = (dateValue, endOfDay = false) => {
+    if (!dateValue) return null;
+
+    const date = new Date(
+        `${dateValue}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`
+    );
+
+    return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const getCreatedAtDate = (value) => {
+    return parseUtcDateTime(value);
+};
+
+const getUtcDefaultDate = (daysOffset = 0, endOfDay = false) => {
+    const date = new Date();
+
+    date.setUTCDate(date.getUTCDate() + daysOffset);
+
+    if (endOfDay) {
+        date.setUTCHours(23, 59, 59, 999);
+    } else {
+        date.setUTCHours(0, 0, 0, 0);
+    }
+
+    return date.toISOString().slice(0, 10);
+};
     const { showToast } = useToast();
 
     // =====================================
@@ -30,6 +58,14 @@ function MyLeadsPage() {
     const [error, setError] = useState("");
 
     // =====================================
+    // DEFAULT DATE RANGE
+    // LAST 7 DAYS
+    // =====================================
+
+const getDefaultFromDate = () => getUtcDefaultDate(-7);
+
+const getDefaultToDate = () => getUtcDefaultDate(0);
+    // =====================================
     // FILTER STATE
     // =====================================
 
@@ -37,24 +73,31 @@ function MyLeadsPage() {
     const [statusFilter, setStatusFilter] = useState("");
     const [priorityFilter, setPriorityFilter] = useState("");
 
-    const [fromDate, setFromDate] = useState("");
-    const [toDate, setToDate] = useState("");
+    // Default filter = last 7 days
+    const [fromDate, setFromDate] = useState(
+        getDefaultFromDate()
+    );
+
+    const [toDate, setToDate] = useState(
+        getDefaultToDate()
+    );
 
     // =====================================
     // SEARCH PANEL STATE
     // =====================================
 
     const [showSearch, setShowSearch] = useState(false);
+
     // =====================================
-// LEAD SECTION EXPAND / COLLAPSE STATE
-// =====================================
+    // LEAD SECTION EXPAND / COLLAPSE STATE
+    // =====================================
 
     const [expandedSections, setExpandedSections] = useState({
         newLeads: true,
         followUp: false,
         interested: false,
         converted: false,
-        notInterested: false,
+        notInterested: false
     });
 
     // =====================================
@@ -101,29 +144,63 @@ function MyLeadsPage() {
         setLoading(true);
         setError("");
 
+        const start = performance.now();
+
         try {
             const data = await getMyLeads();
 
-            console.log("========== MY LEADS ==========");
+            const end = performance.now();
 
             console.log(
-                "Total My Leads:",
-                Array.isArray(data)
-                    ? data.length
-                    : 0
-            );
-
-            console.log(
-                "My Leads:",
-                data
+                `getMyLeads API time: ${(
+                    end - start
+                ).toFixed(0)} ms`
             );
 
             const result = Array.isArray(data)
                 ? data
                 : [];
 
+            console.log(
+                "My Leads count:",
+                result.length
+            );
+
             setLeads(result);
-            setFilteredLeads(result);
+
+            
+            // =====================================
+            // DEFAULT VIEW = LAST 7 DAYS
+            // =====================================
+
+         // Added by Shweta - 2026-11-02
+const defaultFromDate = getUtcDateBoundary(
+    getUtcDefaultDate(-7)
+);
+
+const defaultToDate = getUtcDateBoundary(
+    getUtcDefaultDate(0),
+    true
+);
+
+const lastWeekLeads = result.filter((lead) => {
+    const createdDate = getCreatedAtDate(lead.createdAt);
+
+    return (
+        createdDate &&
+        createdDate >= defaultFromDate &&
+        createdDate <= defaultToDate
+    );
+});
+
+lastWeekLeads.sort((a, b) => {
+    const dateA = getCreatedAtDate(a.createdAt)?.getTime() ?? 0;
+    const dateB = getCreatedAtDate(b.createdAt)?.getTime() ?? 0;
+
+    return dateB - dateA;
+});
+
+setFilteredLeads(lastWeekLeads);
 
         } catch (err) {
             console.error(
@@ -137,7 +214,6 @@ function MyLeadsPage() {
             setError(
                 "Failed to load My Leads"
             );
-
         } finally {
             setLoading(false);
         }
@@ -202,8 +278,8 @@ function MyLeadsPage() {
     };
 
     // =====================================
-// GET LEAD STATUS
-// =====================================
+    // GET LEAD STATUS
+    // =====================================
 
     const getLeadStatus = (lead) =>
         String(
@@ -232,8 +308,9 @@ function MyLeadsPage() {
             updatedLeads =
                 updatedLeads.filter(
                     (lead) =>
-                        getLeadSearchText(lead)
-                            .includes(keyword)
+                        getLeadSearchText(
+                            lead
+                        ).includes(keyword)
                 );
         }
 
@@ -251,7 +328,8 @@ function MyLeadsPage() {
                             "";
 
                         return (
-                            status === statusFilter
+                            status ===
+                            statusFilter
                         );
                     }
                 );
@@ -271,7 +349,8 @@ function MyLeadsPage() {
                             "";
 
                         return (
-                            priority === priorityFilter
+                            priority ===
+                            priorityFilter
                         );
                     }
                 );
@@ -281,81 +360,43 @@ function MyLeadsPage() {
         // FROM DATE
         // =====================================
 
-        if (fromDate) {
-            const startDate =
-                new Date(
-                    `${fromDate}T00:00:00`
-                );
+ // Added by Shweta - 2026-11-02
+if (fromDate) {
+    const startDate = getUtcDateBoundary(fromDate);
 
-            updatedLeads =
-                updatedLeads.filter(
-                    (lead) => {
-                        if (!lead.createdAt) {
-                            return false;
-                        }
+    updatedLeads = updatedLeads.filter((lead) => {
+        const createdDate = getCreatedAtDate(lead.createdAt);
 
-                        const createdDate =
-                            new Date(
-                                lead.createdAt
-                            );
-
-                        return (
-                            createdDate >=
-                            startDate
-                        );
-                    }
-                );
-        }
+        return createdDate && startDate && createdDate >= startDate;
+    });
+}
 
         // =====================================
         // TO DATE
         // =====================================
 
-        if (toDate) {
-            const endDate =
-                new Date(
-                    `${toDate}T23:59:59.999`
-                );
+       // Added by Shweta - 2026-11-02
+if (toDate) {
+    const endDate = getUtcDateBoundary(toDate, true);
 
-            updatedLeads =
-                updatedLeads.filter(
-                    (lead) => {
-                        if (!lead.createdAt) {
-                            return false;
-                        }
+    updatedLeads = updatedLeads.filter((lead) => {
+        const createdDate = getCreatedAtDate(lead.createdAt);
 
-                        const createdDate =
-                            new Date(
-                                lead.createdAt
-                            );
-
-                        return (
-                            createdDate <=
-                            endDate
-                        );
-                    }
-                );
-        }
+        return createdDate && endDate && createdDate <= endDate;
+    });
+}
 
         // =====================================
         // SORT NEWEST FIRST
         // =====================================
 
-        updatedLeads.sort(
-            (a, b) => {
-                const dateA =
-                    new Date(
-                        a.createdAt || 0
-                    );
+  
+updatedLeads.sort((a, b) => {
+    const dateA = getCreatedAtDate(a.createdAt)?.getTime() ?? 0;
+    const dateB = getCreatedAtDate(b.createdAt)?.getTime() ?? 0;
 
-                const dateB =
-                    new Date(
-                        b.createdAt || 0
-                    );
-
-                return dateB - dateA;
-            }
-        );
+    return dateB - dateA;
+});
 
         setFilteredLeads(
             updatedLeads
@@ -364,75 +405,146 @@ function MyLeadsPage() {
 
     // =====================================
     // RESET FILTERS
+    // DEFAULT = LAST 7 DAYS
     // =====================================
 
     const resetFilters = () => {
         setSearch("");
         setStatusFilter("");
         setPriorityFilter("");
-        setFromDate("");
-        setToDate("");
 
-        const sortedLeads =
-            [...leads].sort(
-                (a, b) =>
-                    new Date(
-                        b.createdAt || 0
-                    ) -
-                    new Date(
-                        a.createdAt || 0
-                    )
-            );
+      // Added by Shweta - 2026-11-02
+const defaultFromDate = getUtcDateBoundary(
+    getUtcDefaultDate(-7)
+);
 
-        setFilteredLeads(
-            sortedLeads
+const defaultToDate = getUtcDateBoundary(
+    getUtcDefaultDate(0),
+    true
+);
+
+const fromDateString = getUtcDefaultDate(-7);
+const toDateString = getUtcDefaultDate(0);
+
+setFromDate(fromDateString);
+setToDate(toDateString);
+
+const lastWeekLeads = leads.filter((lead) => {
+    const createdDate = getCreatedAtDate(lead.createdAt);
+
+    return (
+        createdDate &&
+        createdDate >= defaultFromDate &&
+        createdDate <= defaultToDate
+    );
+});
+
+lastWeekLeads.sort((a, b) => {
+    const dateA = getCreatedAtDate(a.createdAt)?.getTime() ?? 0;
+    const dateB = getCreatedAtDate(b.createdAt)?.getTime() ?? 0;
+
+    return dateB - dateA;
+});
+
+setFilteredLeads(lastWeekLeads);
+    };
+
+    // =====================================
+    // TOGGLE LEAD SECTION
+    // =====================================
+
+    const toggleSection = (section) => {
+        setExpandedSections(
+            (prev) => ({
+                ...prev,
+                [section]:
+                    !prev[section]
+            })
         );
     };
 
     // =====================================
-// TOGGLE LEAD SECTION
-// =====================================
+    // GROUP LEADS BY STATUS
+    // =====================================
 
-    const toggleSection = (section) => {
-        setExpandedSections((prev) => ({
-            ...prev,
-            [section]: !prev[section],
-        }));
-    };
-// =====================================
-// GROUP LEADS BY STATUS
-// =====================================
+    const groupedLeads = useMemo(() => {
+        const groups = {
+            newLeads: [],
+            followUpLeads: [],
+            interestedLeads: [],
+            convertedLeads: [],
+            notInterestedLeads: []
+        };
 
-    const newLeads = filteredLeads.filter(
-        (lead) =>
-            getLeadStatus(lead) === "NEW"
-    );
+        filteredLeads.forEach(
+            (lead) => {
+                const status =
+                    getLeadStatus(
+                        lead
+                    );
 
-    const followUpLeads = filteredLeads.filter(
-        (lead) =>
-            [
-                "NO_RESPONSE",
-                "CALLBACK_REQUESTED",
-                "CALLBACK",
-                "EMAIL_SENT",
-                "CONTACTED",
-            ].includes(getLeadStatus(lead))
-    );
+                if (
+                    status === "NEW"
+                ) {
+                    groups.newLeads.push(
+                        lead
+                    );
+                }
+                else if (
+                    [
+                        "NO_RESPONSE",
+                        "CALLBACK_REQUESTED",
+                        "CALLBACK",
+                        "EMAIL_SENT",
+                        "CONTACTED"
 
-    const interestedLeads = filteredLeads.filter(
-        (lead) =>
-            getLeadStatus(lead) === "INTERESTED"
-    );
+                    ].includes(status)
+                ) {
+                    groups.followUpLeads.push(
+                        lead
+                    );
+                }
 
-    const convertedLeads = filteredLeads.filter(
-        (lead) =>
-            getLeadStatus(lead) === "CONVERTED"
-    );
+                else if (
+                    status ===
+                    "INTERESTED"
+                ) {
+                    groups.interestedLeads.push(
+                        lead
+                    );
+                }
 
-    const notInterestedLeads = filteredLeads.filter(
-        (lead) =>
-            getLeadStatus(lead) === "NOT_INTERESTED"
-    );
+                else if (
+                    status ===
+                    "CONVERTED"
+                ) {
+                    groups.convertedLeads.push(
+                        lead
+                    );
+                }
+
+                else if (
+                    status ===
+                    "NOT_INTERESTED"
+                ) {
+                    groups.notInterestedLeads.push(
+                        lead
+                    );
+                }
+            }
+        );
+
+        return groups;
+    }, [filteredLeads]);
+
+    const {
+        newLeads,
+        followUpLeads,
+        interestedLeads,
+        convertedLeads,
+        notInterestedLeads
+    } = groupedLeads;
+
     // =====================================
     // CLOSE FOLLOWUP MODAL
     // =====================================
@@ -458,6 +570,7 @@ function MyLeadsPage() {
             }}
         >
             {/* LEFT */}
+
             <h1
                 style={{
                     margin: 0,
@@ -471,6 +584,7 @@ function MyLeadsPage() {
             </h1>
 
             {/* RIGHT */}
+
             <button
                 type="button"
                 className="search-candidate-btn"
@@ -478,7 +592,10 @@ function MyLeadsPage() {
                     marginLeft: "auto"
                 }}
                 onClick={() =>
-                    setShowSearch((prev) => !prev)
+                    setShowSearch(
+                        (prev) =>
+                            !prev
+                    )
                 }
             >
                 {showSearch
@@ -525,7 +642,9 @@ function MyLeadsPage() {
                     <button
                         type="button"
                         className="primary-btn"
-                        onClick={fetchMyLeads}
+                        onClick={
+                            fetchMyLeads
+                        }
                     >
                         Retry
                     </button>
@@ -572,52 +691,76 @@ function MyLeadsPage() {
                     {/* STATUS */}
 
                     <select
-                        value={statusFilter}
+                        value={
+                            statusFilter
+                        }
                         onChange={(e) =>
                             setStatusFilter(
                                 e.target.value
                             )
                         }
                     >
-                        <option value="">
-                            All Status
-                        </option>
 
-                        <option value="NEW">
-                            NEW
-                        </option>
+                            <option value="">
+                                All Status
+                            </option>
 
-                        <option value="CONTACTED">
-                            CONTACTED
-                        </option>
+                            <option
+                                value="NEW"
+                                style={{ color: "#00897B", fontWeight: "600" }}
+                            >
+                                NEW
+                            </option>
 
-                        <option value="INTERESTED">
-                            INTERESTED
-                        </option>
+                            <option
+                                value="CONTACTED"
+                                style={{ color: "#1565C0", fontWeight: "600" }}
+                            >
+                                CONTACTED
+                            </option>
 
-                        <option value="CALLBACK">
-                            CALLBACK
-                        </option>
+                            <option
+                                value="INTERESTED"
+                                style={{ color: "#F57C00", fontWeight: "600" }}
+                            >
+                                INTERESTED
+                            </option>
 
-                        <option value="NO_RESPONSE">
-                            NO RESPONSE
-                        </option>
+                            <option
+                                value="CALLBACK"
+                                style={{ color: "#8E24AA", fontWeight: "600" }}
+                            >
+                                CALLBACK
+                            </option>
 
-                        <option value="NOT_INTERESTED">
-                            NOT_INTERESTED
-                        </option>
+                            <option
+                                value="NO_RESPONSE"
+                                style={{ color: "#6D4C41", fontWeight: "600" }}
+                            >
+                                NO RESPONSE
+                            </option>
 
-                        <option value="CONVERTED">
-                            CONVERTED
-                        </option>
+                            <option
+                                value="NOT_INTERESTED"
+                                style={{ color: "#D32F2F", fontWeight: "600" }}
+                            >
+                                NOT_INTERESTED
+                            </option>
 
-
-                    </select>
+                            <option
+                                value="CONVERTED"
+                                style={{ color: "#2E7D32", fontWeight: "600" }}
+                            >
+                                CONVERTED
+                            </option>
+                        </select>
 
                     {/* PRIORITY */}
 
                     <select
-                        value={priorityFilter}
+                        value={
+                            priorityFilter
+                        }
                         onChange={(e) =>
                             setPriorityFilter(
                                 e.target.value
@@ -639,6 +782,7 @@ function MyLeadsPage() {
                         <option value="COLD">
                             COLD
                         </option>
+
                     </select>
 
                     {/* FROM DATE */}
@@ -670,7 +814,9 @@ function MyLeadsPage() {
                     <button
                         type="button"
                         className="primary-btn"
-                        onClick={filterLeads}
+                        onClick={
+                            filterLeads
+                        }
                     >
                         Search
                     </button>
@@ -680,7 +826,9 @@ function MyLeadsPage() {
                     <button
                         type="button"
                         className="secondary-btn"
-                        onClick={resetFilters}
+                        onClick={
+                            resetFilters
+                        }
                     >
                         Reset
                     </button>
@@ -701,21 +849,26 @@ function MyLeadsPage() {
                 TABLE
             ===================================== */}
 
-
             {filteredLeads.length === 0 ? (
                 <div className="empty-state">
-                    <h3>No Leads Found</h3>
+
+                    <h3>
+                        No Leads Found
+                    </h3>
+
                     <p>
                         You currently have no active
-                        leads matching the selected filters.
+                        leads matching the selected
+                        filters.
                     </p>
+
                 </div>
             ) : (
                 <div className="lead-sections">
 
                     {/* =====================================
-            NEW LEADS
-        ===================================== */}
+                        NEW LEADS
+                    ===================================== */}
 
                     <div className="lead-section">
 
@@ -723,41 +876,53 @@ function MyLeadsPage() {
                             type="button"
                             className="lead-section-header"
                             onClick={() =>
-                                toggleSection("newLeads")
+                                toggleSection(
+                                    "newLeads"
+                                )
                             }
                         >
-                <span>
-                    {expandedSections.newLeads
-                        ? "▼"
-                        : "▶"}
-                </span>
+                            <span>
+                                {expandedSections.newLeads
+                                    ? "▼"
+                                    : "▶"}
+                            </span>
 
                             <span>
-                    New Leads ({newLeads.length})
-                </span>
+                                New Leads (
+                                {
+                                    newLeads.length
+                                }
+                                )
+                            </span>
+
                         </button>
 
                         {expandedSections.newLeads && (
                             <div className="lead-section-content">
+
                                 {newLeads.length > 0 ? (
                                     <LeadTable
-                                        leads={newLeads}
-                                        onAddFollowup={handleAddFollowup}
+                                        leads={
+                                            newLeads
+                                        }
+                                        onAddFollowup={
+                                            handleAddFollowup
+                                        }
                                     />
                                 ) : (
                                     <div className="section-empty">
                                         No New Leads
                                     </div>
                                 )}
+
                             </div>
                         )}
 
                     </div>
 
-
                     {/* =====================================
-            FOLLOW UP
-        ===================================== */}
+                        FOLLOW UP
+                    ===================================== */}
 
                     <div className="lead-section">
 
@@ -765,41 +930,53 @@ function MyLeadsPage() {
                             type="button"
                             className="lead-section-header"
                             onClick={() =>
-                                toggleSection("followUp")
+                                toggleSection(
+                                    "followUp"
+                                )
                             }
                         >
-                <span>
-                    {expandedSections.followUp
-                        ? "▼"
-                        : "▶"}
-                </span>
+                            <span>
+                                {expandedSections.followUp
+                                    ? "▼"
+                                    : "▶"}
+                            </span>
 
                             <span>
-                    Follow Up ({followUpLeads.length})
-                </span>
+                                Follow Up (
+                                {
+                                    followUpLeads.length
+                                }
+                                )
+                            </span>
+
                         </button>
 
                         {expandedSections.followUp && (
                             <div className="lead-section-content">
+
                                 {followUpLeads.length > 0 ? (
                                     <LeadTable
-                                        leads={followUpLeads}
-                                        onAddFollowup={handleAddFollowup}
+                                        leads={
+                                            followUpLeads
+                                        }
+                                        onAddFollowup={
+                                            handleAddFollowup
+                                        }
                                     />
                                 ) : (
                                     <div className="section-empty">
                                         No Follow Up Leads
                                     </div>
                                 )}
+
                             </div>
                         )}
 
                     </div>
 
-
                     {/* =====================================
-            INTERESTED
-        ===================================== */}
+                        INTERESTED
+                    ===================================== */}
 
                     <div className="lead-section">
 
@@ -807,41 +984,53 @@ function MyLeadsPage() {
                             type="button"
                             className="lead-section-header"
                             onClick={() =>
-                                toggleSection("interested")
+                                toggleSection(
+                                    "interested"
+                                )
                             }
                         >
-                <span>
-                    {expandedSections.interested
-                        ? "▼"
-                        : "▶"}
-                </span>
+                            <span>
+                                {expandedSections.interested
+                                    ? "▼"
+                                    : "▶"}
+                            </span>
 
                             <span>
-                    Interested ({interestedLeads.length})
-                </span>
+                                Interested (
+                                {
+                                    interestedLeads.length
+                                }
+                                )
+                            </span>
+
                         </button>
 
                         {expandedSections.interested && (
                             <div className="lead-section-content">
+
                                 {interestedLeads.length > 0 ? (
                                     <LeadTable
-                                        leads={interestedLeads}
-                                        onAddFollowup={handleAddFollowup}
+                                        leads={
+                                            interestedLeads
+                                        }
+                                        onAddFollowup={
+                                            handleAddFollowup
+                                        }
                                     />
                                 ) : (
                                     <div className="section-empty">
                                         No Interested Leads
                                     </div>
                                 )}
+
                             </div>
                         )}
 
                     </div>
 
-
                     {/* =====================================
-            CONVERTED
-        ===================================== */}
+                        CONVERTED
+                    ===================================== */}
 
                     <div className="lead-section">
 
@@ -849,41 +1038,53 @@ function MyLeadsPage() {
                             type="button"
                             className="lead-section-header"
                             onClick={() =>
-                                toggleSection("converted")
+                                toggleSection(
+                                    "converted"
+                                )
                             }
                         >
-                <span>
-                    {expandedSections.converted
-                        ? "▼"
-                        : "▶"}
-                </span>
+                            <span>
+                                {expandedSections.converted
+                                    ? "▼"
+                                    : "▶"}
+                            </span>
 
                             <span>
-                    Converted ({convertedLeads.length})
-                </span>
+                                Converted (
+                                {
+                                    convertedLeads.length
+                                }
+                                )
+                            </span>
+
                         </button>
 
                         {expandedSections.converted && (
                             <div className="lead-section-content">
+
                                 {convertedLeads.length > 0 ? (
                                     <LeadTable
-                                        leads={convertedLeads}
-                                        onAddFollowup={handleAddFollowup}
+                                        leads={
+                                            convertedLeads
+                                        }
+                                        onAddFollowup={
+                                            handleAddFollowup
+                                        }
                                     />
                                 ) : (
                                     <div className="section-empty">
                                         No Converted Leads
                                     </div>
                                 )}
+
                             </div>
                         )}
 
                     </div>
 
-
                     {/* =====================================
-            NOT INTERESTED
-        ===================================== */}
+                        NOT INTERESTED
+                    ===================================== */}
 
                     <div className="lead-section">
 
@@ -891,32 +1092,45 @@ function MyLeadsPage() {
                             type="button"
                             className="lead-section-header"
                             onClick={() =>
-                                toggleSection("notInterested")
+                                toggleSection(
+                                    "notInterested"
+                                )
                             }
                         >
-                <span>
-                    {expandedSections.notInterested
-                        ? "▼"
-                        : "▶"}
-                </span>
+                            <span>
+                                {expandedSections.notInterested
+                                    ? "▼"
+                                    : "▶"}
+                            </span>
 
                             <span>
-                    Not Interested ({notInterestedLeads.length})
-                </span>
+                                Not Interested (
+                                {
+                                    notInterestedLeads.length
+                                }
+                                )
+                            </span>
+
                         </button>
 
                         {expandedSections.notInterested && (
                             <div className="lead-section-content">
+
                                 {notInterestedLeads.length > 0 ? (
                                     <LeadTable
-                                        leads={notInterestedLeads}
-                                        onAddFollowup={handleAddFollowup}
+                                        leads={
+                                            notInterestedLeads
+                                        }
+                                        onAddFollowup={
+                                            handleAddFollowup
+                                        }
                                     />
                                 ) : (
                                     <div className="section-empty">
                                         No Not Interested Leads
                                     </div>
                                 )}
+
                             </div>
                         )}
 
@@ -924,6 +1138,7 @@ function MyLeadsPage() {
 
                 </div>
             )}
+
             {/* =====================================
                 FOLLOWUP MODAL
             ===================================== */}
@@ -937,7 +1152,9 @@ function MyLeadsPage() {
                         }
 
                         onSubmit={
-                            async (followupData) => {
+                            async (
+                                followupData
+                            ) => {
 
                                 try {
 
@@ -1065,3 +1282,4 @@ function MyLeadsPage() {
 }
 
 export default MyLeadsPage;
+

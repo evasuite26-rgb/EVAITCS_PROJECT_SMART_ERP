@@ -27,7 +27,8 @@ public class AutoAssignmentService {
         // GET ALL COUNSELLOR EMPLOYEES
         // =====================================
 
-        List<Employee> employees = employeeRepository.findAllCounsellors();
+        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+        List<Employee> employees = employeeRepository.findAllCounsellorsAndTeamLeads();
 
         if (employees.isEmpty()) {
             throw new RuntimeException(

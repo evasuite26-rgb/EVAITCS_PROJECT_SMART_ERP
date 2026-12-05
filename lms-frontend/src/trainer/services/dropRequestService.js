@@ -1,3 +1,4 @@
+
 import api from "../../api/axios";
 
 const BASE_URL = "/trainer/drop-requests";
@@ -118,6 +119,20 @@ export const getPendingRequests = async () => {
 
   const response = await api.get(
       `${BASE_URL}/pending`
+);
+
+return response;
+};
+
+
+// =========================================================
+// ADMIN - COUNSELLOR REVIEWED REQUESTS
+// =========================================================
+
+export const getCounselorCompletedRequests = async () => {
+
+  const response = await api.get(
+      `${BASE_URL}/counselor-completed`
   );
 
   return response;
@@ -152,13 +167,15 @@ const dropRequestService = {
 
   submitRecommendation,
 
-  adminDecision,
-
   getTrainerRequests,
 
   getCOUNSELLORRequests,
 
   getPendingRequests,
+
+  getCounselorCompletedRequests,
+
+  adminDecision,
 
   getRequest,
 

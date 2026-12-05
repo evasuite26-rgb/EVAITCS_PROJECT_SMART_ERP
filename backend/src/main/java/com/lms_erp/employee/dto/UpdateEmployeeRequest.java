@@ -30,7 +30,7 @@ public class UpdateEmployeeRequest {
 
     private Long nationalityId;
 
-    private Boolean isMarried;
+
 
 
     // =====================================================
@@ -47,7 +47,7 @@ public class UpdateEmployeeRequest {
 
     private Long workModeId;
 
-    private Long shiftId;
+
 
     private Long locationId;
 

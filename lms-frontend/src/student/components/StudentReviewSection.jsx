@@ -1,159 +1,70 @@
-import React from "react";
-import "../../employee/styles/employeefrom.css";
+import React, { useState } from "react";
+import {
+    FiChevronDown,
+    FiChevronUp,
+    FiEdit2,
+    FiCheckCircle,
+    FiAlertCircle
+} from "react-icons/fi";
+
+import "../styles/studentReviewSection.css";
 
 function StudentReviewSection({
                                   formData,
                                   genders = [],
                                   nationalities = [],
+                                  policies = [],
+                                  setCurrentStep,
+                                  isSubmitted = false,
+                                  status = "",
+                                  recheckReason = ""
                               }) {
-    // =====================================================
+    const [expandedSections, setExpandedSections] = useState({});
+
+    // Added by Shweta - 2026-10-22
     // SAFE DATA
-    // =====================================================
-
     const data = formData || {};
+    const contacts = Array.isArray(data.contacts) ? data.contacts : [];
+    const addresses = Array.isArray(data.addresses) ? data.addresses : [];
+    const educations = Array.isArray(data.educations) ? data.educations : [];
+    const workExperiences = Array.isArray(data.workExperiences)
+        ? data.workExperiences
+        : [];
 
-    const contacts = data.contacts || [];
-    const addresses = data.addresses || [];
-    const educations = data.educations || [];
-    const workExperiences = data.workExperiences || [];
-    const visas = data.visas || [];
-    const documents = data.documents || [];
-    const emergencyContacts =
-        data.emergencyContacts || [];
+    // Added by Shweta - 2026-10-22
+    // Ignore empty/default work-experience objects.
+    const hasMeaningfulValue = (value) =>
+        value !== null &&
+        value !== undefined &&
+        String(value).trim() !== "";
 
-
-    // =====================================================
-    // MASTER NAME HELPER
-    // =====================================================
-
-    const getMasterName = (
-        list,
-        id,
-        idField,
-        ...nameFields
-    ) => {
-        if (
-            id === null ||
-            id === undefined ||
-            id === ""
-        ) {
-            return "N/A";
+    const meaningfulWorkExperiences = workExperiences.filter((experience) => {
+        if (!experience || typeof experience !== "object") {
+            return false;
         }
 
-        const item = list.find(
-            (entry) =>
-                String(entry?.[idField]) ===
-                String(id)
-        );
+        return [
+                experience.companyName,
+                experience.designation,
+                experience.startDate,
+                experience.endDate,
+                experience.skillsUsed,
+                experience.jobDescription
+            ].some(hasMeaningfulValue) ||
+            experience.currentlyWorking === true ||
+            String(experience.currentlyWorking).toLowerCase() === "true";
+    });
 
-        if (!item) {
-            return "N/A";
-        }
+    const visas = Array.isArray(data.visas) ? data.visas : [];
+    const documents = Array.isArray(data.documents) ? data.documents : [];
+    const emergencyContacts = Array.isArray(data.emergencyContacts)
+        ? data.emergencyContacts
+        : [];
 
-        for (const field of nameFields) {
-            if (
-                item?.[field] !== null &&
-                item?.[field] !== undefined &&
-                String(item[field]).trim() !== ""
-            ) {
-                return item[field];
-            }
-        }
+    const isRecheckRequired =
+        String(status || "").trim().toUpperCase() === "RECHECK_REQUIRED";
 
-        return "N/A";
-    };
-
-
-    // =====================================================
-    // GENDER
-    // =====================================================
-
-    const genderName =
-        getMasterName(
-            genders,
-            data.genderId,
-            "genderId",
-            "genderName",
-            "name"
-        );
-
-
-    // =====================================================
-    // NATIONALITY
-    // =====================================================
-
-    const nationalityName =
-        getMasterName(
-            nationalities,
-            data.nationalityId,
-            "nationalityId",
-            "nationalityName",
-            "name"
-        );
-
-
-    // =====================================================
-    // CONTACTS
-    // =====================================================
-
-    const primaryEmail =
-        contacts?.[0]?.contactValue || "N/A";
-
-    const primaryPhone =
-        contacts?.[1]?.contactValue || "N/A";
-
-    const alternateEmail =
-        contacts?.[2]?.contactValue || "N/A";
-
-    const alternatePhone =
-        contacts?.[3]?.contactValue || "N/A";
-
-
-    // =====================================================
-    // ADDRESSES
-    // =====================================================
-
-    const permanentAddress =
-        addresses?.[0] || null;
-
-    const currentAddress =
-        addresses?.[1] || null;
-
-
-    // =====================================================
-    // ADDRESS DISPLAY
-    // =====================================================
-
-    const formatAddress = (address) => {
-        if (!address) {
-            return "N/A";
-        }
-
-        const parts = [
-            address.houseNumber,
-            address.addressLine1,
-            address.addressLine2,
-            address.city,
-            address.state,
-            address.country,
-            address.zipcode ||
-            address.zipCode,
-        ].filter(
-            (value) =>
-                value !== null &&
-                value !== undefined &&
-                String(value).trim() !== ""
-        );
-
-        return parts.length > 0
-            ? parts.join(", ")
-            : "N/A";
-    };
-
-
-    // =====================================================
-    // EMPTY VALUE
-    // =====================================================
+    const isLocked = isSubmitted && !isRecheckRequired;
 
     const displayValue = (value) => {
         if (
@@ -164,890 +75,895 @@ function StudentReviewSection({
             return "N/A";
         }
 
-        return value;
+        return String(value);
     };
 
-
-    // =====================================================
-    // BOOLEAN DISPLAY
-    // =====================================================
-
     const displayBoolean = (value) => {
-        if (
-            value === null ||
-            value === undefined ||
-            value === ""
-        ) {
+        if (value === null || value === undefined || value === "") {
             return "N/A";
         }
 
-        return value === true
+        return value === true || value === "true" || value === 1
             ? "Yes"
             : "No";
     };
 
+    const formatPhone = (value) => {
+        if (
+            value === null ||
+            value === undefined ||
+            String(value).trim() === ""
+        ) {
+            return "N/A";
+        }
 
-    // =====================================================
-    // SECTION STYLE
-    // Same visual structure as EmployeeReviewSection
-    // =====================================================
+        const digits = String(value).replace(/\D/g, "").slice(0, 10);
 
-    const sectionStyle = {
-        marginBottom: "25px",
-        padding: "20px",
-        border: "1px solid #ddd",
-        borderRadius: "8px",
-        background: "#fff",
+        if (digits.length === 10) {
+            return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 10)}`;
+        }
+
+        return displayValue(value);
     };
 
-    const sectionTitleStyle = {
-        marginTop: 0,
-        marginBottom: "18px",
-        paddingBottom: "10px",
-        borderBottom: "1px solid #ddd",
+    const capitalizeWords = (value) => {
+        if (
+            value === null ||
+            value === undefined ||
+            String(value).trim() === ""
+        ) {
+            return "N/A";
+        }
+
+        return String(value)
+            .trim()
+            .toLowerCase()
+            .replace(/\b\w/g, (char) => char.toUpperCase());
     };
 
-    const gridStyle = {
-        display: "grid",
-        gridTemplateColumns:
-            "repeat(3, minmax(0, 1fr))",
-        gap: "16px",
+    const getMasterName = (list, id, idField, ...nameFields) => {
+        if (id === null || id === undefined || id === "") {
+            return "N/A";
+        }
+
+        const item = list.find(
+            (entry) => String(entry?.[idField]) === String(id)
+        );
+
+        if (!item) return "N/A";
+
+        for (const field of nameFields) {
+            const value = item?.[field];
+
+            if (
+                value !== null &&
+                value !== undefined &&
+                String(value).trim() !== ""
+            ) {
+                return value;
+            }
+        }
+
+        return "N/A";
     };
 
-    const itemStyle = {
-        display: "flex",
-        flexDirection: "column",
-        gap: "5px",
+    const genderName = getMasterName(
+        genders,
+        data.genderId,
+        "genderId",
+        "genderName",
+        "name"
+    );
+
+    const nationalityName = getMasterName(
+        nationalities,
+        data.nationalityId,
+        "nationalityId",
+        "nationalityName",
+        "name"
+    );
+
+    const getContactValue = (contactTypeName) => {
+        const contact = contacts.find(
+            (item) =>
+                String(item?.contactTypeName || "").toUpperCase() ===
+                contactTypeName.toUpperCase()
+        );
+
+        return displayValue(contact?.contactValue);
     };
 
-    const labelStyle = {
-        fontWeight: "600",
-        fontSize: "13px",
-        color: "#555",
+    const primaryEmail = getContactValue("PRIMARY_EMAIL");
+    const primaryPhone = getContactValue("PRIMARY_PHONE");
+    const alternateEmail = getContactValue("ALTERNATE_EMAIL");
+    const alternatePhone = getContactValue("ALTERNATE_PHONE");
+
+    const getAddress = (addressType) =>
+        addresses.find(
+            (address) =>
+                String(address?.addressTypeName || "").toUpperCase() ===
+                addressType.toUpperCase()
+        ) || null;
+
+    const permanentAddress = getAddress("PERMANENT") || addresses[0] || null;
+    const currentAddress = getAddress("CURRENT") || addresses[1] || null;
+
+    const formatAddress = (address) => {
+        if (!address) return "N/A";
+
+        const parts = [
+            address.addressLine1,
+            address.addressLine2,
+            address.city,
+            address.state,
+            address.country,
+            address.zipcode || address.zipCode
+        ].filter(
+            (value) =>
+                value !== null &&
+                value !== undefined &&
+                String(value).trim() !== ""
+        );
+
+        return parts.length ? parts.join(", ") : "N/A";
     };
 
-    const valueStyle = {
-        fontSize: "14px",
-        color: "#222",
-        wordBreak: "break-word",
+    const getVisaName = (visaType) => {
+        if (!visaType) return "N/A";
+
+        const normalized = String(visaType).trim().toUpperCase();
+
+        if (normalized === "US_CITIZEN") return "US Citizen";
+        if (normalized === "GREEN_CARD") return "Green Card";
+        if (normalized === "EAD") return "EAD";
+
+        return displayValue(visaType);
     };
 
-    const fullWidthStyle = {
-        gridColumn: "1 / -1",
+    // Added by Shweta - 2026-10-22
+    // Toggle only the selected section.
+    const toggleSection = (sectionId) => {
+        setExpandedSections((previous) => ({
+            ...previous,
+            [sectionId]: !previous[sectionId]
+        }));
     };
 
+    const handleEdit = (step) => {
+        if (isLocked) return;
 
-    // =====================================================
-    // RENDER
-    // =====================================================
+        if (typeof setCurrentStep === "function") {
+            setCurrentStep(step);
+        }
+    };
+
+    const Field = ({ label, value, fullWidth = false }) => {
+        const resolvedValue = displayValue(value);
+        const isEmpty = resolvedValue === "N/A";
+
+        return (
+            <div
+                className={`student-review-field ${
+                    fullWidth ? "student-review-field-full" : ""
+                }`}
+            >
+                <span className="student-review-field-label">
+                    {label}
+                </span>
+
+                <span
+                    className={`student-review-field-value ${
+                        isEmpty ? "student-review-empty-value" : ""
+                    }`}
+                >
+                    {resolvedValue}
+                </span>
+            </div>
+        );
+    };
+
+    const SectionHeader = ({
+                               title,
+                               step,
+                               sectionId,
+                               accentClass,
+                               description,
+                               showEdit = true
+                           }) => {
+        const isExpanded = Boolean(expandedSections[sectionId]);
+
+        return (
+            <div
+                className={`student-review-card-header ${accentClass} ${
+                    isExpanded ? "is-expanded" : ""
+                }`}
+            >
+                <button
+                    type="button"
+                    className="student-review-section-toggle"
+                    onClick={() => toggleSection(sectionId)}
+                    aria-expanded={isExpanded}
+                    aria-controls={`student-review-panel-${sectionId}`}
+                >
+                    <span className="student-review-header-icon">
+                        {isExpanded ? (
+                            <FiChevronUp />
+                        ) : (
+                            <FiChevronDown />
+                        )}
+                    </span>
+
+                    <span className="student-review-header-text">
+                        <span className="student-review-card-title">
+                            {title}
+                        </span>
+
+                        <span className="student-review-card-subtitle">
+                            {description}
+                        </span>
+                    </span>
+
+                </button>
+
+                {showEdit && (
+                    <button
+                        type="button"
+                        className="student-review-edit-button"
+                        disabled={isLocked}
+                        onClick={() => handleEdit(step)}
+                        title={
+                            isLocked
+                                ? "Submitted applications cannot be edited"
+                                : `Edit ${title}`
+                        }
+                    >
+                        <span>Edit</span>
+                    </button>
+                )}
+            </div>
+        );
+    };
+
+    const Section = ({
+                         title,
+                         step,
+                         sectionId,
+                         accentClass,
+                         description,
+                         showEdit = true,
+                         children
+                     }) => {
+        const isExpanded = Boolean(expandedSections[sectionId]);
+
+        return (
+            <section
+                className={`student-review-card ${accentClass} ${
+                    isExpanded ? "is-expanded" : "is-collapsed"
+                }`}
+            >
+                <SectionHeader
+                    title={title}
+                    step={step}
+                    sectionId={sectionId}
+                    accentClass={`header-${sectionId}`}
+                    description={description}
+                    showEdit={showEdit}
+                />
+
+                {isExpanded && (
+                    <div
+                        id={`student-review-panel-${sectionId}`}
+                        className="student-review-card-body"
+                    >
+                        {children}
+                    </div>
+                )}
+            </section>
+        );
+    };
+
+    const EmptyState = ({ message }) => (
+        <div className="student-review-empty-state">
+            <FiAlertCircle />
+            <span>{message}</span>
+        </div>
+    );
+
+    const renderDocumentStatus = (document) => {
+        const isUploaded =
+            document?.file instanceof File ||
+            Boolean(
+                document?.fileName ||
+                document?.personDocumentId ||
+                document?.documentId
+            );
+
+        return (
+            <div
+                className={`student-review-document-status ${
+                    isUploaded ? "uploaded" : "not-uploaded"
+                }`}
+            >
+                {isUploaded ? <FiCheckCircle /> : <FiAlertCircle />}
+                <span>{isUploaded ? "Uploaded / Available" : "Not Uploaded"}</span>
+            </div>
+        );
+    };
 
     return (
-        <div className="student-review">
+        <div className="student-review-container">
+            <div className="student-review-page-header">
+                <div>
 
-            {/* ================================================= */}
-            {/* REVIEW TITLE */}
-            {/* ================================================= */}
+                    <h2>Review Your Application</h2>
 
-            <div style={sectionStyle}>
 
-                <h2
-                    style={{
-                        marginTop: 0,
-                        marginBottom: "8px",
-                    }}
-                >
-                    Review Application
-                </h2>
-
-                <p
-                    style={{
-                        margin: 0,
-                        color: "#666",
-                    }}
-                >
-                    Please review all your information
-                    before submitting the application.
-                </p>
+                </div>
 
             </div>
 
-
-            {/* ================================================= */}
-            {/* PERSONAL INFORMATION */}
-            {/* ================================================= */}
-
-            <section style={sectionStyle}>
-
-                <h3 style={sectionTitleStyle}>
-                    Personal Information
-                </h3>
-
-                <div style={gridStyle}>
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            First Name
+            {isRecheckRequired && (
+                <div className="student-review-recheck-box">
+                    <div className="student-review-recheck-header">
+                        <span className="student-review-recheck-icon">
+                            <FiAlertCircle />
                         </span>
 
-                        <span style={valueStyle}>
-                            {displayValue(
-                                data.firstName
-                            )}
-                        </span>
+                        <div>
+                            <h3>Application Returned For Recheck</h3>
+                            <p>
+                                Please review and correct the information
+                                mentioned below before submitting again.
+                            </p>
+                        </div>
                     </div>
 
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Middle Name
-                        </span>
-
-                        <span style={valueStyle}>
-                            {displayValue(
-                                data.middleName
-                            )}
-                        </span>
+                    <div className="student-review-recheck-reason">
+                        <strong>Reason for Recheck</strong>
+                        <p>{displayValue(recheckReason)}</p>
                     </div>
+                </div>
+            )}
 
+            {/* STEP 1: PERSONAL INFORMATION */}
+            <Section
+                title="Personal Information"
+                step={1}
+                sectionId="personal"
+                accentClass="accent-blue"
+                description="Name, Gender, Birth Place and Birth year"
+            >
+                <div className="student-review-grid">
+                    <Field label="First Name" value={capitalizeWords(data.firstName)} />
+                    <Field label="Middle Name" value={capitalizeWords(data.middleName)} />
+                    <Field label="Last Name" value={capitalizeWords(data.lastName)} />
+                    <Field label="Gender" value={genderName} />
+                    <Field label="Birth Place" value={nationalityName} />
+                    <Field label="Birth Year" value={data.birthYear} />
+                </div>
+            </Section>
 
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Last Name
-                        </span>
+            {/* STEP 2: CONTACT INFORMATION */}
+            <Section
+                title="Contact Information"
+                step={2}
+                sectionId="contact"
+                accentClass="accent-indigo"
+                description="Primary and alternate contact details"
+            >
+                <div className="student-review-grid">
+                    <Field label="Primary Email" value={primaryEmail} />
+                    <Field label="Primary Phone" value={formatPhone(primaryPhone)} />
+                    <Field label="Alternate Email" value={alternateEmail} />
+                    <Field label="Alternate Phone" value={formatPhone(alternatePhone)} />
+                </div>
+            </Section>
 
-                        <span style={valueStyle}>
-                            {displayValue(
-                                data.lastName
-                            )}
-                        </span>
+            {/* STEP 3: ADDRESS INFORMATION */}
+            <Section
+                title="Address Information"
+                step={3}
+                sectionId="address"
+                accentClass="accent-purple"
+                description="Permanent and Current residential addresses"
+            >
+                <div className="student-review-address-section">
+                    <h4>Permanent Address</h4>
+
+                    <div className="student-review-grid">
+                        <Field
+                            label="Complete Address"
+                            value={formatAddress(permanentAddress)}
+                            fullWidth
+                        />
+                        <Field label="Address Line 1" value={permanentAddress?.addressLine1} />
+                        <Field label="Address Line 2" value={permanentAddress?.addressLine2} />
+                        <Field label="Country" value={permanentAddress?.country} />
+                        <Field label="State" value={permanentAddress?.state} />
+                        <Field label="City" value={permanentAddress?.city} />
+                        <Field
+                            label="Zip Code"
+                            value={permanentAddress?.zipcode || permanentAddress?.zipCode}
+                        />
                     </div>
-
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Gender
-                        </span>
-
-                        <span style={valueStyle}>
-                            {genderName}
-                        </span>
-                    </div>
-
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Nationality
-                        </span>
-
-                        <span style={valueStyle}>
-                            {nationalityName}
-                        </span>
-                    </div>
-
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Birth Year
-                        </span>
-
-                        <span style={valueStyle}>
-                            {displayValue(
-                                data.birthYear
-                            )}
-                        </span>
-                    </div>
-
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Married
-                        </span>
-
-                        <span style={valueStyle}>
-                            {displayBoolean(
-                                data.isMarried
-                            )}
-                        </span>
-                    </div>
-
                 </div>
 
-            </section>
+                <div className="student-review-address-divider" />
 
+                <div className="student-review-address-section">
+                    <div className="student-review-address-title-row">
+                        <h4>Current Address</h4>
 
-            {/* ================================================= */}
-            {/* CONTACT INFORMATION */}
-            {/* ================================================= */}
-
-            <section style={sectionStyle}>
-
-                <h3 style={sectionTitleStyle}>
-                    Contact Information
-                </h3>
-
-                <div style={gridStyle}>
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Primary Email
-                        </span>
-
-                        <span style={valueStyle}>
-                            {primaryEmail}
+                        <span className="student-review-same-address">
+                            Same As Permanent: {displayBoolean(data.sameAsPermanent)}
                         </span>
                     </div>
 
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Primary Phone
-                        </span>
-
-                        <span style={valueStyle}>
-                            {primaryPhone}
-                        </span>
+                    <div className="student-review-grid">
+                        <Field
+                            label="Complete Address"
+                            value={formatAddress(currentAddress)}
+                            fullWidth
+                        />
+                        <Field label="Address Line 1" value={currentAddress?.addressLine1} />
+                        <Field label="Address Line 2" value={currentAddress?.addressLine2} />
+                        <Field label="Country" value={currentAddress?.country} />
+                        <Field label="State" value={currentAddress?.state} />
+                        <Field label="City" value={currentAddress?.city} />
+                        <Field
+                            label="Zip Code"
+                            value={currentAddress?.zipcode || currentAddress?.zipCode}
+                        />
                     </div>
-
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Alternate Email
-                        </span>
-
-                        <span style={valueStyle}>
-                            {alternateEmail}
-                        </span>
-                    </div>
-
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Alternate Phone
-                        </span>
-
-                        <span style={valueStyle}>
-                            {alternatePhone}
-                        </span>
-                    </div>
-
                 </div>
+            </Section>
 
-            </section>
-
-
-            {/* ================================================= */}
-            {/* ADDRESS INFORMATION */}
-            {/* ================================================= */}
-
-            <section style={sectionStyle}>
-
-                <h3 style={sectionTitleStyle}>
-                    Address Information
-                </h3>
-
-                <div style={gridStyle}>
-
-                    <div
-                        style={{
-                            ...itemStyle,
-                            ...fullWidthStyle,
-                        }}
-                    >
-                        <span style={labelStyle}>
-                            Permanent Address
-                        </span>
-
-                        <span style={valueStyle}>
-                            {formatAddress(
-                                permanentAddress
-                            )}
-                        </span>
-                    </div>
-
-
-                    <div
-                        style={{
-                            ...itemStyle,
-                            ...fullWidthStyle,
-                        }}
-                    >
-                        <span style={labelStyle}>
-                            Current Address
-                        </span>
-
-                        <span style={valueStyle}>
-                            {formatAddress(
-                                currentAddress
-                            )}
-                        </span>
-                    </div>
-
-
-                    <div style={itemStyle}>
-                        <span style={labelStyle}>
-                            Same as Permanent
-                        </span>
-
-                        <span style={valueStyle}>
-                            {displayBoolean(
-                                data.sameAsPermanent
-                            )}
-                        </span>
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            {/* ================================================= */}
-            {/* EDUCATION */}
-            {/* ================================================= */}
-
-            <section style={sectionStyle}>
-
-                <h3 style={sectionTitleStyle}>
-                    Education
-                </h3>
-
+            {/* STEP 4: EDUCATION DETAILS */}
+            <Section
+                title="Education Details"
+                step={4}
+                sectionId="education"
+                accentClass="accent-blue"
+                description={`${educations.length} education record(s)`}
+            >
                 {educations.length > 0 ? (
-
-                    educations.map(
-                        (education, index) => (
-
+                    <div className="student-review-repeat-container">
+                        {educations.map((education, index) => (
                             <div
-                                key={
-                                    education.educationId ||
-                                    index
-                                }
-                                style={{
-                                    ...gridStyle,
-                                    marginBottom: "20px",
-                                    paddingBottom: "20px",
-                                    borderBottom:
-                                        index <
-                                        educations.length - 1
-                                            ? "1px solid #eee"
-                                            : "none",
-                                }}
+                                key={education.educationId || index}
+                                className="student-review-repeat-block"
                             >
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Qualification
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            education.qualification
-                                        )}
-                                    </span>
+                                <div className="student-review-repeat-title">
+                                    Education Record {index + 1}
                                 </div>
 
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Institute
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            education.instituteName
-                                        )}
-                                    </span>
+                                <div className="student-review-grid student-review-grid-four">
+                                    <Field label="Qualification" value={education?.qualification} />
+                                    <Field label="Institute" value={education?.instituteName} />
+                                    <Field label="Field Of Study" value={education?.fieldOfStudy} />
+                                    <Field label="Passing Year" value={education?.passingYear} />
                                 </div>
-
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Field of Study
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            education.fieldOfStudy
-                                        )}
-                                    </span>
-                                </div>
-
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Passing Year
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            education.passingYear
-                                        )}
-                                    </span>
-                                </div>
-
                             </div>
-                        )
-                    )
-
+                        ))}
+                    </div>
                 ) : (
-
-                    <p>N/A</p>
-
+                    <EmptyState message="No education history provided." />
                 )}
+            </Section>
 
-            </section>
 
-
-            {/* ================================================= */}
-            {/* WORK EXPERIENCE */}
-            {/* ================================================= */}
-
-            <section style={sectionStyle}>
-
-                <h3 style={sectionTitleStyle}>
-                    Work Experience
-                </h3>
-
-                {workExperiences.length > 0 ? (
-
-                    workExperiences.map(
-                        (experience, index) => (
-
+            {/* STEP 5: WORK EXPERIENCE */}
+            <Section
+                title="Work Experience"
+                step={5}
+                sectionId="experience"
+                accentClass="accent-amber"
+                description={
+                    meaningfulWorkExperiences.length > 0
+                        ? `${meaningfulWorkExperiences.length} experience record(s)`
+                        : "No work experience added"
+                }
+            >
+                {meaningfulWorkExperiences.length > 0 ? (
+                    <div className="student-review-repeat-container">
+                        {meaningfulWorkExperiences.map((experience, index) => (
                             <div
-                                key={
-                                    experience.experienceId ||
-                                    index
-                                }
-                                style={{
-                                    ...gridStyle,
-                                    marginBottom: "20px",
-                                    paddingBottom: "20px",
-                                    borderBottom:
-                                        index <
-                                        workExperiences.length - 1
-                                            ? "1px solid #eee"
-                                            : "none",
-                                }}
+                                key={experience.experienceId || index}
+                                className="student-review-repeat-block"
                             >
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Company
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            experience.companyName
-                                        )}
-                                    </span>
+                                <div className="student-review-repeat-title">
+                                    Experience Record {index + 1}
                                 </div>
 
+                                <div className="student-review-grid student-review-grid-four">
+                                    <Field
+                                        label="Company Name"
+                                        value={experience.companyName}
+                                    />
 
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Designation
-                                    </span>
+                                    <Field
+                                        label="Designation"
+                                        value={experience.designation}
+                                    />
 
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            experience.designation
-                                        )}
-                                    </span>
+                                    <Field
+                                        label="Start Date"
+                                        value={experience.startDate}
+                                    />
+
+                                    <Field
+                                        label="End Date"
+                                        value={
+                                            experience.currentlyWorking === true ||
+                                            String(experience.currentlyWorking).toLowerCase() === "true"
+                                                ? "Currently Working"
+                                                : experience.endDate
+                                        }
+                                    />
+
+                                    <Field
+                                        label="Skills Used"
+                                        value={experience.skillsUsed}
+                                    />
+
+                                    <Field
+                                        label="Job Description"
+                                        value={experience.jobDescription}
+                                        fullWidth
+                                    />
                                 </div>
-
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Start Date
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            experience.startDate
-                                        )}
-                                    </span>
-                                </div>
-
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        End Date
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {experience.currentlyWorking === true
-                                            ? "Currently Working"
-                                            : displayValue(
-                                                experience.endDate
-                                            )}
-                                    </span>
-                                </div>
-
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Currently Working
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayBoolean(
-                                            experience.currentlyWorking
-                                        )}
-                                    </span>
-                                </div>
-
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Skills Used
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            experience.skillsUsed
-                                        )}
-                                    </span>
-                                </div>
-
-
-                                <div
-                                    style={{
-                                        ...itemStyle,
-                                        ...fullWidthStyle,
-                                    }}
-                                >
-                                    <span style={labelStyle}>
-                                        Job Description
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            experience.jobDescription
-                                        )}
-                                    </span>
-                                </div>
-
                             </div>
-                        )
-                    )
-
+                        ))}
+                    </div>
                 ) : (
+                    <div className="student-review-no-experience">
+                        <div className="student-review-no-experience-icon">
+                            <FiAlertCircle />
+                        </div>
 
-                    <p>N/A</p>
+                        <h4>No work experience added yet</h4>
 
+                        <p>
+                            If you have previous work experience, you can add
+                            your company, designation, dates and other details.
+                        </p>
+
+                        <button
+                            type="button"
+                            className="student-review-add-experience-button"
+                            disabled={isLocked}
+                            onClick={() => handleEdit(5)}
+                        >
+                            + Add Work Experience
+                        </button>
+                    </div>
                 )}
+            </Section>
 
-            </section>
-
-
-            {/* ================================================= */}
-            {/* VISA */}
-            {/* ================================================= */}
-
-            <section style={sectionStyle}>
-
-                <h3 style={sectionTitleStyle}>
-                    Visa Information
-                </h3>
-
+            {/* STEP 6: VISA INFORMATION */}
+            <Section
+                title="Visa Information"
+                step={6}
+                sectionId="visa"
+                accentClass="accent-teal"
+                description={`${visas.length} visa record(s)`}
+            >
                 {visas.length > 0 ? (
+                    <div className="student-review-repeat-container">
+                        {visas.map((visa, index) => {
+                            const visaType = String(visa?.visaType || "")
+                                .trim()
+                                .toUpperCase();
 
-                    visas.map(
-                        (visa, index) => {
-
-                            const isEAD =
-                                visa?.visaType === "EAD";
-
+                            const isEAD = visaType === "EAD";
                             const isOtherEAD =
                                 isEAD &&
-                                visa?.eadType === "Other";
+                                String(visa?.eadType || "").toUpperCase() === "OTHER";
 
                             return (
                                 <div
-                                    key={
-                                        visa.visaId ||
-                                        index
-                                    }
-                                    style={{
-                                        ...gridStyle,
-                                        marginBottom: "20px",
-                                        paddingBottom: "20px",
-                                        borderBottom:
-                                            index <
-                                            visas.length - 1
-                                                ? "1px solid #eee"
-                                                : "none",
-                                    }}
+                                    key={visa.visaId || index}
+                                    className="student-review-repeat-block"
                                 >
+                                    <div className="student-review-repeat-title">
+                                        Visa Record {index + 1}
+                                    </div>
 
-                                    <div style={itemStyle}>
-                                        <span style={labelStyle}>
-                                            Visa Type
-                                        </span>
+                                    <div className="student-review-grid">
+                                        <Field
+                                            label="Visa Type"
+                                            value={getVisaName(visa?.visaType)}
+                                        />
 
-                                        <span style={valueStyle}>
-                                            {displayValue(
-                                                visa.visaType
-                                            )}
+                                        {isEAD && (
+                                            <Field label="EAD Type" value={visa?.eadType} />
+                                        )}
+
+                                        {isOtherEAD && (
+                                            <Field
+                                                label="Other EAD Type"
+                                                value={visa?.otherEadType}
+                                            />
+                                        )}
+
+                                        {isEAD && (
+                                            <Field
+                                                label="Visa Expiry Date"
+                                                value={visa?.visaExpiryDate}
+                                            />
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <EmptyState message="No visa information provided." />
+                )}
+            </Section>
+
+            {/* STEP 7: DOCUMENTS */}
+            <Section
+                title="Documents"
+                step={7}
+                sectionId="documents"
+                accentClass="accent-teal"
+                description={`${
+                    documents.filter((document) =>
+                        Boolean(
+                            document?.file ||
+                            document?.personDocumentId ||
+                            document?.documentId ||
+                            document?.fileName
+                        )
+                    ).length
+                } uploaded document(s)`}
+            >
+                {(() => {
+                    // Show only documents that are actually uploaded or saved.
+                    const uploadedDocuments = documents.filter((document) =>
+                        Boolean(
+                            document?.file ||
+                            document?.personDocumentId ||
+                            document?.documentId ||
+                            document?.fileName
+                        )
+                    );
+
+                    if (uploadedDocuments.length === 0) {
+                        return <EmptyState message="No documents uploaded." />;
+                    }
+
+                    return (
+                        <div className="student-review-document-grid">
+                            {uploadedDocuments.map((document, index) => (
+                                <div
+                                    key={
+                                        document.personDocumentId ||
+                                        document.documentId ||
+                                        `${document.documentType}-${index}`
+                                    }
+                                    className="student-review-document-card"
+                                >
+                                    <div className="student-review-document-card-top">
+                            <span>
+                                {displayValue(document.documentType)}
+                            </span>
+                                    </div>
+
+                                    <div className="student-review-document-details">
+                                        <div>
+                                            <span>File Name</span>
+                                            <strong>
+                                                {displayValue(
+                                                    document.fileName ||
+                                                    document.file?.name
+                                                )}
+                                            </strong>
+                                        </div>
+                                    </div>
+
+                                    {renderDocumentStatus(document)}
+                                </div>
+                            ))}
+                        </div>
+                    );
+                })()}
+            </Section>
+
+            {/* STEP 8: EMERGENCY CONTACTS */}
+            <Section
+                title="Emergency Contacts"
+                step={8}
+                sectionId="emergency"
+                accentClass="accent-danger"
+                description={`${emergencyContacts.length} emergency contact(s)`}
+            >
+                {emergencyContacts.some((contact) =>
+                    [
+                        contact?.contactName,
+                        contact?.name,
+                        contact?.relationship,
+                        contact?.phoneNumber,
+                        contact?.addressLine1,
+                        contact?.addressLine2,
+                        contact?.city,
+                        contact?.state,
+                        contact?.country,
+                        contact?.zipcode
+                    ].some(
+                        (value) =>
+                            value !== null &&
+                            value !== undefined &&
+                            String(value).trim() !== ""
+                    )
+                ) ? (
+                    <div className="student-review-repeat-container">
+                        {emergencyContacts.map((contact, index) => {
+                            const hasContact = [
+                                contact?.contactName,
+                                contact?.name,
+                                contact?.relationship,
+                                contact?.phoneNumber,
+                                contact?.addressLine1,
+                                contact?.addressLine2,
+                                contact?.city,
+                                contact?.state,
+                                contact?.country,
+                                contact?.zipcode
+                            ].some(
+                                (value) =>
+                                    value !== null &&
+                                    value !== undefined &&
+                                    String(value).trim() !== ""
+                            );
+
+                            if (!hasContact) return null;
+
+                            const contactAddress = [
+                                contact?.addressLine1,
+                                contact?.addressLine2,
+                                contact?.city,
+                                contact?.state,
+                                contact?.country,
+                                contact?.zipcode || contact?.zipCode
+                            ]
+                                .filter(
+                                    (value) =>
+                                        value !== null &&
+                                        value !== undefined &&
+                                        String(value).trim() !== ""
+                                )
+                                .join(", ");
+
+                            return (
+                                <div
+                                    key={contact.emergencyContactId || index}
+                                    className="student-review-repeat-block"
+                                >
+                                    <div className="student-review-repeat-title">
+                                        Emergency Contact {index + 1}
+                                    </div>
+
+                                    <div className="student-review-grid">
+                                        <Field
+                                            label="Contact Name"
+                                            value={contact?.contactName || contact?.name}
+                                        />
+                                        <Field
+                                            label="Relationship"
+                                            value={contact?.relationship}
+                                        />
+                                        <Field
+                                            label="Phone Number"
+                                            value={formatPhone(contact?.phoneNumber)}
+                                        />
+                                        <Field
+                                            label="Address"
+                                            value={contactAddress || "N/A"}
+                                            fullWidth
+                                        />
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <EmptyState message="No emergency contacts provided." />
+                )}
+            </Section>
+
+            {/* Added by Shweta - 2026-12-04 */}
+            {/* Read-only policy review history. */}
+            {policies.length === 2 && (
+                <Section
+                    title="Policy Documents & Acknowledgements"
+                    step={null}
+                    sectionId="policies"
+                    accentClass="accent-teal"
+                    description={`${
+                        policies.filter(policy => policy.reviewed).length
+                    } of 2 policy documents reviewed`}
+                    showEdit={false}
+                >
+                    <div className="student-review-policy-list">
+                        {policies.map(policy => (
+                            <details
+                                className="student-review-policy-document"
+                                name="student-review-policy"
+                                key={policy.policyVersionId}
+                            >
+                                <summary>
+                                    <div>
+                                        <strong>{policy.title}</strong>
+
+                                        <span>
+                                            Version {policy.version}
                                         </span>
                                     </div>
 
-
-                                    {isEAD && (
-                                        <div style={itemStyle}>
-                                            <span style={labelStyle}>
-                                                EAD Type
-                                            </span>
-
-                                            <span style={valueStyle}>
-                                                {displayValue(
-                                                    visa.eadType
-                                                )}
-                                            </span>
-                                        </div>
-                                    )}
-
-
-                                    {isOtherEAD && (
-                                        <div style={itemStyle}>
-                                            <span style={labelStyle}>
-                                                Other EAD Type
-                                            </span>
-
-                                            <span style={valueStyle}>
-                                                {displayValue(
-                                                    visa.otherEadType
-                                                )}
-                                            </span>
-                                        </div>
-                                    )}
-
-
-                                    {isEAD && (
-                                        <div style={itemStyle}>
-                                            <span style={labelStyle}>
-                                                Visa Expiry Date
-                                            </span>
-
-                                            <span style={valueStyle}>
-                                                {displayValue(
-                                                    visa.visaExpiryDate
-                                                )}
-                                            </span>
-                                        </div>
-                                    )}
-
-                                </div>
-                            );
-                        }
-                    )
-
-                ) : (
-
-                    <p>N/A</p>
-
-                )}
-
-            </section>
-
-
-            {/* ================================================= */}
-            {/* DOCUMENTS */}
-            {/* ================================================= */}
-
-            <section style={sectionStyle}>
-
-                <h3 style={sectionTitleStyle}>
-                    Documents
-                </h3>
-
-                {documents.length > 0 ? (
-
-                    documents.map(
-                        (document, index) => (
-
-                            <div
-                                key={
-                                    document.personDocumentId ||
-                                    document.documentId ||
-                                    index
-                                }
-                                style={{
-                                    ...gridStyle,
-                                    marginBottom: "20px",
-                                    paddingBottom: "20px",
-                                    borderBottom:
-                                        index <
-                                        documents.length - 1
-                                            ? "1px solid #eee"
-                                            : "none",
-                                }}
-                            >
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Document Type
+                                    <span
+                                        className={
+                                            policy.reviewed
+                                                ? "student-review-policy-status reviewed"
+                                                : "student-review-policy-status pending"
+                                        }
+                                    >
+                                        {policy.reviewed
+                                            ? "Reviewed"
+                                            : "Pending Review"}
                                     </span>
+                                </summary>
 
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            document.documentType
-                                        )}
-                                    </span>
+                                <div className="student-review-policy-content">
+                                    {policy.content}
                                 </div>
 
+                                <label className="student-review-policy-checkbox">
+                                    <input
+                                        type="checkbox"
+                                        checked={policy.reviewed === true}
+                                        disabled
+                                        readOnly
+                                    />
 
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Document Number
+                                    <span>
+                                        I have reviewed this policy document.
                                     </span>
+                                </label>
 
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            document.documentNumber
-                                        )}
-                                    </span>
-                                </div>
+                                <div className="student-review-policy-meta">
+                                    <span>Version: {policy.version}</span>
 
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        File Name
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            document.fileName
-                                        )}
-                                    </span>
-                                </div>
-
-                            </div>
-                        )
-                    )
-
-                ) : (
-
-                    <p>N/A</p>
-
-                )}
-
-            </section>
-
-
-            {/* ================================================= */}
-            {/* EMERGENCY CONTACTS */}
-            {/* ================================================= */}
-
-            <section style={sectionStyle}>
-
-                <h3 style={sectionTitleStyle}>
-                    Emergency Contacts
-                </h3>
-
-                {emergencyContacts.length > 0 ? (
-
-                    emergencyContacts.map(
-                        (contact, index) => (
-
-                            <div
-                                key={
-                                    contact.emergencyContactId ||
-                                    index
-                                }
-                                style={{
-                                    ...gridStyle,
-                                    marginBottom: "20px",
-                                    paddingBottom: "20px",
-                                    borderBottom:
-                                        index <
-                                        emergencyContacts.length - 1
-                                            ? "1px solid #eee"
-                                            : "none",
-                                }}
-                            >
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Contact Name
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            contact.contactName ||
-                                            contact.name
-                                        )}
+                                    <span>
+                                        Effective: {
+                                            new Date(
+                                                policy.effectiveAt
+                                            ).toLocaleDateString()
+                                        }
                                     </span>
                                 </div>
+                            </details>
+                        ))}
+                    </div>
+                </Section>
+            )}
 
+            {isLocked && (
+                <div className="student-review-submitted-box">
+                    <span className="student-review-submitted-icon">
+                        <FiCheckCircle />
+                    </span>
 
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Relationship
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            contact.relationship
-                                        )}
-                                    </span>
-                                </div>
-
-
-                                <div style={itemStyle}>
-                                    <span style={labelStyle}>
-                                        Phone Number
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {displayValue(
-                                            contact.phoneNumber
-                                        )}
-                                    </span>
-                                </div>
-
-
-                                <div
-                                    style={{
-                                        ...itemStyle,
-                                        ...fullWidthStyle,
-                                    }}
-                                >
-                                    <span style={labelStyle}>
-                                        Address
-                                    </span>
-
-                                    <span style={valueStyle}>
-                                        {[
-                                                contact.addressLine1,
-                                                contact.addressLine2,
-                                                contact.city,
-                                                contact.state,
-                                                contact.country,
-                                                contact.zipcode ||
-                                                contact.zipCode,
-                                            ]
-                                                .filter(
-                                                    (value) =>
-                                                        value !== null &&
-                                                        value !== undefined &&
-                                                        String(value).trim() !== ""
-                                                )
-                                                .join(", ") ||
-                                            "N/A"}
-                                    </span>
-                                </div>
-
-                            </div>
-                        )
-                    )
-
-                ) : (
-
-                    <p>N/A</p>
-
-                )}
-
-            </section>
-
+                    <div>
+                        <h3>Application Submitted</h3>
+                        <p>
+                            Your application has already been submitted
+                            successfully. Editing is disabled.
+                        </p>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

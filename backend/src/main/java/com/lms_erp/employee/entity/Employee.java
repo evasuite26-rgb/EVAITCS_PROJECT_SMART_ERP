@@ -36,15 +36,17 @@ public class Employee {
     @Column(name = "employee_code", nullable = false, unique = true, length = 30)
     private String employeeCode;
 
+    // Official company login identifier; personal email remains in person_contacts.
+    @Column(name = "work_email", unique = true, length = 255)
+    private String workEmail;
+
     @Column(name = "joining_date", nullable = false)
     private LocalDate joiningDate;
 
     @Column(name = "probation_end_date")
     private LocalDate probationEndDate;
 
-    @Builder.Default
-    @Column(name = "is_married", nullable = false)
-    private Boolean isMarried = false;
+
 
     // =====================================================
     // ORGANIZATION DETAILS
@@ -70,9 +72,7 @@ public class Employee {
     @JoinColumn(name = "mode_id")
     private WorkMode workMode;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "shift_id")
-    private Shift shift;
+
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "location_id")

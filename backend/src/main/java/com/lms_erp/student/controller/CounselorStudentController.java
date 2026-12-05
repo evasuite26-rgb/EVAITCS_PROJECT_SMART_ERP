@@ -1,5 +1,8 @@
 package com.lms_erp.student.controller;
 
+import com.lms_erp.batch.dto.BatchResponse;
+import com.lms_erp.common.UtcDateTime;
+import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.security.CurrentUserService;
 import com.lms_erp.student.dto.CounselorStudentResponse;
 import com.lms_erp.student.dto.StudentApplicationResponse;
@@ -8,12 +11,17 @@ import com.lms_erp.student.entity.StudentBatch;
 import com.lms_erp.student.repository.StudentApplicationRepository;
 import com.lms_erp.student.repository.StudentBatchRepository;
 import com.lms_erp.student.service.AdminStudentApplicationService;
+import com.lms_erp.student.service.MeetingService;
+import com.lms_erp.student.service.StudentApplicationService;
+import com.lms_erp.trainer.dto.DropStudentRequest;
+import jakarta.validation.Valid;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.data.domain.PageRequest;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,19 +34,44 @@ public class CounselorStudentController {
     private final AdminStudentApplicationService adminStudentApplicationService;
     private final StudentBatchRepository studentBatchRepository;
     private final CurrentUserService currentUserService;
+    private final MeetingService meetingService;
+    private final EmployeeRepository employeeRepository;
+    private final StudentApplicationService studentApplicationService;
 
-    @PreAuthorize("hasAnyRole('COUNSELLOR','ADMIN')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD','ADMIN')")
     @Transactional(readOnly = true)
     @GetMapping("/my-students")
-    public List<CounselorStudentResponse> getStudents() {
+    public List<CounselorStudentResponse> getStudents(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String status
+    ) {
 
         Long counselorPersonId =
                 currentUserService.getCurrentEmployee().getPersonId();
 
-        List<StudentApplication> applications =
-                applicationRepository.findByCounselorPersonId(counselorPersonId);
+        String searchValue =
+                search != null && !search.trim().isEmpty()
+                        ? search.trim()
+                        : null;
 
-        List<CounselorStudentResponse> response = new ArrayList<>();
+        String statusValue =
+                status != null && !status.trim().isEmpty()
+                        ? status.trim()
+                        : null;
+
+        // Added by Shweta - 2026-11-04
+        // Return only the latest 10 matching student applications.
+        List<StudentApplication> applications =
+                applicationRepository.findCounselorStudents(
+                        counselorPersonId,
+                        searchValue,
+                        statusValue,
+                        PageRequest.of(0, 10)
+                );
+
+        List<CounselorStudentResponse> response =
+                new ArrayList<>();
 
         for (StudentApplication application : applications) {
 
@@ -54,7 +87,9 @@ public class CounselorStudentController {
 
             StudentBatch studentBatch =
                     studentBatchRepository
-                            .findTopByStudentApplicationOrderByAssignedDateDesc(application)
+                            .findTopByStudentApplicationOrderByAssignedDateDesc(
+                                    application
+                            )
                             .orElse(null);
 
             String programName = "N/A";
@@ -66,6 +101,36 @@ public class CounselorStudentController {
                 programName = studentBatch.getBatch()
                         .getProgram()
                         .getProgramName();
+            }
+
+            Long batchId = null;
+            String batchName = null;
+            LocalDate batchStartDate = null;
+            LocalDate batchEndDate = null;
+
+            boolean canEditBatch = false;
+
+            if (studentBatch != null && studentBatch.getBatch() != null) {
+
+                batchId = studentBatch.getBatch().getBatchId();
+                batchName = studentBatch.getBatch().getBatchName();
+
+                batchStartDate = studentBatch.getBatch().getStartDate();
+                batchEndDate = studentBatch.getBatch().getEndDate();
+
+                LocalDate today = UtcDateTime.now().toLocalDate();
+
+                canEditBatch =
+                        "ENROLLED".equalsIgnoreCase(applicationStage)
+                                && studentBatch.getApplicationStage() != null
+                                && "ENROLLED".equalsIgnoreCase(
+                                studentBatch.getApplicationStage()
+                                        .getApplicationStageName()
+                        )
+                                && studentBatch.getDroppedDate() == null
+                                && studentBatch.getCompletedDate() == null
+                                && batchStartDate != null
+                                && today.isBefore(batchStartDate);
             }
 
             StudentApplicationResponse profile =
@@ -90,7 +155,24 @@ public class CounselorStudentController {
                             profile.getEmail(),
                             programName,
                             applicationStageId,
-                            applicationStage
+                            applicationStage,
+                            // Latest "Convert to Employee" request status (null if none).
+                            // Read from the database: an existing employee record
+                            // means the student is already converted (COMPLETED).
+                            employeeRepository.existsById(
+                                    application.getPersonId()
+                            )
+                                    ? "COMPLETED"
+                                    : statusName(
+                                    meetingService.getEmployeeConversionStatus(
+                                            application.getPersonId()
+                                    )
+                            ),
+                            batchId,
+                            batchName,
+                            batchStartDate,
+                            batchEndDate,
+                            canEditBatch
                     )
             );
         }
@@ -98,7 +180,8 @@ public class CounselorStudentController {
         return response;
     }
 
-    @PreAuthorize("hasAnyRole('COUNSELLOR','ADMIN')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD','ADMIN')")
     @GetMapping("/application/{id}")
     public ResponseEntity<StudentApplicationResponse> getApplication(
             @PathVariable Long id
@@ -109,6 +192,63 @@ public class CounselorStudentController {
 
         return ResponseEntity.ok(
                 adminStudentApplicationService.getStudentProfile(app.getPersonId())
+        );
+    }
+
+    private static String statusName(Enum<?> status) {
+        return status != null ? status.name() : null;
+    }
+    // Added by Shweta - 2026-11-06
+
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
+    @GetMapping("/my-students/{personId}/available-batches")
+    public List<BatchResponse> getAvailableBatches(
+            @PathVariable Long personId
+    ) {
+        return studentApplicationService
+                .getAvailableFutureBatches(personId);
+    }
+
+
+// Added by Shweta - 2026-11-06
+
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
+    @PutMapping("/my-students/{personId}/batch/{batchId}")
+    public ResponseEntity<String> changeBatch(
+            @PathVariable Long personId,
+            @PathVariable Long batchId
+    ) {
+
+        studentApplicationService.changeCandidateBatch(
+                personId,
+                batchId
+        );
+
+        return ResponseEntity.ok(
+                "Candidate batch updated successfully."
+        );
+    }
+
+
+// Added by Shweta - 2026-11-06
+
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
+    @PutMapping("/my-students/{personId}/drop")
+    public ResponseEntity<String> dropCandidate(
+            @PathVariable Long personId,
+            @Valid @RequestBody DropStudentRequest request
+    ) {
+
+        studentApplicationService.dropCandidate(
+                personId,
+                request.getDropReason()
+        );
+
+        return ResponseEntity.ok(
+                "Candidate dropped successfully."
         );
     }
 }

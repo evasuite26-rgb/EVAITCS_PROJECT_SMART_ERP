@@ -1,5 +1,7 @@
 package com.lms_erp.lead.service;
 
+import com.lms_erp.common.UtcDateTime;
+import com.lms_erp.lead.enums.ReminderStatus;
 import com.lms_erp.employee.entity.Employee;
 
 import com.lms_erp.lead.dto.NotificationPageResponse;
@@ -68,11 +70,7 @@ public class ReminderService {
     //
     // 00:00 <= reminderTime < tomorrow 00:00
     //
-    // IMPORTANT:
-    // Agar today's reminder ka time nikal gaya hai,
-    // tab bhi TODAY mein rahega.
-    //
-    // Frontend usko OVERDUE dikha sakta hai.
+    // Today's missed/overdue reminders also remain visible.
     // =====================================================
 
     public List<ReminderResponse> getAllTodayReminders() {
@@ -80,16 +78,13 @@ public class ReminderService {
         LocalDate today =
                 LocalDate.now();
 
-
         LocalDateTime start =
                 today.atStartOfDay();
-
 
         LocalDateTime end =
                 today
                         .plusDays(1)
                         .atStartOfDay();
-
 
         List<ReminderSchedule> reminders =
                 reminderRepository
@@ -97,7 +92,6 @@ public class ReminderService {
                                 start,
                                 end
                         );
-
 
         return groupRemindersByPerson(
                 reminders
@@ -119,20 +113,16 @@ public class ReminderService {
                         .getCurrentEmployee()
                         .getPersonId();
 
-
         LocalDate today =
                 LocalDate.now();
 
-
         LocalDateTime start =
                 today.atStartOfDay();
-
 
         LocalDateTime end =
                 today
                         .plusDays(1)
                         .atStartOfDay();
-
 
         List<ReminderSchedule> reminders =
                 reminderRepository
@@ -141,7 +131,6 @@ public class ReminderService {
                                 start,
                                 end
                         );
-
 
         return groupRemindersByPerson(
                 reminders
@@ -154,11 +143,10 @@ public class ReminderService {
     //
     // ONE PERSON = ONE RESPONSE
     //
-    // Includes:
-    // 1. Previous/overdue incomplete reminders
-    // 2. Future incomplete reminders
+    // ONLY PREVIOUS DAYS' MISSED/OVERDUE REMINDERS.
     //
-    // Today's reminders are excluded by repository query.
+    // Today's reminders stay on Today's Followups page.
+    // Future reminders do NOT come from this repository query.
     // =====================================================
 
     public List<ReminderResponse> getPendingFollowups() {
@@ -168,29 +156,18 @@ public class ReminderService {
                         .getCurrentEmployee()
                         .getPersonId();
 
-
         LocalDate today =
                 LocalDate.now();
 
-
         LocalDateTime todayStart =
                 today.atStartOfDay();
-
-
-        LocalDateTime tomorrowStart =
-                today
-                        .plusDays(1)
-                        .atStartOfDay();
-
 
         List<ReminderSchedule> reminders =
                 reminderRepository
                         .findPendingRemindersForEmployee(
                                 employeePersonId,
-                                todayStart,
-                                tomorrowStart
+                                todayStart
                         );
-
 
         return groupRemindersByPerson(
                 reminders
@@ -203,11 +180,10 @@ public class ReminderService {
     //
     // ONE PERSON = ONE RESPONSE
     //
-    // Includes:
-    // 1. Previous/overdue incomplete reminders
-    // 2. Future incomplete reminders
+    // ONLY PREVIOUS DAYS' MISSED/OVERDUE REMINDERS.
     //
-    // Today's reminders are excluded by repository query.
+    // Today's reminders stay on Today's Followups page.
+    // Future reminders do NOT come from this repository query.
     // =====================================================
 
     public List<ReminderResponse> getAllPendingFollowups() {
@@ -215,24 +191,14 @@ public class ReminderService {
         LocalDate today =
                 LocalDate.now();
 
-
         LocalDateTime todayStart =
                 today.atStartOfDay();
-
-
-        LocalDateTime tomorrowStart =
-                today
-                        .plusDays(1)
-                        .atStartOfDay();
-
 
         List<ReminderSchedule> reminders =
                 reminderRepository
                         .findPendingReminders(
-                                todayStart,
-                                tomorrowStart
+                                todayStart
                         );
-
 
         return groupRemindersByPerson(
                 reminders
@@ -250,15 +216,13 @@ public class ReminderService {
     public List<ReminderResponse> getAllOverdueReminders() {
 
         LocalDateTime now =
-                LocalDateTime.now();
-
+                UtcDateTime.now();
 
         List<ReminderSchedule> reminders =
                 reminderRepository
                         .findOverdueReminders(
                                 now
                         );
-
 
         return groupRemindersByPerson(
                 reminders
@@ -279,10 +243,8 @@ public class ReminderService {
                         .getCurrentEmployee()
                         .getPersonId();
 
-
         LocalDateTime now =
-                LocalDateTime.now();
-
+                UtcDateTime.now();
 
         List<ReminderSchedule> reminders =
                 reminderRepository
@@ -290,7 +252,6 @@ public class ReminderService {
                                 employeePersonId,
                                 now
                         );
-
 
         return groupRemindersByPerson(
                 reminders
@@ -301,31 +262,22 @@ public class ReminderService {
     // =====================================================
     // GROUP REMINDERS BY PERSON
     //
-    // IMPORTANT:
+    // BUSINESS RULES
     //
-    // Same person ke multiple reminders:
+    // 1. One lead/person = one card.
     //
-    // John
-    //   1 hour
-    //   2 hours
-    //   4 hours
-    //   8 hours
-    //   1 day
+    // 2. MISSED reminders contribute to pendingCount.
     //
-    // Frontend ko:
+    // 3. Upcoming retry is NOT counted as pending.
     //
-    // John
-    // 5 Pending Followups
+    // 4. Pending page receives previous-day reminders only.
     //
-    // milega.
+    // 5. Active retry time is taken from Lead.nextFollowupDate.
     //
-    // ONE PERSON = ONE CARD
+    // 6. Old MISSED reminder must never replace the active
+    //    next followup time.
     //
-    // Highest priority reminder:
-    // sabse pehle reminderTime.
-    //
-    // Overdue mein:
-    // sabse purana reminder = highest priority.
+    // 7. pendingFollowups contains missed/overdue history only.
     // =====================================================
 
     private List<ReminderResponse> groupRemindersByPerson(
@@ -341,38 +293,44 @@ public class ReminderService {
         }
 
 
+        final LocalDateTime now =
+                UtcDateTime.now();
+
+
         // =================================================
-        // REMOVE INVALID / COMPLETED REMINDERS
+        // ONLY VALID REMINDERS
         // =================================================
 
-        List<ReminderSchedule> incompleteReminders =
-                reminders
-                        .stream()
+        List<ReminderSchedule> relevantReminders =
+                reminders.stream()
 
-                        .filter(reminder ->
-                                reminder != null
+                        .filter(r ->
+                                r != null
                         )
 
-                        .filter(reminder ->
-                                Boolean.FALSE.equals(
-                                        reminder.getIsCompleted()
-                                )
+                        .filter(r ->
+                                r.getFollowup() != null
                         )
 
-                        .filter(reminder ->
-                                reminder.getFollowup() != null
-                        )
-
-                        .filter(reminder ->
-                                reminder
-                                        .getFollowup()
+                        .filter(r ->
+                                r.getFollowup()
                                         .getLead() != null
+                        )
+
+                        .filter(r ->
+                                !Boolean.TRUE.equals(
+                                        r.getIsCompleted()
+                                )
+                                        ||
+                                        r.getReminderStatus() == ReminderStatus.MISSED
                         )
 
                         .toList();
 
 
-        if (incompleteReminders.isEmpty()) {
+        if (
+                relevantReminders.isEmpty()
+        ) {
 
             return List.of();
         }
@@ -383,13 +341,13 @@ public class ReminderService {
         // =================================================
 
         Map<Long, List<ReminderSchedule>> grouped =
-                incompleteReminders
-                        .stream()
+                relevantReminders.stream()
+
                         .collect(
                                 Collectors.groupingBy(
-                                        reminder ->
-                                                reminder
-                                                        .getFollowup()
+
+                                        r ->
+                                                r.getFollowup()
                                                         .getLead()
                                                         .getPersonId(),
 
@@ -401,45 +359,19 @@ public class ReminderService {
 
 
         // =================================================
-        // ONE RESPONSE PER PERSON
+        // BUILD ONE RESPONSE PER PERSON
         // =================================================
 
-        return grouped
-                .values()
+        return grouped.values()
+
                 .stream()
 
                 .map(personReminders -> {
 
-                    // =====================================
-                    // SORT BY REMINDER TIME
-                    //
-                    // Earliest = highest priority
-                    // =====================================
-
-                    personReminders.sort(
-                            Comparator.comparing(
-                                    ReminderSchedule::getReminderTime,
-                                    Comparator.nullsLast(
-                                            Comparator.naturalOrder()
-                                    )
-                            )
-                    );
-
-
-                    // =====================================
-                    // HIGHEST PRIORITY REMINDER
-                    // =====================================
-
-                    ReminderSchedule highestPriority =
-                            personReminders.get(0);
-
-
-                    // =====================================
-                    // LEAD / PERSON
-                    // =====================================
 
                     Lead lead =
-                            highestPriority
+                            personReminders
+                                    .get(0)
                                     .getFollowup()
                                     .getLead();
 
@@ -449,100 +381,192 @@ public class ReminderService {
 
 
                     // =====================================
-                    // EMPLOYEE
+                    // MISSED / OVERDUE REMINDERS
                     // =====================================
 
+                    List<ReminderSchedule> missedReminders =
+                            personReminders.stream()
+
+                                    .filter(r -> {
+
+                                        boolean explicitlyMissed =
+                                                r.getReminderStatus() == ReminderStatus.MISSED;
+
+
+                                        boolean timePassed =
+                                                r.getReminderTime() != null
+                                                        &&
+                                                        !r.getReminderTime()
+                                                                .isAfter(now);
+
+
+                                        return explicitlyMissed
+                                                || timePassed;
+                                    })
+
+                                    .sorted(
+                                            Comparator.comparing(
+                                                    ReminderSchedule::getReminderTime,
+
+                                                    Comparator.nullsLast(
+                                                            Comparator.naturalOrder()
+                                                    )
+                                            )
+                                    )
+
+                                    .toList();
+
+
+                    // =====================================
+                    // ACTIVE NEXT FOLLOWUP
+                    // =====================================
+                    //
+                    // IMPORTANT:
+                    //
+                    // Pending repository only returns
+                    // previous-day reminders.
+                    //
+                    // Therefore we cannot search for a
+                    // future retry inside personReminders.
+                    //
+                    // The active retry time is maintained
+                    // on Lead.nextFollowupDate.
+                    // =====================================
+
+                    LocalDateTime activeNextFollowup =
+                            lead.getNextFollowupDate();
+
+
+                    // =====================================
+                    // DISPLAY REMINDER
+                    // =====================================
+                    //
+                    // This is used for person/contact/
+                    // employee information and old
+                    // reminder history.
+                    //
+                    // Actual next followup time is taken
+                    // separately from activeNextFollowup.
+                    // =====================================
+
+                    ReminderSchedule displayReminder =
+                            missedReminders.stream()
+
+                                    .findFirst()
+
+                                    .orElse(
+                                            personReminders.get(0)
+                                    );
+
+
                     Employee employee =
-                            highestPriority
+                            displayReminder
                                     .getFollowup()
                                     .getEmployee();
 
 
                     // =====================================
-                    // PENDING FOLLOWUPS
+                    // PENDING HISTORY
                     // =====================================
 
-                    List<PendingFollowupResponse>
-                            pendingFollowups =
-                            personReminders
-                                    .stream()
-                                    .map(
-                                            reminder ->
-                                                    PendingFollowupResponse
-                                                            .builder()
+                    List<PendingFollowupResponse> pendingFollowups =
+                            missedReminders.stream()
 
-                                                            .reminderId(
-                                                                    reminder
-                                                                            .getReminderId()
-                                                            )
+                                    .map(r ->
+                                            PendingFollowupResponse
+                                                    .builder()
 
-                                                            .reminderType(
-                                                                    reminder
-                                                                            .getReminderType()
-                                                            )
+                                                    .reminderId(
+                                                            r.getReminderId()
+                                                    )
 
-                                                            .reminderTime(
-                                                                    reminder
-                                                                            .getReminderTime()
-                                                            )
+                                                    .reminderType(
+                                                            r.getReminderType()
+                                                    )
 
-                                                            .completed(
-                                                                    reminder
-                                                                            .getIsCompleted()
-                                                            )
+                                                    .reminderTime(
+                                                            r.getReminderTime()
+                                                    )
 
-                                                            .build()
+                                                    .completed(
+                                                            r.getIsCompleted()
+                                                    )
+
+                                                    .reminderStatus(
+                                                            r.getReminderStatus() == null ? null : r.getReminderStatus().name()
+                                                    )
+
+                                                    .build()
                                     )
+
                                     .toList();
 
 
                     // =====================================
-                    // CREATE RESPONSE
+                    // RESPONSE
                     // =====================================
 
                     return ReminderResponse
                             .builder()
 
+
                             // =================================
-                            // HIGHEST PRIORITY REMINDER
+                            // REMINDER
                             // =================================
 
                             .reminderId(
-                                    highestPriority
+                                    displayReminder
                                             .getReminderId()
                             )
 
                             .reminderType(
-                                    highestPriority
+                                    displayReminder
                                             .getReminderType()
                             )
 
                             .reminderTime(
-                                    highestPriority
+                                    displayReminder
                                             .getReminderTime()
                             )
 
                             .completed(
-                                    highestPriority
+                                    displayReminder
                                             .getIsCompleted()
                             )
 
+                            .reminderStatus(
+                                    displayReminder.getReminderStatus() == null ? null : displayReminder.getReminderStatus().name()
+                            )
+
+
+                            // =================================
+                            // FOLLOWUP
+                            // =================================
+
                             .callbackScheduledAt(
-                                    highestPriority
+                                    displayReminder
                                             .getFollowup()
                                             .getCallbackScheduledAt()
                             )
+
                             .actionResult(
-                                    highestPriority
+                                    displayReminder
                                             .getFollowup()
                                             .getActionResult()
                             )
 
+
+                            // =================================
+                            // IMPORTANT
+                            //
+                            // Active retry time.
+                            // =================================
+
                             .nextFollowupAt(
-                                    highestPriority
-                                            .getFollowup()
-                                            .getNextFollowupAt()
+                                    activeNextFollowup
                             )
+
+
                             // =================================
                             // PERSON
                             // =================================
@@ -601,70 +625,116 @@ public class ReminderService {
 
                             .leadStatus(
                                     lead.getLeadStatus() != null
+
                                             ? lead
                                             .getLeadStatus()
                                             .getStatusName()
+
                                             : null
                             )
 
 
                             // =================================
                             // PENDING COUNT
+                            //
+                            // ONLY MISSED/OVERDUE
+                            //
+                            // Future retry is NOT counted.
                             // =================================
 
                             .pendingCount(
-                                    personReminders.size()
+                                    missedReminders.size()
                             )
 
 
                             // =================================
-                            // HIGHEST PRIORITY
+                            // HIGHEST PRIORITY REMINDER
+                            //
+                            // For display/sorting, active retry
+                            // time gets priority.
                             // =================================
 
                             .highestPriorityReminderId(
-                                    highestPriority
+                                    displayReminder
                                             .getReminderId()
                             )
 
                             .highestPriorityReminderTime(
-                                    highestPriority
+                                    activeNextFollowup != null
+
+                                            ? activeNextFollowup
+
+                                            : displayReminder
                                             .getReminderTime()
                             )
 
                             .highestPriorityReminderType(
-                                    highestPriority
+                                    displayReminder
                                             .getReminderType()
                             )
 
 
                             // =================================
-                            // ALL PENDING FOLLOWUPS
+                            // PENDING HISTORY
                             // =================================
 
                             .pendingFollowups(
                                     pendingFollowups
                             )
 
+
                             .build();
 
                 })
 
-                // =========================================
-                // SORT PERSON CARDS
-                //
-                // Person whose highest reminder is earliest
-                // appears first.
-                // =========================================
 
-                .sorted(
-                        Comparator.comparing(
-                                ReminderResponse
-                                        ::getHighestPriorityReminderTime,
-                                Comparator.nullsLast(
-                                        Comparator.naturalOrder()
-                                )
-                        )
-                )
+                // =================================================
+                // SORT
+                //
+                // If a lead has an active retry, put it before
+                // a lead which has only old missed reminders.
+                // =================================================
+
+                .sorted((a, b) -> {
+
+
+                    boolean aOnlyOverdue =
+                            a.getPendingCount() != null
+                                    && a.getPendingCount() > 0
+                                    && a.getNextFollowupAt() == null;
+
+
+                    boolean bOnlyOverdue =
+                            b.getPendingCount() != null
+                                    && b.getPendingCount() > 0
+                                    && b.getNextFollowupAt() == null;
+
+
+                    if (
+                            aOnlyOverdue != bOnlyOverdue
+                    ) {
+
+                        return aOnlyOverdue
+                                ? 1
+                                : -1;
+                    }
+
+
+                    return Comparator.comparing(
+                                    ReminderResponse
+                                            ::getHighestPriorityReminderTime,
+
+                                    Comparator.nullsLast(
+                                            Comparator.naturalOrder()
+                                    )
+                            )
+
+                            .compare(
+                                    a,
+                                    b
+                            );
+
+                })
 
                 .toList();
     }
@@ -680,7 +750,10 @@ public class ReminderService {
 
         ReminderSchedule reminder =
                 reminderRepository
-                        .findById(reminderId)
+                        .findById(
+                                reminderId
+                        )
+
                         .orElseThrow(() ->
                                 new RuntimeException(
                                         "Reminder not found: "
@@ -703,7 +776,13 @@ public class ReminderService {
         // COMPLETE REMINDER
         // =================================================
 
-        reminder.setIsCompleted(true);
+        reminder.setIsCompleted(
+                true
+        );
+
+        reminder.setReminderStatus(
+                ReminderStatus.COMPLETED
+        );
 
 
         // =================================================
@@ -714,14 +793,16 @@ public class ReminderService {
                 reminder.getFollowup();
 
 
-        if (followup != null) {
+        if (
+                followup != null
+        ) {
 
             followup.setFollowupStatus(
                     FollowupStatus.COMPLETED
             );
 
             followup.setCompletedAt(
-                    LocalDateTime.now()
+                    UtcDateTime.now()
             );
 
 
@@ -749,11 +830,17 @@ public class ReminderService {
     ) {
 
         return reminderRepository
+
                 .findLeadRemindersWithDetails(
                         personId
                 )
+
                 .stream()
-                .map(this::mapToResponse)
+
+                .map(
+                        this::mapToResponse
+                )
+
                 .toList();
     }
 
@@ -770,18 +857,21 @@ public class ReminderService {
     public NotificationPageResponse
     getNotificationPage() {
 
-        return NotificationPageResponse
-                .builder()
+        NotificationPageResponse page =
+                NotificationPageResponse
+                        .builder()
 
-                .today(
-                        getTodayReminders()
-                )
+                        .today(
+                                getTodayReminders()
+                        )
 
-                .pending(
-                        getPendingFollowups()
-                )
+                        .pending(
+                                getPendingFollowups()
+                        )
 
-                .build();
+                        .build();
+
+        return page;
     }
 
 
@@ -815,6 +905,7 @@ public class ReminderService {
         return ReminderResponse
                 .builder()
 
+
                 // =========================================
                 // REMINDER
                 // =========================================
@@ -835,9 +926,19 @@ public class ReminderService {
                         reminder.getIsCompleted()
                 )
 
+                .reminderStatus(
+                        reminder.getReminderStatus() == null ? null : reminder.getReminderStatus().name()
+                )
+
+
+                // =========================================
+                // FOLLOWUP
+                // =========================================
+
                 .callbackScheduledAt(
                         followup.getCallbackScheduledAt()
                 )
+
                 .actionResult(
                         followup.getActionResult()
                 )
@@ -845,6 +946,8 @@ public class ReminderService {
                 .nextFollowupAt(
                         followup.getNextFollowupAt()
                 )
+
+
                 // =========================================
                 // PERSON
                 // =========================================
@@ -903,9 +1006,11 @@ public class ReminderService {
 
                 .leadStatus(
                         lead.getLeadStatus() != null
+
                                 ? lead
                                 .getLeadStatus()
                                 .getStatusName()
+
                                 : null
                 )
 
@@ -944,15 +1049,23 @@ public class ReminderService {
 
         String fullName =
                 (
-                        (firstName != null
-                                ? firstName
-                                : "")
+                        (
+                                firstName != null
+                                        ? firstName
+                                        : ""
+                        )
+
                                 + " "
+
                                 +
-                                (lastName != null
-                                        ? lastName
-                                        : "")
-                ).trim();
+
+                                (
+                                        lastName != null
+                                                ? lastName
+                                                : ""
+                                )
+                )
+                        .trim();
 
 
         return fullName.isBlank()
@@ -982,36 +1095,41 @@ public class ReminderService {
                 .getContacts()
                 .stream()
 
-                .filter(contact ->
-                        contact != null
+                .filter(
+                        contact ->
+                                contact != null
                 )
 
-                .filter(contact ->
-                        contact.getContactType() != null
+                .filter(
+                        contact ->
+                                contact.getContactType() != null
                 )
 
-                .filter(contact ->
-                        Boolean.TRUE.equals(
-                                contact.getIsPrimary()
-                        )
-                )
-
-                .filter(contact ->
-                        "PRIMARY_EMAIL"
-                                .equalsIgnoreCase(
-                                        contact
-                                                .getContactType()
-                                                .getContactTypeName()
+                .filter(
+                        contact ->
+                                Boolean.TRUE.equals(
+                                        contact.getIsPrimary()
                                 )
+                )
+
+                .filter(
+                        contact ->
+                                "PRIMARY_EMAIL"
+                                        .equalsIgnoreCase(
+                                                contact
+                                                        .getContactType()
+                                                        .getContactTypeName()
+                                        )
                 )
 
                 .map(
                         PersonContact::getContactValue
                 )
 
-                .filter(value ->
-                        value != null
-                                && !value.isBlank()
+                .filter(
+                        value ->
+                                value != null
+                                        && !value.isBlank()
                 )
 
                 .findFirst()
@@ -1041,36 +1159,41 @@ public class ReminderService {
                 .getContacts()
                 .stream()
 
-                .filter(contact ->
-                        contact != null
+                .filter(
+                        contact ->
+                                contact != null
                 )
 
-                .filter(contact ->
-                        contact.getContactType() != null
+                .filter(
+                        contact ->
+                                contact.getContactType() != null
                 )
 
-                .filter(contact ->
-                        Boolean.TRUE.equals(
-                                contact.getIsPrimary()
-                        )
-                )
-
-                .filter(contact ->
-                        "PRIMARY_PHONE"
-                                .equalsIgnoreCase(
-                                        contact
-                                                .getContactType()
-                                                .getContactTypeName()
+                .filter(
+                        contact ->
+                                Boolean.TRUE.equals(
+                                        contact.getIsPrimary()
                                 )
+                )
+
+                .filter(
+                        contact ->
+                                "PRIMARY_PHONE"
+                                        .equalsIgnoreCase(
+                                                contact
+                                                        .getContactType()
+                                                        .getContactTypeName()
+                                        )
                 )
 
                 .map(
                         PersonContact::getContactValue
                 )
 
-                .filter(value ->
-                        value != null
-                                && !value.isBlank()
+                .filter(
+                        value ->
+                                value != null
+                                        && !value.isBlank()
                 )
 
                 .findFirst()

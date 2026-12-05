@@ -13,13 +13,8 @@ import java.util.List;
 @RequestMapping("/api/employees")
 @RequiredArgsConstructor
 public class EmployeeController {
-
     private final EmployeeService employeeService;
-
-    // =====================================================
     // CREATE EMPLOYEE
-    // =====================================================
-
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping(
             consumes = "multipart/form-data"
@@ -41,11 +36,7 @@ public class EmployeeController {
                 documents
         );
     }
-
-    // =====================================================
     // UPDATE EMPLOYEE
-    // =====================================================
-
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping(
             value = "/{personId}",
@@ -71,11 +62,7 @@ public class EmployeeController {
                 documents
         );
     }
-
-    // =====================================================
     // GET EMPLOYEE BY PERSON ID
-    // =====================================================
-
     @PreAuthorize("hasAnyRole('ADMIN','Counsellors')")
     @GetMapping("/{personId}")
     public EmployeeProfileResponse getEmployeeById(
@@ -84,21 +71,21 @@ public class EmployeeController {
         return employeeService.getEmployeeById(personId);
     }
 
-    // =====================================================
-    // GET ALL EMPLOYEES
-    // =====================================================
+    // GET EMPLOYEE UPDATE HISTORY
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{personId}/history")
+    public List<EmployeeUpdateHistoryResponse> getEmployeeUpdateHistory(
+            @PathVariable Long personId) {
+        return employeeService.getEmployeeUpdateHistory(personId);
+    }
 
+    // GET ALL EMPLOYEES
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public List<EmployeeResponse> getAllEmployees() {
 
         return employeeService.getAllEmployees();
-    }
-
-    // =====================================================
-    // DELETE EMPLOYEE
-    // =====================================================
-
+    } // DELETE EMPLOYEE
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{personId}")
     public String deleteEmployee(
@@ -108,23 +95,14 @@ public class EmployeeController {
 
         return "Employee deleted successfully";
     }
-
-    // =====================================================
     // GET COUNSELLORS
-    // =====================================================
-
-    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     @GetMapping("/Counsellors")
     public List<CounsellorDropdownResponse> getCounsellors() {
 
         return employeeService.getCounsellorDropdown();
-    }
-
-    // =====================================================
-    // GET MY PROFILE
-    // =====================================================
-
-    @PreAuthorize("isAuthenticated()")
+    } @PreAuthorize("isAuthenticated()")
     @GetMapping("/me")
     public EmployeeProfileResponse getMyProfile() {
 

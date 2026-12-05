@@ -1,6 +1,6 @@
 import React from "react";
 
-import "../styles/dropRequest.css";
+import "../styles/dropsRequests.css";
 
 
 function DropStatusBadge({ status }) {
@@ -12,10 +12,10 @@ function DropStatusBadge({ status }) {
       case "PENDING":
         return "status-pending";
 
-      case "CONSULTANT_ASSIGNED":
+      case "COUNSELLOR_ASSIGNED":
         return "status-assigned";
 
-      case "CONSULTANT_COMPLETED":
+      case "COUNSELLOR_COMPLETED":
         return "status-completed";
 
       case "APPROVED":

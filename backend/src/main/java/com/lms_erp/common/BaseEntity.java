@@ -22,14 +22,13 @@ public abstract class BaseEntity {
 
     @PrePersist
     public void onCreate() {
-
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
+        LocalDateTime now = UtcDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
     }
 
     @PreUpdate
     public void onUpdate() {
-
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = UtcDateTime.now();
     }
 }

@@ -20,7 +20,7 @@ public class CreateEmployeeFromApplicationRequest {
 
     private Long employeeStatusId;
     private Long workModeId;
-    private Long shiftId;
+
     private Long locationId;
 
     private LocalDate probationEndDate;

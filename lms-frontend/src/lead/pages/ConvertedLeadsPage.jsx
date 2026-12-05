@@ -7,7 +7,7 @@ import {
 } from "../services/leadService";
 
 import PageTitle from "../../shared/components/PageTitle";
-
+import { formatUtcDateTime } from "../../shared/utils/formatDate";
 import "../styles/lead.css";
 
 function ConvertedLeadsPage() {
@@ -61,25 +61,13 @@ function ConvertedLeadsPage() {
       // ADMIN
       // =================================================
 
-      if (userRole === "ADMIN") {
-
-        data =
-            await filterLeadsByStatus(
-                "CONVERTED"
-            );
-
-      }
-
-          // =================================================
-          // COUNSELLOR
-      // =================================================
-
-      else {
-
-        data =
-            await filterMyLeadsByStatus(
-                "CONVERTED"
-            );
+      if (
+          userRole === "ADMIN" ||
+          userRole === "MANAGEMENT"
+      ) {
+        data = await filterLeadsByStatus("CONVERTED");
+      } else {
+        data = await filterMyLeadsByStatus("CONVERTED");
       }
 
 
@@ -369,9 +357,11 @@ function ConvertedLeadsPage() {
                             <td>
 
                               {lead.createdAt
-                                  ? new Date(
-                                      lead.createdAt
-                                  ).toLocaleDateString()
+                                  ? formatUtcDateTime(lead.createdAt, {
+                                    hour: undefined,
+                                    minute: undefined,
+                                    second: undefined
+                                  })
                                   : "-"}
 
                             </td>

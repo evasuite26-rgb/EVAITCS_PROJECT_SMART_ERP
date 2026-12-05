@@ -1,0 +1,162 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+.curriculum-page,.program-layout{font-family:"Plus Jakarta Sans",sans-serif;color:#0f172a;background:#f8fafc;min-height:100vh}
+.curriculum-page{padding:28px;box-sizing:border-box}
+.page-topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}
+.page-topbar h1{margin:8px 0 4px;font-size:25px}
+.page-topbar p{margin:0;color:#64748b;font-size:14px}
+.page-topbar.compact{margin-bottom:18px}
+.back-button{border:0;background:transparent;color:#475569;cursor:pointer;padding:4px 0;font-weight:600}
+.page-actions{display:flex;gap:8px;align-items:center}
+.primary-button,.curriculum-page button{border:1px solid #dbe3ef;background:#fff;color:#334155;border-radius:7px;padding:9px 14px;cursor:pointer;font-weight:600}
+.primary-button{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+.curriculum-page button:disabled{opacity:.55;cursor:not-allowed}
+.error-message,.program-error{background:#fff1f2;border:1px solid #fecdd3;color:#be123c;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+.page-loading,.page-error,.program-page-state{padding:50px;text-align:center;color:#64748b}
+.curriculum-version-table{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.table-header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid #e2e8f0}
+.table-header h2{margin:0;font-size:18px}.table-header p{margin:4px 0 0;color:#64748b;font-size:13px}
+.table-wrapper{overflow-x:auto}.curriculum-version-table table{width:100%;border-collapse:collapse}
+.curriculum-version-table th,.curriculum-version-table td{text-align:left;padding:13px 16px;border-bottom:1px solid #eef2f7;font-size:13px}
+.curriculum-version-table th{background:#f8fafc;color:#64748b;text-transform:uppercase;font-size:11px;letter-spacing:.05em}
+.curriculum-version-table tr:last-child td{border-bottom:0}
+.status{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.status.draft{background:#fff7ed;color:#c2410c}.status.published{background:#ecfdf5;color:#047857}.status.archived{background:#f1f5f9;color:#64748b}
+.action-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.empty-state{padding:35px;text-align:center;color:#64748b;background:#fff;border:1px dashed #cbd5e1;border-radius:10px}
+.curriculum-version-details{display:flex;flex-direction:column;gap:18px}
+.curriculum-header{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;display:flex;justify-content:space-between;gap:20px}
+.curriculum-header h2{margin:0 0 6px}.curriculum-header p{margin:0;color:#64748b}
+.curriculum-meta{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.curriculum-meta span{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:600}
+.curriculum-week-section,.curriculum-milestone-section{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.section-header h3,.section-header h4{margin:0}
+.weeks-list,.milestones-list,.topics-list{display:flex;flex-direction:column;gap:10px}
+.week-card,.milestone-card{border:1px solid #e2e8f0;border-radius:9px;padding:15px}
+.week-header,.milestone-card,.topic-item{display:flex;justify-content:space-between;gap:14px}
+.week-header h4,.milestone-card h4{margin:5px 0}.week-header span,.milestone-card span{font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase}
+.week-card>p{color:#64748b;font-size:13px;margin:10px 0}
+.week-info{font-size:12px;color:#475569;margin-bottom:14px}
+.week-actions,.topic-actions,.milestone-actions{display:flex;gap:6px}
+.curriculum-topic-section{margin-top:14px;padding-top:14px;border-top:1px solid #eef2f7}
+.topic-item{align-items:flex-start;padding:11px 0;border-bottom:1px solid #f1f5f9}
+.topic-item:last-child{border-bottom:0}.topic-content{display:flex;gap:9px;min-width:0}
+.topic-content>span{color:#64748b;font-size:12px;font-weight:700}.topic-content strong{font-size:13px}
+.topic-content p{margin:4px 0 0;color:#64748b;font-size:12px}
+.milestone-card{align-items:center}.milestone-card p{margin:3px 0;color:#64748b;font-size:12px}
+.curriculum-form{width:min(760px,100%);background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.08);overflow:hidden}
+.form-header{padding:18px 20px;border-bottom:1px solid #e2e8f0}.form-header h2{margin:0;font-size:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px}
+.form-group{display:flex;flex-direction:column;gap:6px}.form-group.full-width{grid-column:1/-1}
+.form-group label{font-size:12px;font-weight:700;color:#334155}
+.form-group input,.form-group textarea{width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:7px;padding:10px 11px;font:inherit;font-size:13px;outline:none}
+.form-group textarea{resize:vertical}.form-group input:focus,.form-group textarea:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.field-error{color:#dc2626;font-size:11px}
+.form-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 20px 20px}
+.form-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:1000;overflow:auto}
+.form-modal{max-width:800px;width:100%}
+.program-content{max-width:1280px;width:100%;margin:auto;padding:28px;box-sizing:border-box}
+.program-page-header h2{margin:0;font-size:24px}.program-page-header p{margin:5px 0 0;color:#64748b;font-size:13px}
+.program-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}
+.program-stat-card{text-align:left;border:1px solid #e2e8f0;border-radius:10px;background:#fff;padding:14px 16px;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+.program-stat-card strong{display:block;font-size:21px;margin-top:4px}.program-stat-card span{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase}.program-stat-card small{display:block;margin-top:5px;color:#64748b}.program-stat-card.selected{border-width:2px}
+.program-stat-card.blue.selected{border-color:#3b82f6}.program-stat-card.green.selected{border-color:#10b981}.program-stat-card.red.selected{border-color:#ef4444}
+.program-list-heading{display:flex;justify-content:space-between;margin:16px 0 10px}.program-list-heading h3{margin:0;font-size:15px}.program-list-heading p{margin:3px 0;color:#64748b;font-size:12px}
+.table-container{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:visible;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.program-table{width:100%;border-collapse:collapse}.program-table th,.program-table td{padding:13px 16px;border-bottom:1px solid #eef2f7;text-align:left;font-size:13px}.program-table th{background:#f8fafc;color:#64748b;font-size:11px;text-transform:uppercase}
+.program-table tr:last-child td{border-bottom:0}.td-id{color:#94a3b8}.td-name{font-weight:600}.code-badge{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:5px;padding:4px 8px;font-size:11px}
+.status-active,.status-inactive{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700}.status-active{background:#ecfdf5;color:#15803d}.status-inactive{background:#fef2f2;color:#b91c1c}
+.action-cell{display:flex;align-items:center;justify-content:flex-end;gap:6px;position:relative}.launch-batch-btn,.curriculum-btn{border:1px solid #dbe3ef;background:#fff;border-radius:6px;padding:7px 10px;cursor:pointer;font-size:11px;font-weight:600}.launch-batch-btn{background:#2563eb;color:#fff;border-color:#2563eb}
+.action-menu-btn{width:31px;height:31px;border:1px solid #dbe3ef;background:#fff;border-radius:6px;cursor:pointer}.action-menu-btn:disabled,.launch-batch-btn:disabled{opacity:.4;cursor:not-allowed}
+.action-dropdown-wrapper{position:relative}.dropdown-content-menu{position:absolute;right:0;top:38px;min-width:170px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 12px 25px rgba(15,23,42,.12);z-index:100}.dropdown-content-menu button{display:block;width:100%;padding:10px 12px;border:0;background:#fff;text-align:left;cursor:pointer}.dropdown-content-menu button:hover{background:#f8fafc}.delete-dropdown-item{color:#dc2626!important;border-top:1px solid #eef2f7!important}
+.table-empty{padding:45px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;background:#fff}.table-empty h3{margin:0 0 5px}.table-empty p{margin:0;color:#64748b;font-size:13px}
+@media(max-width:800px){.program-stats,.form-grid{grid-template-columns:1fr}.form-group.full-width{grid-column:auto}.page-topbar,.curriculum-header{flex-direction:column}.action-cell{justify-content:flex-start}.curriculum-page{padding:16px}.program-content{padding:16px}}
+
+
+/* Milestone cards aligned with the student dashboard milestone style */
+.milestone-section-subtitle{margin:5px 0 0;color:#64748b;font-size:13px}
+.milestone-dashboard-style{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px}
+.milestone-admin-card{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:170px;border:1px solid #cbd5e1;border-top:5px solid #4774f5;border-radius:14px;padding:18px;background:#f8fbff;box-shadow:0 3px 12px rgba(15,23,42,.05)}
+.milestone-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.milestone-card-index{font-size:12px;font-weight:800;color:#334155;text-transform:uppercase;letter-spacing:.03em}
+.milestone-range{display:inline-flex;align-items:center;background:#eaf1ff;color:#2457bd;border:1px solid #c8d9ff;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.milestone-admin-card h4{font-size:17px;color:#172554;margin:0 0 8px}
+.milestone-admin-card p{font-size:13px;color:#64748b;margin:0}
+.milestone-final-label{display:inline-block;margin-top:10px;font-size:11px;font-weight:800;color:#047857;background:#d1fae5;border-radius:999px;padding:5px 9px}
+.milestone-admin-card .milestone-actions{margin-top:auto;justify-content:flex-end}
+.milestone-empty-state{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 18px;text-align:center}
+.milestone-empty-state span{color:#64748b;font-size:13px}
+.milestone-preview-card{margin:16px 0 20px;padding:16px 18px;border:1px solid #cbd5e1;border-top:5px solid #4774f5;border-radius:13px;background:#f8fbff;display:flex;flex-direction:column;gap:10px}
+.milestone-preview-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.milestone-preview-card strong{font-size:17px;color:#172554}
+.milestone-window{font-size:13px;color:#64748b}
+.auto-generated-badge{display:inline-block;margin-left:6px;padding:3px 8px;border-radius:999px;background:#eaf1ff;color:#2457bd;font-size:10px;font-weight:800;letter-spacing:.04em}
+.auto-generated-value{min-height:40px;display:flex;align-items:center;padding:9px 12px;background:#f1f6ff;border:1px solid #cbd9ef;border-radius:8px;color:#1e3a8a;font-weight:700}
+.milestone-editor-form .form-header p{color:#64748b;font-size:13px;margin:7px 0 0}
+@media(max-width:640px){.milestone-dashboard-style{grid-template-columns:1fr}.milestone-card-heading{align-items:flex-start;flex-direction:column}.milestone-admin-card{min-height:unset}}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .curriculum-page,
+  .program-content {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 800px) {
+  .page-actions,
+  .week-actions,
+  .topic-actions,
+  .milestone-actions {
+    flex-wrap: wrap;
+  }
+
+  .table-header,
+  .section-header,
+  .program-list-heading {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .curriculum-version-table table {
+    min-width: 620px;
+  }
+
+  .week-header,
+  .topic-item,
+  .milestone-card {
+    flex-wrap: wrap;
+  }
+
+  .form-modal-backdrop {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .curriculum-page,
+  .program-content {
+    padding: 12px;
+  }
+
+  .page-topbar h1 {
+    font-size: 21px;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .form-actions button {
+    width: 100%;
+  }
+
+  .program-stat-card {
+    padding: 12px;
+  }
+}

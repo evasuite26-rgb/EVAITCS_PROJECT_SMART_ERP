@@ -1,5 +1,6 @@
 package com.lms_erp.student.controller;
 
+import com.lms_erp.person.dto.DocumentFileResponse;
 import com.lms_erp.student.dto.ContractResponseDto;
 import com.lms_erp.student.entity.Contract;
 import com.lms_erp.student.service.ContractService;
@@ -14,6 +15,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.ContentDisposition;
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/api/student/contracts")
@@ -38,55 +41,62 @@ public class CandidateContractController {
                 )
         );
     }
-
+    // Added by Shweta - 2026-11-04
     @GetMapping("/{contractId}/file")
     public ResponseEntity<Resource> viewContract(
             @PathVariable Long contractId,
             Authentication authentication
     ) {
         User user = userRepository.findByUsername(authentication.getName())
-                .orElseThrow(() -> new RuntimeException("Logged-in user not found."));
+                .orElseThrow(() ->
+                        new RuntimeException("Logged-in user not found."));
 
-        if (user.getPerson() == null || user.getPerson().getPersonId() == null) {
-            throw new RuntimeException("Person is not associated with logged-in user.");
+        if (user.getPerson() == null
+                || user.getPerson().getPersonId() == null) {
+            throw new RuntimeException(
+                    "Person is not associated with logged-in user."
+            );
         }
 
-        Contract contract = contractService.getContractForStudent(
-                contractId,
-                user.getPerson().getPersonId()
-        );
+        Long personId = user.getPerson().getPersonId();
 
-        if (contract.getFileData() == null || contract.getFileData().length == 0) {
-            throw new RuntimeException("Contract file data is empty.");
-        }
+        // Existing authorization check must remain.
+        contractService.getContractForStudent(contractId, personId);
+
+        DocumentFileResponse fileResponse =
+                contractService.getContractFile(contractId);
 
         MediaType mediaType = MediaType.APPLICATION_PDF;
 
-        if (contract.getContentType() != null &&
-                !contract.getContentType().isBlank()) {
-            try {
-                mediaType = MediaType.parseMediaType(
-                        contract.getContentType()
-                );
-            } catch (Exception ignored) {
-                mediaType = MediaType.APPLICATION_PDF;
-            }
+        if (fileResponse.getContentType() != null
+                && !fileResponse.getContentType().isBlank()) {
+
+            mediaType = MediaType.parseMediaType(
+                    fileResponse.getContentType()
+            );
         }
 
-        ByteArrayResource resource = new ByteArrayResource(
-                contract.getFileData()
-        );
+        ContentDisposition contentDisposition =
+                ContentDisposition.inline()
+                        .filename(
+                                fileResponse.getFileName(),
+                                StandardCharsets.UTF_8
+                        )
+                        .build();
 
-        return ResponseEntity.ok()
+        ResponseEntity.BodyBuilder response = ResponseEntity.ok()
                 .contentType(mediaType)
-                .contentLength(contract.getFileData().length)
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" + contract.getFileName() + "\""
-                )
-                .body(resource);
-    }
+                        contentDisposition.toString()
+                );
 
+        if (fileResponse.getFileSize() != null) {
+            response.contentLength(fileResponse.getFileSize());
+        }
+
+        return response.body(fileResponse.getResource());
+    }
     @PostMapping(
             value = "/{candidateContractId}/sign",
             consumes = "multipart/form-data"

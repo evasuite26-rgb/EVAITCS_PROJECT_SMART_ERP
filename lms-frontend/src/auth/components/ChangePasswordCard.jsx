@@ -18,75 +18,82 @@ export default function ChangePasswordCard({ token = null, onSuccess }) {
 
     const [loading, setLoading] = useState(false);
 
+    const passwordRules = [
+        { label: "6 to 16 characters", valid: newPassword.length >= 6 && newPassword.length <= 16 },
+        { label: "At least one letter and one number", valid: /[A-Za-z]/.test(newPassword) && /[0-9]/.test(newPassword) },
+        { label: "At least one special character (e.g. @, #, $)", valid: /[^A-Za-z0-9]/.test(newPassword) }
+    ];
+    const isPasswordValid = passwordRules.every((rule) => rule.valid);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (loading) return;
 
-       if (!currentPassword.trim()) {
-    showToast("Please enter your current password", "error");
-    return;
-}
+        if (!currentPassword.trim()) {
+            showToast("Please enter your current password", "error");
+            return;
+        }
 
-if (!newPassword.trim()) {
-    showToast("Please enter your new password", "error");
-    return;
-}
+        if (!newPassword.trim()) {
+            showToast("Please enter your new password", "error");
+            return;
+        }
 
-if (newPassword.length < 6) {
-    showToast("Password must be at least 6 characters", "error");
-    return;
-}
+        if (!isPasswordValid) {
+            showToast("Please meet all 3 password requirements shown below the new password field", "error");
+            return;
+        }
 
-if (!confirmPassword.trim()) {
-    showToast("Please confirm your new password", "error");
-    return;
-}
+        if (!confirmPassword.trim()) {
+            showToast("Please confirm your new password", "error");
+            return;
+        }
 
-if (newPassword !== confirmPassword) {
-    showToast("Passwords do not match", "error");
-    return;
-}
+        if (newPassword !== confirmPassword) {
+            showToast("Passwords do not match", "error");
+            return;
+        }
 
-if (currentPassword === newPassword) {
-    showToast(
-        "New password must be different from current password",
-        "error"
-    );
-    return;
-}
+        if (currentPassword === newPassword) {
+            showToast(
+                "New password must be different from current password",
+                "error"
+            );
+            return;
+        }
 
         try {
             setLoading(true);
 
-           if (token) {
-    const res = await changePasswordByInvitation({
-        token,
-        currentPassword,
-        newPassword,
-        confirmPassword
-    });
+            if (token) {
+                const res = await changePasswordByInvitation({
+                    token,
+                    currentPassword,
+                    newPassword,
+                    confirmPassword
+                });
 
-    console.log("Invitation password change response:", res.data);
+                console.log("Invitation password change response:", res.data);
 
-    if (res.data?.token) {
-        localStorage.setItem("token", res.data.token);
-    }
+                if (res.data?.token) {
+                    localStorage.setItem("token", res.data.token);
+                }
 
-    if (res.data?.role) {
-        localStorage.setItem("role", res.data.role);
-    }
+                if (res.data?.role) {
+                    localStorage.setItem("role", res.data.role);
+                }
 
-    if (res.data?.userId) {
-        localStorage.setItem("userId", res.data.userId);
-    }
+                if (res.data?.userId) {
+                    localStorage.setItem("userId", res.data.userId);
+                }
 
-    if (res.data?.personId) {
-        localStorage.setItem("personId", res.data.personId);
-    }
+                if (res.data?.personId) {
+                    localStorage.setItem("personId", res.data.personId);
+                }
 
-    localStorage.setItem("mustChangePassword", "false");
-} else {
+                localStorage.setItem("mustChangePassword", "false");
+            } else {
                 await changePassword({
                     oldPassword: currentPassword,
                     newPassword,
@@ -96,7 +103,7 @@ if (currentPassword === newPassword) {
                 localStorage.setItem("mustChangePassword", "false");
             }
 
-           showToast("Password Changed Successfully", "success");
+            showToast("Password Changed Successfully", "success");
 
             if (onSuccess) {
                 onSuccess();
@@ -149,6 +156,8 @@ if (currentPassword === newPassword) {
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         autoComplete="new-password"
+                        maxLength={16}
+                        aria-describedby="new-password-rules"
                         disabled={loading}
                     />
                     <button
@@ -160,7 +169,14 @@ if (currentPassword === newPassword) {
                         {showNewPassword ? "Hide" : "Show"}
                     </button>
                 </div>
-                <small>Password must be at least 6 characters.</small>
+                <ul className="password-rules" id="new-password-rules" aria-live="polite">
+                    {passwordRules.map((rule) => (
+                        <li key={rule.label} className={rule.valid ? "password-rule-valid" : "password-rule-pending"}>
+                            <span className="password-rule-icon" aria-hidden="true">{rule.valid ? "✓" : "•"}</span>
+                            <span>{rule.label}</span>
+                        </li>
+                    ))}
+                </ul>
             </div>
 
             {/* CONFIRM PASSWORD */}
@@ -172,6 +188,7 @@ if (currentPassword === newPassword) {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         autoComplete="new-password"
+                        maxLength={16}
                         disabled={loading}
                     />
                     <button

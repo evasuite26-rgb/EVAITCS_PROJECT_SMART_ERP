@@ -107,7 +107,7 @@
 // export default RejectedLeadsReportPage;
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
+import { formatUtcDateTime } from "../../shared/utils/formatDate";
 import { getImportReport } from "../services/leadImportService";
 import PageTitle from "../../shared/components/PageTitle";
 
@@ -205,9 +205,9 @@ function RejectedLeadsReportPage() {
                                     </td>
 
                                     <td>
-                                        {lead.createdAt
-                                            ? new Date(lead.createdAt).toLocaleString()
-                                            : "-"}
+                                       {lead.createdAt
+    ? formatUtcDateTime(lead.createdAt)
+    : "-"}
                                     </td>
                                 </tr>
                             ))}

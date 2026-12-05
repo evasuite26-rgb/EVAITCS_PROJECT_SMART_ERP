@@ -16,22 +16,12 @@ import java.util.List;
 public class DesignationController {
 
     private final DesignationService designationService;
-
-    // =====================================================
-    // CREATE DESIGNATION
-    // =====================================================
-
     @PostMapping
     public DesignationResponse createDesignation(
             @RequestBody DesignationRequest request) {
 
         return designationService.createDesignation(request);
     }
-
-    // =====================================================
-    // UPDATE DESIGNATION
-    // =====================================================
-
     @PutMapping("/{designationId}")
     public DesignationResponse updateDesignation(
             @PathVariable Long designationId,
@@ -39,32 +29,24 @@ public class DesignationController {
 
         return designationService.updateDesignation(designationId, request);
     }
-
-    // =====================================================
-    // GET DESIGNATION BY ID
-    // =====================================================
-
     @GetMapping("/{designationId}")
     public DesignationResponse getDesignationById(
             @PathVariable Long designationId) {
 
         return designationService.getDesignationById(designationId);
     }
-
-    // =====================================================
-    // GET ALL DESIGNATIONS
-    // =====================================================
-
+    // Added by Srishti Nigam - 26 Nov 2026 - read-only list needed by COUNSELLOR_TEAM_LEAD on the enroll-as-employee form
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR_TEAM_LEAD')")
     @GetMapping
     public List<DesignationResponse> getAllDesignations() {
-
         return designationService.getAllDesignations();
     }
 
-    // =====================================================
-    // DELETE DESIGNATION
-    // =====================================================
-
+    @GetMapping("/department/{departmentId}")
+    public List<DesignationResponse> getDesignationsByDepartment(
+            @PathVariable Long departmentId) {
+        return designationService.getDesignationsByDepartment(departmentId);
+    }
     @DeleteMapping("/{designationId}")
     public String deleteDesignation(@PathVariable Long designationId) {
 

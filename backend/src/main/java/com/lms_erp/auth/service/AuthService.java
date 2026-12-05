@@ -3,7 +3,7 @@ package com.lms_erp.auth.service;
 import com.lms_erp.auth.dto.AuthResponse;
 import com.lms_erp.auth.dto.LoginRequest;
 import com.lms_erp.auth.dto.RegisterRequest;
-import com.lms_erp.employee.entity.Employee;
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.exception.HttpException;
 import com.lms_erp.person.entity.*;
@@ -20,6 +20,8 @@ import com.lms_erp.user.entity.UserRole;
 import com.lms_erp.user.repository.RoleRepository;
 import com.lms_erp.user.repository.UserRepository;
 import com.lms_erp.user.repository.UserRoleRepository;
+import jakarta.servlet.http.HttpServletRequest;
+import com.lms_erp.auth.service.UserSessionService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,8 +31,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -56,7 +59,7 @@ public class AuthService {
     private final CustomUserDetailsService customUserDetailsService;
     private final StudentApplicationRepository studentApplicationRepository;
     private final InvitationTokenService invitationTokenService;
-
+    private final UserSessionService userSessionService;
     // =====================================
     // REGISTER
     // =====================================
@@ -178,7 +181,7 @@ public class AuthService {
 
         user.setMustChangePassword(false);
 
-        user.setPasswordChangedAt(LocalDateTime.now());
+        user.setPasswordChangedAt(UtcDateTime.now());
 
         userRepository.save(user);
 
@@ -217,7 +220,7 @@ public class AuthService {
     // LOGIN
     // =====================================
 
-    public AuthResponse login(LoginRequest req) {
+    public AuthResponse login(LoginRequest req, HttpServletRequest request) {
 
         // =====================================
         // FIND USER
@@ -225,8 +228,8 @@ public class AuthService {
 
         User user =
                 userRepository
-                        .findByUsername(
-                                req.getEmail()
+                        .findByUsernameIgnoreCase(
+                                req.getEmail() == null ? "" : req.getEmail().trim()
                         )
                         .orElseThrow(() ->
                                 new BadCredentialsException(
@@ -250,36 +253,11 @@ public class AuthService {
 
         String storedPassword = user.getPassword();
 
-        boolean passwordCorrect;
-
-        // FIRST LOGIN PASSWORD MIGRATION
-        // BCrypt password check
-        if (storedPassword.startsWith("$2a$")
-                || storedPassword.startsWith("$2b$")
-                || storedPassword.startsWith("$2y$")) {
-
-            passwordCorrect =
-                    passwordEncoder.matches(
-                            req.getPassword(),
-                            storedPassword
-                    );
-
-        } else {
-
-            // First login (plain text password)
-            passwordCorrect =
-                    storedPassword.equals(req.getPassword());
-
-            // Convert plain password to BCrypt after first successful login
-            if (passwordCorrect) {
-
-                user.setPassword(
-                        passwordEncoder.encode(req.getPassword())
-                );
-
-                userRepository.save(user);
-            }
-        }
+        // All active accounts must store BCrypt hashes. Plaintext fallback is
+        // intentionally disabled so the database is never treated as a source
+        // of readable authentication passwords.
+        boolean passwordCorrect = storedPassword != null
+                && passwordEncoder.matches(req.getPassword(), storedPassword);
 
         if (!passwordCorrect) {
 
@@ -318,7 +296,7 @@ public class AuthService {
 
         user.setIsLocked(false);
 
-        user.setLastLogin(java.time.LocalDateTime.now());
+        user.setLastLogin(UtcDateTime.now());
 
         userRepository.save(user);
 
@@ -333,15 +311,19 @@ public class AuthService {
             throw new RuntimeException("No role assigned to user");
         }
 
-        if (userRoles.size() > 1) {
+        List<String> assignedRoles = userRoles.stream()
+                .map(ur -> ur.getRole().getRoleName())
+                .filter(java.util.Objects::nonNull)
+                .map(r -> { String normalized = r.toUpperCase(Locale.ROOT); return ("SUPERADMIN".equals(normalized) || "SUPER_ADMIN".equals(normalized)) ? "SUPER_ADMIN" : normalized; })
+                .distinct()
+                .toList();
+        boolean superAdmin = assignedRoles.contains("SUPER_ADMIN");
+        if (assignedRoles.size() > 1 && !superAdmin) {
             throw new RuntimeException(
                     "User has multiple roles configured. Please contact Administrator."
             );
         }
-        String roleName =
-                userRoles.get(0)
-                        .getRole()
-                        .getRoleName();
+        String roleName = superAdmin ? "SUPER_ADMIN" : assignedRoles.get(0);
 
         // =====================================
         // MUST CHANGE PASSWORD WITHOUT INVITATION
@@ -397,17 +379,29 @@ public class AuthService {
         }
 
         // =====================================
-        // GENERATE JWT TOKEN
+        // CREATE SERVER-SIDE SESSION
+        // Added by Shweta - 2026-11-12
         // =====================================
+
         UserDetails userDetails =
                 customUserDetailsService
                         .loadUserByUsername(
                                 user.getUsername()
                         );
 
+        String sessionUuid =
+                userSessionService.createSession(user, request);
+
+        // =====================================
+        // GENERATE JWT WITH SESSION UUID
+        // Added by Shweta - 2026-11-12
+        // =====================================
+
         String token =
                 jwtUtil.generateToken(
-                        userDetails
+                        userDetails,
+                        null,
+                        sessionUuid
                 );
 
         // =====================================
@@ -415,6 +409,17 @@ public class AuthService {
 // =====================================
 
         Long personId = user.getPerson().getPersonId();
+
+        String designation = null;
+
+        if (personId != null) {
+            designation = employeeRepository
+                    .findByPersonIdWithDetails(personId)
+                    .map(employee -> employee.getDesignation() != null
+                            ? employee.getDesignation().getDesignationName()
+                            : null)
+                    .orElse(null);
+        }
         // =====================================
         // RESPONSE
         // =====================================
@@ -431,6 +436,10 @@ public class AuthService {
                 .role(
                         roleName
                 )
+                // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+                .roles(superAdmin ? List.of("ADMIN", "COUNSELLOR", "EMPLOYEE", "TRAINER", "EXTERNAL_TRAINER", "LEAD", "STUDENT", "CANDIDATE", "TEAMLEAD", "TEAMSALES", "COUNSELLOR_TEAM_LEAD", "SUPER_ADMIN") : assignedRoles)
+
+                .designation(designation)
 
                 .userId(
                         user.getUserId()
@@ -438,6 +447,7 @@ public class AuthService {
 
 
                 .personId(personId)
+
                 .firstName(user.getPerson().getFirstName())
                 .lastName(user.getPerson().getLastName())
                 .fullName(
@@ -446,6 +456,44 @@ public class AuthService {
                 )
                 .mustChangePassword(user.getMustChangePassword())
                 .build();
+    }
+
+
+    public AuthResponse selectRole(String requestedRole, String sessionUuid) {
+        if (requestedRole == null || requestedRole.isBlank()) {
+            throw HttpException.badRequest("A dashboard role is required.");
+        }
+        String role = requestedRole.trim().toUpperCase(Locale.ROOT);
+        // Super Admin is a one-time setup account: only Admin and Counsellor dashboards.
+        Set<String> allowed = Set.of("ADMIN", "COUNSELLOR");
+        if (!allowed.contains(role)) {
+            throw HttpException.badRequest("Unsupported dashboard role.");
+        }
+        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        if (!(principal instanceof UserDetails details)) {
+            throw HttpException.unauthorized("Please log in again.");
+        }
+        User user = userRepository.findByUsername(details.getUsername())
+                .orElseThrow(() -> HttpException.unauthorized("User not found."));
+        List<String> actualRoles = userRoleRepository.findAllByUserUserId(user.getUserId()).stream()
+                .map(ur -> ur.getRole().getRoleName())
+                .filter(java.util.Objects::nonNull)
+                .map(r -> { String normalized = r.toUpperCase(Locale.ROOT); return ("SUPERADMIN".equals(normalized) || "SUPER_ADMIN".equals(normalized)) ? "SUPER_ADMIN" : normalized; }).toList();
+        if (!actualRoles.contains("SUPER_ADMIN")) {
+            throw HttpException.forbidden("Only Super Admin can select the Admin or Counsellor setup dashboard.");
+        }
+        if (sessionUuid == null || sessionUuid.isBlank()) {
+            throw HttpException.unauthorized("Your session is invalid. Please log in again.");
+        }
+
+        String token = jwtUtil.generateToken(details, role, sessionUuid);
+        return AuthResponse.builder().message("Dashboard role selected")
+                .token(token).role(role).roles(List.copyOf(allowed)).userId(user.getUserId())
+                .personId(user.getPerson() == null ? null : user.getPerson().getPersonId())
+                .firstName(user.getPerson() == null ? "" : user.getPerson().getFirstName())
+                .lastName(user.getPerson() == null ? "" : user.getPerson().getLastName())
+                .fullName(user.getPerson() == null ? "" : (user.getPerson().getFirstName() + " " + user.getPerson().getLastName()).trim())
+                .mustChangePassword(Boolean.TRUE.equals(user.getMustChangePassword())).build();
     }
 
     public AuthResponse getCurrentUser() {
@@ -479,12 +527,36 @@ public class AuthService {
                         user.getUserId()
                 );
 
-        String role =
-                userRoles.isEmpty()
-                        ? null
-                        : userRoles.get(0)
-                        .getRole()
-                        .getRoleName();
+        List<String> persistedRoles = userRoles.stream()
+                .map(ur -> ur.getRole().getRoleName())
+                .filter(java.util.Objects::nonNull)
+                .map(r -> { String normalized = r.toUpperCase(Locale.ROOT); return ("SUPERADMIN".equals(normalized) || "SUPER_ADMIN".equals(normalized)) ? "SUPER_ADMIN" : normalized; })
+                .toList();
+        boolean superAdmin = persistedRoles.contains("SUPER_ADMIN");
+        List<String> authenticatedRoles = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .filter(a -> a != null && a.startsWith("ROLE_"))
+                .map(a -> a.substring(5).toUpperCase(Locale.ROOT))
+                .toList();
+
+        String role;
+        if (superAdmin) {
+            // With a normal login token the filter preserves ROLE_SUPER_ADMIN.
+            // With a selected-dashboard token it replaces all authorities with
+            // exactly ROLE_<activeRole>. This makes /auth/me deterministic even
+            // if the database account has additional legacy role assignments.
+            if (authenticatedRoles.contains("SUPER_ADMIN")) {
+                role = "SUPER_ADMIN";
+            } else {
+                role = authenticatedRoles.stream().findFirst().orElse("SUPER_ADMIN");
+            }
+        } else {
+            role = authenticatedRoles.stream()
+                    .findFirst()
+                    .orElseGet(() -> persistedRoles.isEmpty() ? null : persistedRoles.get(0));
+        }
 
 
         // =====================================================
@@ -496,6 +568,17 @@ public class AuthService {
                         ? user.getPerson().getPersonId()
                         : null;
 
+
+        String designation = null;
+
+        if (personId != null) {
+            designation = employeeRepository
+                    .findByPersonIdWithDetails(personId)
+                    .map(employee -> employee.getDesignation() != null
+                            ? employee.getDesignation().getDesignationName()
+                            : null)
+                    .orElse(null);
+        }
 
         // =====================================================
         // FULL NAME
@@ -531,9 +614,13 @@ public class AuthService {
                         personId
                 )
 
+                .designation(designation)
+
                 .role(
                         role
                 )
+                // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+                .roles(persistedRoles.contains("SUPER_ADMIN") ? List.of("ADMIN", "COUNSELLOR", "EMPLOYEE", "TRAINER", "EXTERNAL_TRAINER", "LEAD", "STUDENT", "CANDIDATE", "TEAMLEAD", "TEAMSALES", "COUNSELLOR_TEAM_LEAD", "SUPER_ADMIN") : persistedRoles)
 
                 .firstName(
                         firstName

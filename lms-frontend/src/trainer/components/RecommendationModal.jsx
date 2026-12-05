@@ -2,8 +2,7 @@ import React, { useState } from "react";
 
 import dropRequestService from "../services/dropRequestService";
 
-import "../styles/dropRequest.css";
-
+import "../styles/dropsRequests.css";
 
 function RecommendationModal({
                                request,

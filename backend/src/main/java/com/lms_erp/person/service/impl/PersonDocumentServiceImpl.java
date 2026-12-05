@@ -9,29 +9,33 @@ import com.lms_erp.person.repository.PersonRepository;
 import com.lms_erp.person.service.PersonDocumentService;
 import com.lms_erp.user.entity.User;
 import com.lms_erp.user.repository.UserRepository;
+import com.lms_erp.common.storage.FileStorageService;
+
+import org.springframework.core.io.InputStreamResource;
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import java.io.IOException;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service("personDocumentService")
 @RequiredArgsConstructor
+@Slf4j
 public class PersonDocumentServiceImpl
         implements PersonDocumentService {
 
     private final PersonRepository personRepository;
     private final PersonDocumentRepository personDocumentRepository;
     private final UserRepository userRepository;
+    private final FileStorageService fileStorageService;
     // =====================================================
     // ADD DOCUMENT
     // =====================================================
-
+    // Added by Shweta - 2026-11-04
     @Override
     public PersonDocumentDto addDocument(
             Long personId,
@@ -42,71 +46,49 @@ public class PersonDocumentServiceImpl
                 .orElseThrow(() ->
                         new RuntimeException("Person not found"));
 
-        // =================================================
-        // VALIDATE FILE
-        // =================================================
-
         if (file == null || file.isEmpty()) {
-            throw new RuntimeException(
-                    "Document file is required"
-            );
+            throw new RuntimeException("Document file is required");
         }
 
-        try {
+        String storageKey = fileStorageService.upload(
+                file,
+                "person-documents/" + personId
+        );
 
-            PersonDocument document =
-                    new PersonDocument();
+        try {
+            PersonDocument document = new PersonDocument();
 
             document.setPerson(person);
+            document.setDocumentType(dto.getDocumentType());
+            document.setFileName(file.getOriginalFilename());
+            document.setContentType(file.getContentType());
+            document.setFileSize(file.getSize());
 
-            document.setDocumentType(
-                    dto.getDocumentType()
-            );
-
-            document.setDocumentNumber(
-                    dto.getDocumentNumber()
-            );
-
-            // =================================================
-            // FILE INFORMATION
-            // =================================================
-
-            document.setFileName(
-                    file.getOriginalFilename()
-            );
-
-            document.setFileData(
-                    file.getBytes()
-            );
-
-            document.setContentType(
-                    file.getContentType()
-            );
-
-            document.setFileSize(
-                    file.getSize()
-            );
-
-            // =================================================
-            // SAVE
-            // =================================================
+            // Store file in S3. MySQL stores only metadata and storage key.
+            document.setStorageKey(storageKey);
 
             PersonDocument savedDocument =
-                    personDocumentRepository.save(
-                            document
-                    );
+                    personDocumentRepository.save(document);
 
             return mapToDto(savedDocument);
 
-        } catch (IOException e) {
+        } catch (RuntimeException ex) {
 
-            throw new RuntimeException(
-                    "Failed to read uploaded document",
-                    e
-            );
+            // Clean up uploaded S3 object if database save fails.
+            try {
+                fileStorageService.delete(storageKey);
+            } catch (RuntimeException cleanupException) {
+                ex.addSuppressed(cleanupException);
+                log.error(
+                        "Failed to clean up S3 object after document save failure. Key: {}",
+                        storageKey,
+                        cleanupException
+                );
+            }
+
+            throw ex;
         }
     }
-
     // =====================================================
     // GET DOCUMENTS
     // =====================================================
@@ -125,7 +107,7 @@ public class PersonDocumentServiceImpl
     // =====================================================
     // UPDATE DOCUMENT
     // =====================================================
-
+    // Added by Shweta - 2026-11-04
     @Override
     public PersonDocumentDto updateDocument(
             Long documentId,
@@ -133,94 +115,109 @@ public class PersonDocumentServiceImpl
             MultipartFile file) {
 
         PersonDocument document =
-                personDocumentRepository.findById(
-                        documentId
-                ).orElseThrow(() ->
-                        new RuntimeException(
-                                "Document not found"
-                        ));
+                personDocumentRepository.findById(documentId)
+                        .orElseThrow(() ->
+                                new RuntimeException("Document not found"));
 
-        // =================================================
-        // DOCUMENT INFORMATION
-        // =================================================
+        if (dto.getDocumentType() != null
+                && !dto.getDocumentType().isBlank()) {
 
-        if (dto.getDocumentType() != null &&
-                !dto.getDocumentType().isBlank()) {
-
-            document.setDocumentType(
-                    dto.getDocumentType().trim()
-            );
+            document.setDocumentType(dto.getDocumentType().trim());
         }
 
-        document.setDocumentNumber(
-                dto.getDocumentNumber()
+        if (file == null || file.isEmpty()) {
+            return mapToDto(personDocumentRepository.save(document));
+        }
+
+        Long personId = document.getPerson().getPersonId();
+
+        String newStorageKey = fileStorageService.upload(
+                file,
+                "person-documents/" + personId
         );
 
-        // =================================================
-        // REPLACE FILE ONLY IF NEW FILE PROVIDED
-        // =================================================
+        String oldStorageKey = document.getStorageKey();
 
-        if (file != null && !file.isEmpty()) {
+        PersonDocument savedDocument;
+
+        try {
+            document.setStorageKey(newStorageKey);
+            document.setFileName(file.getOriginalFilename());
+            document.setContentType(file.getContentType());
+            document.setFileSize(file.getSize());
+
+
+            savedDocument = personDocumentRepository.save(document);
+
+        } catch (RuntimeException ex) {
+
+            // New upload is not referenced by the database.
+            try {
+                fileStorageService.delete(newStorageKey);
+            } catch (RuntimeException cleanupException) {
+                ex.addSuppressed(cleanupException);
+                log.error(
+                        "Failed to clean up new S3 object after document update failure. Key: {}",
+                        newStorageKey,
+                        cleanupException
+                );
+            }
+
+            throw ex;
+        }
+
+        // Delete previous S3 object only after the new DB reference is saved.
+        if (oldStorageKey != null
+                && !oldStorageKey.isBlank()
+                && !oldStorageKey.equals(newStorageKey)) {
 
             try {
-
-                document.setFileName(
-                        file.getOriginalFilename()
-                );
-
-                document.setFileData(
-                        file.getBytes()
-                );
-
-                document.setContentType(
-                        file.getContentType()
-                );
-
-                document.setFileSize(
-                        file.getSize()
-                );
-
-            } catch (IOException e) {
-
-                throw new RuntimeException(
-                        "Failed to read uploaded document",
-                        e
+                fileStorageService.delete(oldStorageKey);
+            } catch (RuntimeException cleanupException) {
+                // DB now points to the new valid object.
+                // Old object can be cleaned up through an orphan cleanup process.
+                log.error(
+                        "Old S3 document object could not be deleted. Key: {}",
+                        oldStorageKey,
+                        cleanupException
                 );
             }
         }
 
-        // =================================================
-        // SAVE
-        // =================================================
-
-        PersonDocument updatedDocument =
-                personDocumentRepository.save(
-                        document
-                );
-
-        return mapToDto(updatedDocument);
+        return mapToDto(savedDocument);
     }
-
     // =====================================================
     // DELETE DOCUMENT
     // =====================================================
-
+    // Added by Shweta - 2026-11-04
     @Override
     public void deleteDocument(Long documentId) {
 
         PersonDocument document =
-                personDocumentRepository.findById(
-                        documentId
-                ).orElseThrow(() ->
-                        new RuntimeException(
-                                "Document not found"
-                        ));
+                personDocumentRepository.findById(documentId)
+                        .orElseThrow(() ->
+                                new RuntimeException("Document not found"));
 
-        personDocumentRepository.delete(
-                document
-        );
+        String storageKey = document.getStorageKey();
+
+        // Remove DB reference first. If S3 cleanup fails,
+        // the document record will not point to a missing object.
+        personDocumentRepository.delete(document);
+
+        if (storageKey != null && !storageKey.isBlank()) {
+            try {
+                fileStorageService.delete(storageKey);
+            } catch (RuntimeException cleanupException) {
+                // Database deletion is already complete.
+                // Log for later orphan-object cleanup.
+                log.error(
+                        "Document deleted from database but S3 object cleanup failed. Key: {}",
+                        storageKey,
+                        cleanupException
+                );
+            }
+        }
     }
-
     // =====================================================
     // MAP TO DTO
     // =====================================================
@@ -238,9 +235,6 @@ public class PersonDocumentServiceImpl
                 document.getDocumentType()
         );
 
-        dto.setDocumentNumber(
-                document.getDocumentNumber()
-        );
 
         dto.setFileName(
                 document.getFileName()
@@ -256,45 +250,33 @@ public class PersonDocumentServiceImpl
 
         return dto;
     }
-
-    // =====================================================
-// GET ACTUAL FILE FROM DATABASE
-// =====================================================
-
+    // Added by Shweta - 2026-11-04
     @Override
-    public DocumentFileResponse getDocumentFile(
-            Long documentId) {
+    public DocumentFileResponse getDocumentFile(Long documentId) {
 
         PersonDocument document =
-                personDocumentRepository.findById(
-                        documentId
-                ).orElseThrow(() ->
-                        new RuntimeException(
-                                "Document not found"
-                        )
-                );
+                personDocumentRepository.findById(documentId)
+                        .orElseThrow(() ->
+                                new RuntimeException("Document not found"));
 
-        if (document.getFileData() == null ||
-                document.getFileData().length == 0) {
-
+        if (document.getStorageKey() == null
+                || document.getStorageKey().isBlank()) {
             throw new RuntimeException(
-                    "Document file data not found"
+                    "Document file is not available in storage."
             );
         }
 
-        ByteArrayResource resource =
-                new ByteArrayResource(
-                        document.getFileData()
-                );
-
         return new DocumentFileResponse(
-                resource,
+                new InputStreamResource(
+                        fileStorageService.download(
+                                document.getStorageKey()
+                        )
+                ),
                 document.getFileName(),
                 document.getContentType(),
                 document.getFileSize()
         );
     }
-
     // =====================================================
 // CHECK PERSON OWNER
 // =====================================================

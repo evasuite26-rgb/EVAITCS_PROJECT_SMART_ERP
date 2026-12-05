@@ -1,5 +1,6 @@
 package com.lms_erp.trainer.service.impl;
 
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.student.entity.ApplicationStageMaster;
@@ -8,6 +9,7 @@ import com.lms_erp.student.entity.StudentBatch;
 import com.lms_erp.student.repository.ApplicationStageRepository;
 import com.lms_erp.student.repository.StudentApplicationRepository;
 import com.lms_erp.student.repository.StudentBatchRepository;
+import com.lms_erp.student.service.StudentStageHistoryService;
 import com.lms_erp.trainer.dto.*;
 import com.lms_erp.trainer.entity.StudentDropRequest;
 import com.lms_erp.trainer.entity.StudentDropStatus;
@@ -32,6 +34,8 @@ public class TrainerDropRequestServiceImpl
 
     private final StudentDropRequestRepository dropRequestRepository;
 
+    private final StudentStageHistoryService studentStageHistoryService;
+
     private final StudentDropStatusRepository dropStatusRepository;
 
     private final StudentBatchRepository studentBatchRepository;
@@ -46,7 +50,6 @@ public class TrainerDropRequestServiceImpl
     // =========================================================
     // TRAINER - CREATE DROP REQUEST
     // =========================================================
-
     @Override
     @Transactional
     public StudentDropRequestResponse createDropRequest(
@@ -54,6 +57,18 @@ public class TrainerDropRequestServiceImpl
             Long trainerPersonId,
             DropStudentRequest request
     ) {
+
+        if (studentBatchId == null || studentBatchId <= 0) {
+            throw new RuntimeException(
+                    "Invalid student batch ID: " + studentBatchId
+            );
+        }
+
+        if (trainerPersonId == null || trainerPersonId <= 0) {
+            throw new RuntimeException(
+                    "Invalid trainer person ID: " + trainerPersonId
+            );
+        }
 
         if (request == null) {
             throw new RuntimeException(
@@ -82,7 +97,6 @@ public class TrainerDropRequestServiceImpl
                                 )
                         );
 
-
         // -----------------------------------------------------
         // STUDENT APPLICATION
         // -----------------------------------------------------
@@ -96,30 +110,42 @@ public class TrainerDropRequestServiceImpl
             );
         }
 
-        if (application.getApplicationStage() == null) {
+        // -----------------------------------------------------
+        // ALREADY DROPPED / COMPLETED / PLACED (Application & Batch Stages)
+        // -----------------------------------------------------
+
+        // Added by Shweta - 2026-11-05
+        // Validate both application and batch stages before drop request creation.
+
+        String currentApplicationStage =
+                application.getApplicationStage() != null
+                        ? application.getApplicationStage()
+                          .getApplicationStageName()
+                        : null;
+
+        String currentBatchStage =
+                studentBatch.getApplicationStage() != null
+                        ? studentBatch.getApplicationStage()
+                          .getApplicationStageName()
+                        : null;
+
+        if ("DROPPED".equalsIgnoreCase(currentApplicationStage)
+                || "COURSE_COMPLETED".equalsIgnoreCase(currentApplicationStage)
+                || "GRADUATED".equalsIgnoreCase(currentApplicationStage)
+                || "PLACED".equalsIgnoreCase(currentApplicationStage)
+
+                || "DROPPED".equalsIgnoreCase(currentBatchStage)
+                || "COURSE_COMPLETED".equalsIgnoreCase(currentBatchStage)
+                || "GRADUATED".equalsIgnoreCase(currentBatchStage)
+                || "PLACED".equalsIgnoreCase(currentBatchStage)
+
+                || studentBatch.getCompletedDate() != null
+                || studentBatch.getDroppedDate() != null) {
+
             throw new RuntimeException(
-                    "Application stage not found"
+                    "Drop request cannot be created for a completed, placed or dropped student."
             );
         }
-
-
-        String currentStage =
-                application
-                        .getApplicationStage()
-                        .getApplicationStageName();
-
-
-        // Already dropped/completed student
-        if ("DROPPED".equalsIgnoreCase(currentStage)
-                || "COURSE_COMPLETED".equalsIgnoreCase(currentStage)) {
-
-            throw new RuntimeException(
-                    "Drop request cannot be created for a "
-                            + currentStage
-                            + " student."
-            );
-        }
-
 
         // -----------------------------------------------------
         // TRAINER
@@ -133,7 +159,6 @@ public class TrainerDropRequestServiceImpl
                                                 + trainerPersonId
                                 )
                         );
-
 
         // -----------------------------------------------------
         // DUPLICATE ACTIVE REQUEST
@@ -149,7 +174,6 @@ public class TrainerDropRequestServiceImpl
             );
         }
 
-
         // -----------------------------------------------------
         // PENDING STATUS
         // -----------------------------------------------------
@@ -162,7 +186,6 @@ public class TrainerDropRequestServiceImpl
                                         "PENDING status not found"
                                 )
                         );
-
 
         // -----------------------------------------------------
         // CREATE REQUEST
@@ -177,14 +200,11 @@ public class TrainerDropRequestServiceImpl
                         .recommendation(request.getRecommendation())
                         .build();
 
-
         StudentDropRequest saved =
                 dropRequestRepository.save(dropRequest);
 
-
         return mapToResponse(saved);
     }
-
 
     // =========================================================
     // ADMIN - ASSIGN COUNSELLOR
@@ -197,6 +217,27 @@ public class TrainerDropRequestServiceImpl
             AssignCounselorRequest request,
             Long adminPersonId
     ) {
+
+        if (dropRequestId == null || dropRequestId <= 0) {
+            throw new RuntimeException(
+                    "Invalid drop request ID: " + dropRequestId
+            );
+        }
+
+        if (request == null
+                || request.getCounselorPersonId() == null
+                || request.getCounselorPersonId() <= 0) {
+
+            throw new RuntimeException(
+                    "Counselor Person ID is required"
+            );
+        }
+
+        if (adminPersonId == null || adminPersonId <= 0) {
+            throw new RuntimeException(
+                    "Invalid admin person ID: " + adminPersonId
+            );
+        }
 
         // -----------------------------------------------------
         // DROP REQUEST
@@ -212,19 +253,19 @@ public class TrainerDropRequestServiceImpl
                                 )
                         );
 
-
         // -----------------------------------------------------
-        // VALIDATE REQUEST
+        // ONLY PENDING REQUEST CAN BE ASSIGNED
         // -----------------------------------------------------
 
-        if (request == null
-                || request.getCounselorPersonId() == null) {
+        if (dropRequest.getDropStatus() == null
+                || !"PENDING".equalsIgnoreCase(
+                dropRequest.getDropStatus().getStatusName()
+        )) {
 
             throw new RuntimeException(
-                    "Counselor Person ID is required"
+                    "Only PENDING drop requests can be assigned."
             );
         }
-
 
         // -----------------------------------------------------
         // COUNSELLOR
@@ -242,56 +283,21 @@ public class TrainerDropRequestServiceImpl
                                 )
                         );
 
-
         // -----------------------------------------------------
-        // ADMIN
-        // -----------------------------------------------------
-
-        Employee admin =
-                employeeRepository
-                        .findById(adminPersonId)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Admin not found: "
-                                                + adminPersonId
-                                )
-                        );
-
-
-        // -----------------------------------------------------
-        // ONLY PENDING REQUEST CAN BE ASSIGNED
-        // -----------------------------------------------------
-
-        if (dropRequest.getDropStatus() == null
-                || !"PENDING".equalsIgnoreCase(
-                dropRequest.getDropStatus().getStatusName()
-        )) {
-
-            throw new RuntimeException(
-                    "Only PENDING drop requests can be assigned."
-            );
-        }
-
-
-        // -----------------------------------------------------
-        // CORRECT DB STATUS
-        // IMPORTANT:
-        // DB HAS CONSULTANT_ASSIGNED
-        // NOT COUNSELOR_ASSIGNED
+        // COUNSELLOR ASSIGNED STATUS
         // -----------------------------------------------------
 
         StudentDropStatus assignedStatus =
                 dropStatusRepository
                         .findByStatusName(
-                                "CONSULTANT_ASSIGNED"
+                                "COUNSELLOR_ASSIGNED"
                         )
                         .orElseThrow(() ->
                                 new RuntimeException(
-                                        "CONSULTANT_ASSIGNED "
+                                        "COUNSELLOR_ASSIGNED "
                                                 + "status not found"
                                 )
                         );
-
 
         // -----------------------------------------------------
         // UPDATE REQUEST
@@ -299,20 +305,26 @@ public class TrainerDropRequestServiceImpl
 
         dropRequest.setAssignedTo(counselor);
 
-        dropRequest.setReviewedBy(admin);
-
         dropRequest.setAssignedAt(
-                LocalDateTime.now()
+                UtcDateTime.now()
         );
 
         dropRequest.setDropStatus(
                 assignedStatus
         );
 
+        /*
+         * IMPORTANT:
+         *
+         * reviewedBy is NOT updated here.
+         *
+         * Admin is only assigning the counsellor at this stage.
+         * reviewedBy will contain the Admin who makes the final
+         * approve/reject decision.
+         */
 
         StudentDropRequest saved =
                 dropRequestRepository.save(dropRequest);
-
 
         return mapToResponse(saved);
     }
@@ -330,6 +342,29 @@ public class TrainerDropRequestServiceImpl
             CounselorRecommendationRequest request
     ) {
 
+        if (dropRequestId == null || dropRequestId <= 0) {
+            throw new RuntimeException(
+                    "Invalid drop request ID: " + dropRequestId
+            );
+        }
+
+        if (counselorPersonId == null || counselorPersonId <= 0) {
+            throw new RuntimeException(
+                    "Invalid counselor person ID: "
+                            + counselorPersonId
+            );
+        }
+
+        if (request == null) {
+            throw new RuntimeException(
+                    "Counselor recommendation is required"
+            );
+        }
+
+        // -----------------------------------------------------
+        // DROP REQUEST
+        // -----------------------------------------------------
+
         StudentDropRequest dropRequest =
                 dropRequestRepository
                         .findByIdWithDetails(dropRequestId)
@@ -340,6 +375,9 @@ public class TrainerDropRequestServiceImpl
                                 )
                         );
 
+        // -----------------------------------------------------
+        // COUNSELLOR
+        // -----------------------------------------------------
 
         Employee counselor =
                 employeeRepository
@@ -351,12 +389,14 @@ public class TrainerDropRequestServiceImpl
                                 )
                         );
 
-
         // -----------------------------------------------------
         // VERIFY ASSIGNED COUNSELLOR
         // -----------------------------------------------------
 
         if (dropRequest.getAssignedTo() == null
+                || dropRequest
+                .getAssignedTo()
+                .getPersonId() == null
                 || !dropRequest
                 .getAssignedTo()
                 .getPersonId()
@@ -367,76 +407,85 @@ public class TrainerDropRequestServiceImpl
             );
         }
 
-
         // -----------------------------------------------------
-        // REQUEST VALIDATION
-        // -----------------------------------------------------
-
-        if (request == null) {
-
-            throw new RuntimeException(
-                    "Counselor recommendation is required"
-            );
-        }
-
-
-        // -----------------------------------------------------
-        // ONLY CONSULTANT_ASSIGNED
+        // ONLY COUNSELLOR ASSIGNED REQUEST
         // -----------------------------------------------------
 
         if (dropRequest.getDropStatus() == null
-                || !"CONSULTANT_ASSIGNED".equalsIgnoreCase(
+                || !"COUNSELLOR_ASSIGNED".equalsIgnoreCase(
                 dropRequest.getDropStatus().getStatusName()
         )) {
 
             throw new RuntimeException(
-                    "Only CONSULTANT_ASSIGNED requests "
+                    "Only COUNSELLOR_ASSIGNED requests "
                             + "can receive a recommendation."
             );
         }
 
+        // -----------------------------------------------------
+        // VALIDATE COUNSELLOR REMARKS
+        // -----------------------------------------------------
+
+        if (request.getCounselorRemarks() == null
+                || request.getCounselorRemarks().isBlank()) {
+
+            throw new RuntimeException(
+                    "Counselor remarks are required"
+            );
+        }
+
+        if (request.getRecommendation() == null) {
+
+            throw new RuntimeException(
+                    "Recommendation is required"
+            );
+        }
 
         // -----------------------------------------------------
-        // CORRECT DB STATUS
+        // COUNSELLOR COMPLETED STATUS
         // -----------------------------------------------------
 
         StudentDropStatus completedStatus =
                 dropStatusRepository
                         .findByStatusName(
-                                "CONSULTANT_COMPLETED"
+                                "COUNSELLOR_COMPLETED"
                         )
                         .orElseThrow(() ->
                                 new RuntimeException(
-                                        "CONSULTANT_COMPLETED "
+                                        "COUNSELLOR_COMPLETED "
                                                 + "status not found"
                                 )
                         );
 
-
         // -----------------------------------------------------
-        // UPDATE
+        // UPDATE REQUEST
         // -----------------------------------------------------
 
         dropRequest.setRecommendation(
                 request.getRecommendation()
         );
 
+        /*
+         * Current DB does not have a separate counselor_reason
+         * column.
+         *
+         * Therefore reviewRemarks stores the counsellor's
+         * actual reason / remarks at this stage.
+         */
         dropRequest.setReviewRemarks(
                 request.getCounselorRemarks()
         );
 
         dropRequest.setReviewedAt(
-                LocalDateTime.now()
+                UtcDateTime.now()
         );
 
         dropRequest.setDropStatus(
                 completedStatus
         );
 
-
         StudentDropRequest saved =
                 dropRequestRepository.save(dropRequest);
-
 
         return mapToResponse(saved);
     }
@@ -454,6 +503,48 @@ public class TrainerDropRequestServiceImpl
             AdminDecisionRequest request
     ) {
 
+        if (dropRequestId == null || dropRequestId <= 0) {
+            throw new RuntimeException(
+                    "Invalid drop request ID: " + dropRequestId
+            );
+        }
+
+        if (adminPersonId == null || adminPersonId <= 0) {
+            throw new RuntimeException(
+                    "Invalid admin person ID: " + adminPersonId
+            );
+        }
+
+        if (request == null) {
+            throw new RuntimeException(
+                    "Admin decision is required"
+            );
+        }
+
+        if (request.getApproved() == null) {
+            throw new RuntimeException(
+                    "Approval decision is required"
+            );
+        }
+
+        if (request.getDropStatusId() == null) {
+            throw new RuntimeException(
+                    "Drop status is required"
+            );
+        }
+
+        if (request.getReviewRemarks() == null
+                || request.getReviewRemarks().isBlank()) {
+
+            throw new RuntimeException(
+                    "Review remarks are required"
+            );
+        }
+
+        // -----------------------------------------------------
+        // DROP REQUEST
+        // -----------------------------------------------------
+
         StudentDropRequest dropRequest =
                 dropRequestRepository
                         .findByIdWithDetails(dropRequestId)
@@ -464,6 +555,9 @@ public class TrainerDropRequestServiceImpl
                                 )
                         );
 
+        // -----------------------------------------------------
+        // ADMIN
+        // -----------------------------------------------------
 
         Employee admin =
                 employeeRepository
@@ -475,30 +569,90 @@ public class TrainerDropRequestServiceImpl
                                 )
                         );
 
+        // -----------------------------------------------------
+        // ONLY COUNSELLOR COMPLETED REQUEST CAN BE FINALIZED
+        // -----------------------------------------------------
 
-        if (request == null
-                || request.getApproved() == null) {
+        if (dropRequest.getDropStatus() == null
+                || !"COUNSELLOR_COMPLETED".equalsIgnoreCase(
+                dropRequest.getDropStatus().getStatusName()
+        )) {
 
             throw new RuntimeException(
-                    "Admin decision is required"
+                    "Only COUNSELLOR_COMPLETED requests "
+                            + "can be finalized by Admin."
             );
         }
 
+        // -----------------------------------------------------
+        // GET FINAL STATUS
+        // -----------------------------------------------------
+
+        StudentDropStatus finalStatus =
+                dropStatusRepository
+                        .findById(request.getDropStatusId())
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Drop status not found: "
+                                                + request.getDropStatusId()
+                                )
+                        );
+
+        String finalStatusName =
+                finalStatus.getStatusName();
+
+        if (finalStatusName == null
+                || finalStatusName.isBlank()) {
+
+            throw new RuntimeException(
+                    "Invalid drop status"
+            );
+        }
 
         // -----------------------------------------------------
-        // ADMIN REVIEW
+        // VALIDATE STATUS AGAINST APPROVAL DECISION
+        // -----------------------------------------------------
+
+        if (Boolean.TRUE.equals(request.getApproved())
+                && !"APPROVED".equalsIgnoreCase(finalStatusName)) {
+
+            throw new RuntimeException(
+                    "Approved decision must use APPROVED status."
+            );
+        }
+
+        if (Boolean.FALSE.equals(request.getApproved())
+                && !"REJECTED".equalsIgnoreCase(finalStatusName)) {
+
+            throw new RuntimeException(
+                    "Rejected decision must use REJECTED status."
+            );
+        }
+
+        // -----------------------------------------------------
+        // FINAL ADMIN REVIEWER
         // -----------------------------------------------------
 
         dropRequest.setReviewedBy(admin);
 
-        dropRequest.setReviewRemarks(
-                request.getReviewRemarks()
-        );
+        /*
+         * DO NOT overwrite reviewRemarks here.
+         *
+         * reviewRemarks currently contains the counsellor's
+         * actual reason, because the existing DB does not have
+         * a separate counselor_reason column.
+         *
+         * Admin's reviewRemarks is validated above but cannot
+         * be separately persisted with the current schema.
+         */
 
         dropRequest.setReviewedAt(
-                LocalDateTime.now()
+                UtcDateTime.now()
         );
 
+        dropRequest.setDropStatus(
+                finalStatus
+        );
 
         // =====================================================
         // APPROVED
@@ -507,25 +661,6 @@ public class TrainerDropRequestServiceImpl
         if (Boolean.TRUE.equals(
                 request.getApproved()
         )) {
-
-            // -------------------------------------------------
-            // APPROVED STATUS
-            // -------------------------------------------------
-
-            StudentDropStatus approvedStatus =
-                    dropStatusRepository
-                            .findByStatusName("APPROVED")
-                            .orElseThrow(() ->
-                                    new RuntimeException(
-                                            "APPROVED status not found"
-                                    )
-                            );
-
-
-            dropRequest.setDropStatus(
-                    approvedStatus
-            );
-
 
             // -------------------------------------------------
             // DROPPED APPLICATION STAGE
@@ -543,7 +678,6 @@ public class TrainerDropRequestServiceImpl
                                     )
                             );
 
-
             // -------------------------------------------------
             // STUDENT BATCH
             // -------------------------------------------------
@@ -551,14 +685,11 @@ public class TrainerDropRequestServiceImpl
             StudentBatch studentBatch =
                     dropRequest.getStudentBatch();
 
-
             if (studentBatch == null) {
-
                 throw new RuntimeException(
                         "Student batch not found"
                 );
             }
-
 
             // -------------------------------------------------
             // STUDENT APPLICATION
@@ -567,71 +698,107 @@ public class TrainerDropRequestServiceImpl
             StudentApplication application =
                     studentBatch.getStudentApplication();
 
-
             if (application == null) {
-
                 throw new RuntimeException(
                         "Student application not found"
                 );
             }
 
+            // Added by Shweta - 2026-11-05
+// Revalidate current stages before final Admin approval.
+            String currentApplicationStage =
+                    application.getApplicationStage() != null
+                            ? application.getApplicationStage()
+                              .getApplicationStageName()
+                            : null;
 
-            // -------------------------------------------------
-            // CHANGE APPLICATION STAGE
-            // -------------------------------------------------
+            String currentBatchStage =
+                    studentBatch.getApplicationStage() != null
+                            ? studentBatch.getApplicationStage()
+                              .getApplicationStageName()
+                            : null;
 
-            application.setApplicationStage(
-                    droppedStage
+            if ("DROPPED".equalsIgnoreCase(currentApplicationStage)
+                    || "COURSE_COMPLETED".equalsIgnoreCase(currentApplicationStage)
+                || "GRADUATED".equalsIgnoreCase(currentApplicationStage)
+                    || "PLACED".equalsIgnoreCase(currentApplicationStage)
+                    || "DROPPED".equalsIgnoreCase(currentBatchStage)
+                    || "COURSE_COMPLETED".equalsIgnoreCase(currentBatchStage)
+                || "GRADUATED".equalsIgnoreCase(currentBatchStage)
+                    || "PLACED".equalsIgnoreCase(currentBatchStage)
+            ) {
+
+                throw new RuntimeException(
+                        "Drop request cannot be approved because the student "
+                                + "is already in terminal stage. Application: "
+                                + currentApplicationStage
+                                + ", Batch: " + currentBatchStage
+                );
+            }
+
+// Admin-approved drop updates both application and batch stages.
+
+// 1. Capture previous stages
+            ApplicationStageMaster oldApplicationStage =
+                    application.getApplicationStage();
+
+            ApplicationStageMaster oldBatchStage =
+                    studentBatch.getApplicationStage();
+
+// 2. Record application history
+            studentStageHistoryService.recordApplicationChange(
+                    application,
+                    oldApplicationStage,
+                    droppedStage,
+                    admin.getPerson(),
+                    "USER",
+                    "Drop request approved by Admin."
             );
 
-            studentApplicationRepository.save(
-                    application
+// 3. Record batch history
+            studentStageHistoryService.recordStudentBatchChange(
+                    studentBatch,
+                    oldBatchStage,
+                    droppedStage,
+                    admin.getPerson(),
+                    "USER",
+                    "Drop request approved by Admin."
             );
 
+// 4. Update both application stages
+            application.setApplicationStage(droppedStage);
 
-            // -------------------------------------------------
-            // UPDATE STUDENT BATCH
-            // -------------------------------------------------
+            studentBatch.setApplicationStage(droppedStage);
 
+// 5. Update drop date
             studentBatch.setDroppedDate(
-                    LocalDate.now()
+                    UtcDateTime.now().toLocalDate()
             );
 
+// 6. Preserve counsellor's actual drop reason
             studentBatch.setDropReason(
                     dropRequest.getDropReason()
             );
 
-            studentBatchRepository.save(
-                    studentBatch
-            );
+// 7. Save both records
+            studentApplicationRepository.save(application);
 
-        }
-
-
+            studentBatchRepository.save(studentBatch);}
         // =====================================================
         // REJECTED
         // =====================================================
 
-        else {
-
-            StudentDropStatus rejectedStatus =
-                    dropStatusRepository
-                            .findByStatusName("REJECTED")
-                            .orElseThrow(() ->
-                                    new RuntimeException(
-                                            "REJECTED status not found"
-                                    )
-                            );
-
-
-            dropRequest.setDropStatus(
-                    rejectedStatus
-            );
-        }
-
+        /*
+         * For REJECTED:
+         *
+         * Student remains enrolled.
+         * No application stage change.
+         * No dropped date.
+         * No student batch drop reason update.
+         */
 
         // -----------------------------------------------------
-        // SAVE
+        // SAVE REQUEST
         // -----------------------------------------------------
 
         StudentDropRequest saved =
@@ -639,13 +806,13 @@ public class TrainerDropRequestServiceImpl
                         dropRequest
                 );
 
-
         return mapToResponse(saved);
     }
 
-// =========================================================
-// TRAINER REQUESTS
-// =========================================================
+
+    // =========================================================
+    // TRAINER - GET REQUESTS
+    // =========================================================
 
     @Override
     @Transactional(readOnly = true)
@@ -655,20 +822,24 @@ public class TrainerDropRequestServiceImpl
 
         if (trainerPersonId == null || trainerPersonId <= 0) {
             throw new RuntimeException(
-                    "Invalid trainer person ID: " + trainerPersonId
+                    "Invalid trainer person ID: "
+                            + trainerPersonId
             );
         }
 
         List<StudentDropRequest> requests =
-                dropRequestRepository.findByRequestedByWithDetails(
-                        trainerPersonId
-                );
+                dropRequestRepository
+                        .findByRequestedByWithDetails(
+                                trainerPersonId
+                        );
 
         List<StudentDropRequestResponse> response =
                 new ArrayList<>();
 
         for (StudentDropRequest request : requests) {
-            response.add(mapToResponse(request));
+            response.add(
+                    mapToResponse(request)
+            );
         }
 
         return response;
@@ -692,13 +863,11 @@ public class TrainerDropRequestServiceImpl
                                 )
                         );
 
-
         List<StudentDropRequest> requests =
                 dropRequestRepository
                         .findByDropStatusWithDetails(
                                 pendingStatus
                         );
-
 
         return requests.stream()
                 .map(this::mapToResponse)
@@ -716,6 +885,13 @@ public class TrainerDropRequestServiceImpl
             Long dropRequestId
     ) {
 
+        if (dropRequestId == null || dropRequestId <= 0) {
+            throw new RuntimeException(
+                    "Invalid drop request ID: "
+                            + dropRequestId
+            );
+        }
+
         StudentDropRequest request =
                 dropRequestRepository
                         .findByIdWithDetails(dropRequestId)
@@ -725,7 +901,6 @@ public class TrainerDropRequestServiceImpl
                                                 + dropRequestId
                                 )
                         );
-
 
         return mapToResponse(request);
     }
@@ -740,53 +915,60 @@ public class TrainerDropRequestServiceImpl
     ) {
 
         if (request == null) {
-
             throw new RuntimeException(
                     "Drop request is null"
             );
         }
 
-
         StudentBatch studentBatch =
                 request.getStudentBatch();
 
-
         if (studentBatch == null) {
-
             throw new RuntimeException(
                     "Student batch not found"
             );
         }
 
-
         StudentApplication application =
                 studentBatch.getStudentApplication();
 
-
         if (application == null) {
-
             throw new RuntimeException(
                     "Student application not found"
             );
         }
 
-
         // =====================================================
         // STUDENT
         // =====================================================
+
+        Long studentPersonId = null;
 
         String studentName = "-";
 
         if (application.getPerson() != null) {
 
+            studentPersonId =
+                    application
+                            .getPerson()
+                            .getPersonId();
+
             String firstName =
-                    application.getPerson().getFirstName() != null
-                            ? application.getPerson().getFirstName()
+                    application
+                            .getPerson()
+                            .getFirstName() != null
+                            ? application
+                            .getPerson()
+                            .getFirstName()
                             : "";
 
             String lastName =
-                    application.getPerson().getLastName() != null
-                            ? application.getPerson().getLastName()
+                    application
+                            .getPerson()
+                            .getLastName() != null
+                            ? application
+                            .getPerson()
+                            .getLastName()
                             : "";
 
             studentName =
@@ -796,7 +978,6 @@ public class TrainerDropRequestServiceImpl
                 studentName = "-";
             }
         }
-
 
         // =====================================================
         // TRAINER
@@ -841,7 +1022,6 @@ public class TrainerDropRequestServiceImpl
             }
         }
 
-
         // =====================================================
         // COUNSELLOR
         // =====================================================
@@ -884,7 +1064,6 @@ public class TrainerDropRequestServiceImpl
                 }
             }
         }
-
 
         // =====================================================
         // REVIEWED BY
@@ -929,7 +1108,6 @@ public class TrainerDropRequestServiceImpl
             }
         }
 
-
         // =====================================================
         // BATCH
         // =====================================================
@@ -950,11 +1128,12 @@ public class TrainerDropRequestServiceImpl
                             .getBatch()
                             .getBatchCode();
 
-            if (batchCode == null || batchCode.isBlank()) {
+            if (batchCode == null
+                    || batchCode.isBlank()) {
+
                 batchCode = "-";
             }
         }
-
 
         // =====================================================
         // STATUS
@@ -974,11 +1153,12 @@ public class TrainerDropRequestServiceImpl
                     request.getDropStatus()
                             .getStatusName();
 
-            if (dropStatus == null || dropStatus.isBlank()) {
+            if (dropStatus == null
+                    || dropStatus.isBlank()) {
+
                 dropStatus = "-";
             }
         }
-
 
         // =====================================================
         // RESPONSE
@@ -986,33 +1166,46 @@ public class TrainerDropRequestServiceImpl
 
         return StudentDropRequestResponse.builder()
 
+                // -------------------------------------------------
+                // REQUEST
+                // -------------------------------------------------
+
                 .dropRequestId(
                         request.getDropRequestId()
                 )
 
-                // Student
+                // -------------------------------------------------
+                // STUDENT
+                // -------------------------------------------------
+
                 .studentBatchId(
                         studentBatch.getStudentBatchId()
                 )
 
                 .studentPersonId(
-                        application.getPerson() != null
-                                ? application
-                                .getPerson()
-                                .getPersonId()
-                                : null
+                        studentPersonId
                 )
 
                 .studentName(
                         studentName
                 )
 
-                // Batch
-                .batchId(batchId)
+                // -------------------------------------------------
+                // BATCH
+                // -------------------------------------------------
 
-                .batchCode(batchCode)
+                .batchId(
+                        batchId
+                )
 
-                // Trainer
+                .batchCode(
+                        batchCode
+                )
+
+                // -------------------------------------------------
+                // TRAINER
+                // -------------------------------------------------
+
                 .requestedByPersonId(
                         requestedByPersonId
                 )
@@ -1021,7 +1214,10 @@ public class TrainerDropRequestServiceImpl
                         requestedByName
                 )
 
-                // Counsellor
+                // -------------------------------------------------
+                // COUNSELLOR
+                // -------------------------------------------------
+
                 .assignedToPersonId(
                         assignedToPersonId
                 )
@@ -1030,7 +1226,10 @@ public class TrainerDropRequestServiceImpl
                         assignedToName
                 )
 
-                // Reviewed By
+                // -------------------------------------------------
+                // REVIEWED BY
+                // -------------------------------------------------
+
                 .reviewedByPersonId(
                         reviewedByPersonId
                 )
@@ -1039,7 +1238,10 @@ public class TrainerDropRequestServiceImpl
                         reviewedByName
                 )
 
-                // Status
+                // -------------------------------------------------
+                // STATUS
+                // -------------------------------------------------
+
                 .dropStatusId(
                         dropStatusId
                 )
@@ -1048,7 +1250,10 @@ public class TrainerDropRequestServiceImpl
                         dropStatus
                 )
 
-                // Request Details
+                // -------------------------------------------------
+                // DROP DETAILS
+                // -------------------------------------------------
+
                 .dropReason(
                         request.getDropReason()
                 )
@@ -1061,7 +1266,10 @@ public class TrainerDropRequestServiceImpl
                         request.getReviewRemarks()
                 )
 
-                // Timeline
+                // -------------------------------------------------
+                // TIMELINE
+                // -------------------------------------------------
+
                 .requestedAt(
                         request.getRequestedAt()
                 )
@@ -1074,7 +1282,10 @@ public class TrainerDropRequestServiceImpl
                         request.getReviewedAt()
                 )
 
-                // Audit
+                // -------------------------------------------------
+                // AUDIT
+                // -------------------------------------------------
+
                 .createdAt(
                         request.getCreatedAt()
                 )
@@ -1086,69 +1297,59 @@ public class TrainerDropRequestServiceImpl
                 .build();
     }
 
+
+    // =========================================================
+    // COUNSELLOR - GET ASSIGNED REQUESTS
+    // =========================================================
+
     @Override
     @Transactional(readOnly = true)
     public List<StudentDropRequestResponse> getCounselorRequests(
             Long counselorPersonId
     ) {
 
-        System.out.println("========================================");
-        System.out.println("GET COUNSELLOR REQUESTS");
-        System.out.println("Counsellor Person ID = " + counselorPersonId);
+        if (counselorPersonId == null
+                || counselorPersonId <= 0) {
 
-        if (counselorPersonId == null || counselorPersonId <= 0) {
             throw new RuntimeException(
-                    "Invalid counselor person ID: " + counselorPersonId
+                    "Invalid counselor person ID: "
+                            + counselorPersonId
             );
         }
 
-        try {
+        List<StudentDropRequest> requests =
+                dropRequestRepository
+                        .findByAssignedToWithDetails(
+                                counselorPersonId
+                        );
 
-            List<StudentDropRequest> requests =
-                    dropRequestRepository.findByAssignedToWithDetails(
-                            counselorPersonId
-                    );
+        List<StudentDropRequestResponse> response =
+                new ArrayList<>();
 
-            System.out.println(
-                    "REQUEST COUNT = " + requests.size()
-            );
+        for (StudentDropRequest request : requests) {
 
-            List<StudentDropRequestResponse> response =
-                    new ArrayList<>();
-
-            for (StudentDropRequest request : requests) {
-
-                System.out.println(
-                        "Mapping Drop Request ID = "
-                                + request.getDropRequestId()
-                );
-
-                response.add(
-                        mapToResponse(request)
-                );
-            }
-
-            System.out.println(
-                    "FINAL RESPONSE COUNT = "
-                            + response.size()
-            );
-
-            return response;
-
-        } catch (Exception e) {
-
-            System.out.println(
-                    "========== COUNSELLOR REQUEST ERROR =========="
-            );
-
-            e.printStackTrace();
-
-            throw new RuntimeException(
-                    "Failed to load counselor requests: "
-                            + e.getMessage(),
-                    e
+            response.add(
+                    mapToResponse(request)
             );
         }
+
+        return response;
     }
 
+    // =========================================================
+// ADMIN - COUNSELLOR COMPLETED REQUESTS
+// =========================================================
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<StudentDropRequestResponse> getCounselorCompletedRequests() {
+
+        List<StudentDropRequest> requests =
+                dropRequestRepository
+                        .findCounselorCompletedWithDetails();
+
+        return requests.stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
 }

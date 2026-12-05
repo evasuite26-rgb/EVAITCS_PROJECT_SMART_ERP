@@ -183,3 +183,64 @@
         width: 100%;
     }
 }
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+@media (min-width: 1600px) {
+    .edit-batch-page {
+        max-width: 1500px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .edit-card {
+        padding: 24px;
+    }
+
+    .edit-grid {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .edit-card-header {
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .edit-card-header h1 {
+        font-size: 22px;
+    }
+
+    .edit-actions {
+        margin-top: 24px;
+    }
+}
+
+@media (max-width: 480px) {
+    .edit-card {
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .edit-card-header h1 {
+        font-size: 19px;
+    }
+
+    .form-group input,
+    .form-group select {
+        height: 44px;
+    }
+
+    .edit-actions {
+        justify-content: stretch;
+    }
+
+    .edit-actions .update-btn {
+        width: 100%;
+    }
+}

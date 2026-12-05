@@ -5,33 +5,33 @@ function WorkExperienceSection({
                                    handleExperienceChange,
                                    addExperience,
                                    removeExperience,
+                                   errors = {},
                                }) {
-    const workExperiences =
-        formData?.workExperiences || [];
+    const workExperiences = formData?.workExperiences || [];
+
+    const handleChange = (index, field, value) => {
+        handleExperienceChange(index, field, value);
+    };
+
+    const getError = (index, field) => {
+        return errors?.[`experience_${index}_${field}`] || "";
+    };
+
+    const handleCurrentlyWorkingChange = (index, checked) => {
+        handleExperienceChange(index, "currentlyWorking", checked);
+
+        if (checked) {
+            handleExperienceChange(index, "endDate", "");
+        }
+    };
 
     return (
-
         <>
-
-            <h3 className="form-section-title">
-
-                Work Experience
-
-            </h3>
-
-
+            <h3 className="form-section-title">Work Experience</h3>
 
             <div className="form-grid">
-
-            {/* ===================================================== */}
-            {/* WORK EXPERIENCE LIST */}
-            {/* ===================================================== */}
-
-            {workExperiences.map(
-                (experience, index) => {
-
-                    const currentlyWorking =
-                        experience?.currentlyWorking === true;
+                {workExperiences.map((experience, index) => {
+                    const currentlyWorking = experience?.currentlyWorking === true;
 
                     return (
                         <React.Fragment
@@ -40,139 +40,104 @@ function WorkExperienceSection({
                                 `experience-${index}`
                             }
                         >
-
-                            {/* ================================================= */}
-
-
-
-                            {/* ================================================= */}
                             {/* COMPANY NAME */}
-                            {/* ================================================= */}
-
                             <div className="form-group">
-
-                                <label>
-                                    Company Name
-                                </label>
-
+                                <label>Company Name</label>
                                 <input
                                     type="text"
-                                    value={
-                                        experience?.companyName || ""
-                                    }
+                                    value={experience?.companyName || ""}
                                     onChange={(e) =>
-                                        handleExperienceChange(
+                                        handleChange(
                                             index,
                                             "companyName",
                                             e.target.value
                                         )
                                     }
                                     placeholder="Company Name"
+                                    maxLength={150}
                                 />
-
+                                {getError(index, "companyName") && (
+                                    <small style={{ color: "red" }}>
+                                        {getError(index, "companyName")}
+                                    </small>
+                                )}
                             </div>
 
-
-                            {/* ================================================= */}
                             {/* DESIGNATION */}
-                            {/* ================================================= */}
-
                             <div className="form-group">
-
-                                <label>
-                                    Designation
-                                </label>
-
+                                <label>Job Title</label>
                                 <input
                                     type="text"
-                                    value={
-                                        experience?.designation || ""
-                                    }
+                                    value={experience?.designation || ""}
                                     onChange={(e) =>
-                                        handleExperienceChange(
+                                        handleChange(
                                             index,
                                             "designation",
                                             e.target.value
                                         )
                                     }
                                     placeholder="Designation"
+                                    maxLength={150}
                                 />
-
+                                {getError(index, "designation") && (
+                                    <small style={{ color: "red" }}>
+                                        {getError(index, "designation")}
+                                    </small>
+                                )}
                             </div>
 
-
-                            {/* ================================================= */}
                             {/* START DATE */}
-                            {/* ================================================= */}
-
                             <div className="form-group">
-
-                                <label>
-                                    Start Date
-                                </label>
-
+                                <label>Start Date</label>
                                 <input
                                     type="date"
-                                    value={
-                                        experience?.startDate || ""
-                                    }
+                                    value={experience?.startDate || ""}
                                     onChange={(e) =>
-                                        handleExperienceChange(
+                                        handleChange(
                                             index,
                                             "startDate",
                                             e.target.value
                                         )
                                     }
                                 />
-
+                                {getError(index, "startDate") && (
+                                    <small style={{ color: "red" }}>
+                                        {getError(index, "startDate")}
+                                    </small>
+                                )}
                             </div>
 
-
-                            {/* ================================================= */}
                             {/* END DATE */}
-                            {/* ================================================= */}
-
                             <div className="form-group">
-
-                                <label>
-                                    End Date
-                                </label>
-
+                                <label>End Date</label>
                                 <input
                                     type="date"
-                                    value={
-                                        experience?.endDate || ""
-                                    }
+                                    value={experience?.endDate || ""}
                                     onChange={(e) =>
-                                        handleExperienceChange(
+                                        handleChange(
                                             index,
                                             "endDate",
                                             e.target.value
                                         )
                                     }
                                     disabled={currentlyWorking}
+                                    min={experience?.startDate || undefined}
                                 />
-
-                                {currentlyWorking && (
-                                    <small>
-                                        End date is disabled because
-                                        the employee is currently working.
+                                {getError(index, "endDate") && (
+                                    <small style={{ color: "red" }}>
+                                        {getError(index, "endDate")}
                                     </small>
                                 )}
-
+                                {currentlyWorking && (
+                                    <small>
+                                        End date is disabled because the employee is currently working.
+                                    </small>
+                                )}
                             </div>
 
-
-                            {/* ================================================= */}
                             {/* CURRENTLY WORKING */}
-                            {/* ================================================= */}
-
                             <div className="form-group">
-
-                                <label>
-                                    Currently Working
-                                </label>
-
+                                <label>Currently Working</label>
                                 <label
                                     style={{
                                         display: "flex",
@@ -182,61 +147,28 @@ function WorkExperienceSection({
                                         cursor: "pointer",
                                     }}
                                 >
-
                                     <input
                                         type="checkbox"
-                                        checked={
-                                            currentlyWorking
-                                        }
-                                        onChange={(e) => {
-
-                                            const checked =
-                                                e.target.checked;
-
-                                            // Update currently working
-                                            handleExperienceChange(
+                                        checked={currentlyWorking}
+                                        onChange={(e) =>
+                                            handleCurrentlyWorkingChange(
                                                 index,
-                                                "currentlyWorking",
-                                                checked
-                                            );
-
-                                            // Clear end date when
-                                            // currently working
-                                            if (checked) {
-                                                handleExperienceChange(
-                                                    index,
-                                                    "endDate",
-                                                    ""
-                                                );
-                                            }
-
-                                        }}
+                                                e.target.checked
+                                            )
+                                        }
                                     />
-
                                     Currently Working
-
                                 </label>
-
                             </div>
 
-
-                            {/* ================================================= */}
                             {/* SKILLS USED */}
-                            {/* ================================================= */}
-
                             <div className="form-group">
-
-                                <label>
-                                    Skills Used
-                                </label>
-
+                                <label>Skills Used</label>
                                 <input
                                     type="text"
-                                    value={
-                                        experience?.skillsUsed || ""
-                                    }
+                                    value={experience?.skillsUsed || ""}
                                     onChange={(e) =>
-                                        handleExperienceChange(
+                                        handleChange(
                                             index,
                                             "skillsUsed",
                                             e.target.value
@@ -244,32 +176,19 @@ function WorkExperienceSection({
                                     }
                                     placeholder="Java, Spring Boot, React"
                                 />
-
                             </div>
 
-
-                            {/* ================================================= */}
                             {/* JOB DESCRIPTION */}
-                            {/* ================================================= */}
-
                             <div
                                 className="form-group"
-                                style={{
-                                    gridColumn: "span 3",
-                                }}
+                                style={{ gridColumn: "span 3" }}
                             >
-
-                                <label>
-                                    Job Description
-                                </label>
-
+                                <label>Job Description</label>
                                 <textarea
                                     rows={4}
-                                    value={
-                                        experience?.jobDescription || ""
-                                    }
+                                    value={experience?.jobDescription || ""}
                                     onChange={(e) =>
-                                        handleExperienceChange(
+                                        handleChange(
                                             index,
                                             "jobDescription",
                                             e.target.value
@@ -277,92 +196,13 @@ function WorkExperienceSection({
                                     }
                                     placeholder="Describe your responsibilities..."
                                 />
-
                             </div>
-
-
-                            {/* ================================================= */}
-                            {/* REMOVE EXPERIENCE */}
-                            {/* ================================================= */}
-
-                            {workExperiences.length > 1 && (
-                                <div
-                                    style={{
-                                        gridColumn: "span 3",
-                                        display: "flex",
-                                        justifyContent: "flex-end",
-                                        alignItems: "center",
-                                    }}
-                                >
-                                    <button
-                                        type="button"
-                                        className="btn btn-danger"
-                                        onClick={() => removeExperience(index)}
-                                        style={{
-                                            width: "2cm",
-                                            height: "0.8cm",
-                                            padding: "0",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            whiteSpace: "nowrap",
-                                        }}
-                                    >
-                                        Remove
-                                    </button>
-                                </div>
-                            )}
-
-                            {/* ================================================= */}
-                            {/* SEPARATOR */}
-                            {/* ================================================= */}
-
-                            <hr
-                                style={{
-                                    gridColumn: "span 3",
-                                }}
-                            />
-
                         </React.Fragment>
                     );
-                }
-            )}
-
-
-            {/* ===================================================== */}
-            {/* ADD EXPERIENCE */}
-            {/* ===================================================== */}
-
-                <div
-                    style={{
-                        gridColumn: "span 3",
-                        display: "flex",
-                        justifyContent: "flex-start",
-                        alignItems: "center",
-                        marginTop: "10px",
-                    }}
-                >
-                    <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={addExperience}
-                        style={{
-                            width: "2cm",
-                            height: "0.8cm",
-                            padding: "0",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            whiteSpace: "nowrap",
-                        }}
-                    >
-                       + Add
-                    </button>
-                </div>
-
-        </div>
-</>
-);
+                })}
+            </div>
+        </>
+    );
 }
 
 export default WorkExperienceSection;

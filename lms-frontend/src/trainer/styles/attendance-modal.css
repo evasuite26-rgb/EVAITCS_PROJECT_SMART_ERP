@@ -1,0 +1,80 @@
+/* Corporate attendance modal, aligned with the LMS scheduling screens. */
+.attendance-modal-empty { padding: 32px 20px !important; text-align: center; color: #64748b; }
+.attendance-student-name { color: #172033; font-weight: 700; }
+.attendance-choice-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; min-width: 235px; }
+.attendance-choice-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.attendance-choice { appearance: none; border: 1px solid transparent; border-radius: 9px; padding: 9px 15px; font-size: 13px; line-height: 1.2; font-weight: 750; letter-spacing: .01em; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+.attendance-choice:hover:not(:disabled), .attendance-history-action:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgba(15,23,42,.10); }
+.attendance-choice:focus-visible, .attendance-history-action:focus-visible, .attendance-change-choice:focus-visible { outline: 3px solid rgba(59,130,246,.3); outline-offset: 2px; }
+.attendance-choice:disabled { opacity: .55; cursor: not-allowed; }
+.attendance-choice-present { color: #166534; background: linear-gradient(135deg,#f0fdf4,#dcfce7); border-color: #86efac; }
+.attendance-choice-absent { color: #fff; background: linear-gradient(135deg,#ef4444,#dc2626); border-color: #dc2626; box-shadow: 0 3px 7px rgba(220,38,38,.18); }
+.attendance-notice-row { animation: attendanceReveal .18s ease-out; }
+.attendance-choice-informed { color: #075985; background: linear-gradient(135deg,#e0f2fe,#bae6fd); border-color: #7dd3fc; }
+.attendance-choice-not-informed { color: #fff; background: linear-gradient(135deg,#f97316,#ea580c); border-color: #ea580c; box-shadow: 0 3px 7px rgba(234,88,12,.16); }
+.attendance-saved-status-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.attendance-saved-status { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 800; border: 1px solid transparent; white-space: nowrap; }
+.attendance-saved-status.is-present { color: #166534; background: #dcfce7; border-color: #86efac; }
+.attendance-saved-status.is-informed { color: #075985; background: #e0f2fe; border-color: #7dd3fc; }
+.attendance-saved-status.is-not-informed { color: #9a3412; background: #ffedd5; border-color: #fdba74; }
+.attendance-status-check { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: currentColor; color: #fff; font-size: 11px; }
+.attendance-change-choice { border: 0; background: transparent; color: #2563eb; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.attendance-saving { display: inline-flex; align-items: center; gap: 7px; color: #64748b; font-size: 12px; }
+.attendance-spinner { width: 13px; height: 13px; border: 2px solid #cbd5e1; border-top-color: #2563eb; border-radius: 50%; animation: attendanceSpin .7s linear infinite; }
+.attendance-history-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 13px; border: 1px solid #c7d2fe; border-radius: 9px; color: #4338ca; background: linear-gradient(135deg,#fff,#eef2ff); font-size: 13px; font-weight: 750; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; white-space: nowrap; }
+.attendance-history-action span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; color: #fff; background: #6366f1; font-size: 12px; }
+.attendance-history-card { margin-top: 22px; padding: 20px; border: 1px solid #dbeafe; border-radius: 15px; background: linear-gradient(145deg,#fff 0%,#f8faff 100%); box-shadow: 0 8px 25px rgba(30,64,175,.07); animation: attendanceReveal .2s ease-out; }
+.attendance-history-card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 15px; }
+.attendance-history-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: #4338ca; background: linear-gradient(135deg,#e0e7ff,#ede9fe); font-size: 22px; }
+.attendance-history-card-heading h4 { margin: 0; color: #172033; font-size: 17px; }
+.attendance-history-card-heading p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
+.attendance-history-student { margin: 0 0 14px; color: #475569; font-size: 13px; font-weight: 650; }
+.attendance-history-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px; margin-bottom: 16px; border: 1px solid #e2e8f0; border-radius: 11px; background: #fff; }
+.attendance-history-filters label { display: flex; flex-direction: column; gap: 6px; color: #475569; font-size: 12px; font-weight: 750; }
+.attendance-history-filters input { min-height: 38px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; color: #172033; background: #fff; font: inherit; }
+.attendance-history-filters input:focus { outline: none; border-color: #818cf8; box-shadow: 0 0 0 3px rgba(99,102,241,.13); }
+.attendance-filter-apply,.attendance-filter-clear { min-height: 38px; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 750; cursor: pointer; }
+.attendance-filter-apply { border: 1px solid #4f46e5; color: #fff; background: linear-gradient(135deg,#6366f1,#4f46e5); box-shadow: 0 3px 8px rgba(79,70,229,.18); }
+.attendance-filter-clear { border: 1px solid #cbd5e1; color: #475569; background: #fff; }
+@keyframes attendanceSpin { to { transform: rotate(360deg); } }
+@keyframes attendanceReveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@media(max-width:700px) { .attendance-choice-cell { min-width: 200px; } .attendance-history-card { padding: 13px; } .attendance-history-filters { align-items: stretch; flex-direction: column; } .attendance-history-filters input,.attendance-filter-apply,.attendance-filter-clear { width: 100%; box-sizing: border-box; } }
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+@media (max-width: 480px) {
+  .attendance-choice-cell {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .attendance-choice-row {
+    width: 100%;
+  }
+
+  .attendance-choice {
+    flex: 1 1 120px;
+    padding: 9px 10px;
+  }
+
+  .attendance-history-card {
+    padding: 10px;
+    margin-top: 14px;
+  }
+
+  .attendance-history-card-heading {
+    flex-wrap: wrap;
+  }
+
+  .attendance-saved-status {
+    white-space: normal;
+  }
+
+  .attendance-history-action {
+    white-space: normal;
+    width: 100%;
+  }
+}

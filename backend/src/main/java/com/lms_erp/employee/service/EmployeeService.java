@@ -20,6 +20,8 @@ public interface EmployeeService {
 
     EmployeeProfileResponse getEmployeeById(Long employeeId);
 
+    List<EmployeeUpdateHistoryResponse> getEmployeeUpdateHistory(Long employeeId);
+
     List<EmployeeResponse> getAllEmployees();
 
     void deleteEmployee(Long employeeId);
@@ -34,13 +36,14 @@ public interface EmployeeService {
     EmployeeResponse createEmployeeFromApplication(
             Long personId,
             String employeeCode,
+            String workEmail,
             java.time.LocalDate joiningDate,
             Long departmentId,
             Long designationId,
             String employmentType,
             Long employeeStatusId,
             Long workModeId,
-            Long shiftId,
+
             Long locationId,
             java.time.LocalDate probationEndDate
     );

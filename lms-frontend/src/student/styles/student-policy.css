@@ -1,0 +1,431 @@
+
+/* Added by Shweta - 2026-12-04 */
+
+.policy-entry-page {
+    min-height: 100vh;
+    background: #f5f7fb;
+    padding: 40px 20px;
+    color: #172554;
+    font-family: inherit;
+}
+
+.policy-entry-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.policy-entry-header {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto 34px;
+}
+
+.policy-eyebrow {
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.policy-entry-header h1 {
+    margin: 13px 0;
+    font-size: clamp(27px, 4vw, 38px);
+    font-weight: 800;
+    color: #172554;
+}
+
+.policy-entry-header p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.policy-progress {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 9px 16px;
+    border-radius: 30px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.policy-document-list {
+    display: grid;
+    gap: 20px;
+}
+
+.policy-document-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 25px;
+    box-shadow: 0 5px 20px rgba(15, 23, 42, .035);
+}
+
+.policy-document-heading {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.policy-number {
+    width: 45px;
+    height: 45px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: #eff6ff;
+    color: #2563eb;
+    font-weight: 800;
+}
+
+.policy-document-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.policy-document-info h2 {
+    margin: 0 0 8px;
+    font-size: 17px;
+    color: #172554;
+}
+
+.policy-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11px;
+    color: #64748b;
+}
+
+.policy-reviewed {
+    font-size: 12px;
+    color: #15803d;
+    font-weight: 700;
+}
+
+.policy-expand-button {
+    width: 100%;
+    margin-top: 22px;
+    padding: 13px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid #dbe4f0;
+    border-radius: 9px;
+    background: #f8fafc;
+    color: #1d4ed8;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Added by Shweta - 2026-12-04 */
+/* Always display the complete policy in the page flow. */
+
+.policy-document-content {
+    display: block;
+    margin-top: 25px;
+    padding: 25px;
+    max-height: none;
+    height: auto;
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.95;
+}
+
+/* Candidate must reach the end of the document to accept it. */
+
+.policy-review-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 25px;
+    padding: 18px;
+    border: 1px solid #dbe3ef;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 13px;
+    line-height: 1.8;
+    cursor: pointer;
+}
+
+.policy-review-checkbox input {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    accent-color: #2457a7;
+    cursor: pointer;
+}
+
+/* Sequential policy progress */
+
+.policy-progress {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 9px 18px;
+    border-radius: 30px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 700;
+}
+.policy-entry-header {
+    scroll-margin-top: 25px;
+}
+
+.policy-review-checkbox,
+.final-consent-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 19px;
+    color: #334155;
+    font-size: 13px;
+    line-height: 1.7;
+    cursor: pointer;
+}
+
+.policy-review-checkbox input,
+.final-consent-checkbox input {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    accent-color: #2563eb;
+}
+
+.policy-entry-footer {
+    margin-top: 25px;
+    padding: 23px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    text-align: right;
+}
+
+.policy-entry-footer p {
+    margin: 0 0 18px;
+    text-align: left;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.policy-entry-footer button,
+.policy-error-card button {
+    border: 0;
+    border-radius: 9px;
+    padding: 13px 23px;
+    background: #2457a7;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.policy-entry-footer button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.policy-loading,
+.policy-error-page {
+    min-height: 60vh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    color: #334155;
+}
+
+.policy-error-card {
+    max-width: 460px;
+    padding: 30px;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+    background: white;
+    border-radius: 15px;
+}
+
+.policy-error-card p {
+    color: #64748b;
+    line-height: 1.7;
+}
+
+/* Final consent */
+
+.final-consent-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: rgba(15, 23, 42, .68);
+    backdrop-filter: blur(4px);
+}
+
+.final-consent-modal {
+    width: 100%;
+    max-width: 760px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 17px;
+    padding: 28px;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, .25);
+}
+
+.final-consent-header h2 {
+    margin: 10px 0;
+    color: #172554;
+    font-size: 24px;
+}
+
+.final-consent-header p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.final-consent-documents {
+    display: grid;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.final-consent-document {
+    border: 1px solid #dbe3ef;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.final-consent-document summary {
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    background: #f8fafc;
+    color: #1e3a8a;
+    font-size: 12px;
+}
+
+.final-consent-document summary div {
+    display: grid;
+    gap: 5px;
+}
+
+.final-consent-document summary span {
+    color: #64748b;
+}
+
+.final-consent-content {
+    padding: 17px;
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+.final-consent-content pre {
+    margin-top: 15px;
+    max-height: 280px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #334155;
+    font: inherit;
+    line-height: 1.8;
+}
+
+.final-consent-checkbox {
+    padding: 16px;
+    border: 1px solid #dbe3ef;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.final-consent-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.final-consent-actions button {
+    min-height: 44px;
+    padding: 12px 18px;
+    border-radius: 9px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.consent-cancel {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+}
+
+.consent-confirm {
+    background: #2457a7;
+    color: white;
+    border: none;
+}
+
+.consent-confirm:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.consent-audit-note {
+    margin-top: 18px;
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+@media (max-width: 600px) {
+    .policy-entry-page {
+        padding: 24px 12px;
+    }
+
+    .policy-document-card {
+        padding: 17px;
+    }
+
+    .policy-document-heading {
+        align-items: flex-start;
+    }
+
+    .policy-reviewed {
+        display: none;
+    }
+
+    .final-consent-modal {
+        padding: 19px;
+        max-height: 95vh;
+    }
+
+    .final-consent-header h2 {
+        font-size: 20px;
+    }
+
+    .final-consent-actions {
+        flex-direction: column-reverse;
+    }
+
+    .final-consent-actions button {
+        width: 100%;
+    }
+}

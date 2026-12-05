@@ -24,8 +24,9 @@ public class PersonAddressController {
     // =========================================================
 
     @PostMapping("/person/{personId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and @personAddressService.isOwner(#personId))"
     )
     public ResponseEntity<PersonAddressDto> addAddress(
@@ -43,8 +44,9 @@ public class PersonAddressController {
     // =========================================================
 
     @GetMapping("/person/{personId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "(hasRole('STUDENT') and @personAddressService.isOwner(#personId))"
     )
     public ResponseEntity<List<PersonAddressDto>> getAddresses(
@@ -61,8 +63,9 @@ public class PersonAddressController {
     // =========================================================
 
     @PutMapping("/{addressId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR', 'STUDENT')"
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD', 'STUDENT')"
     )
     public ResponseEntity<PersonAddressDto> updateAddress(
             @PathVariable Long addressId,
@@ -79,8 +82,9 @@ public class PersonAddressController {
     // =========================================================
 
     @DeleteMapping("/{addressId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR', 'STUDENT')"
+            "hasAnyRole('ADMIN', 'COUNSELLOR','COUNSELLOR_TEAM_LEAD', 'STUDENT')"
     )
     public ResponseEntity<Void> deleteAddress(
             @PathVariable Long addressId) {

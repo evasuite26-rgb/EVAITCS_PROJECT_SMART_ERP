@@ -30,8 +30,8 @@ public class PersonVisa {
     @Column(name = "ead_type")
     private String eadType;
 
-//    @Column(name = "visa_number", nullable = false, length = 100)
-//    private String visaNumber;
+    @Column(name = "other_ead_type", length = 255)
+    private String otherEadType;
 
     @Column(name = "visa_expiry_date")
     private LocalDate visaExpiryDate;

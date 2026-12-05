@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +17,9 @@ public interface PersonContactRepository
         extends JpaRepository<PersonContact, Long> {
 
     List<PersonContact> findByPersonPersonId(Long personId);
+
+    // Bulk contact lookup for dashboard lists; avoids one query per candidate.
+    List<PersonContact> findByPersonPersonIdIn(Collection<Long> personIds);
 
     List<PersonContact> findByPerson(Person person);
 

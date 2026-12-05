@@ -11,7 +11,7 @@ export default function BatchTable({ batches }) {
                     <th>Batch Code</th>
                     <th>Program</th>
                     <th>Trainer</th>
-                    <th style={{ textAlign: "center" }}>Strength</th>
+                    <th style={{ textAlign: "center" }}>Enrolled Students</th>
                     <th style={{ textAlign: "center" }}>Action</th>
                 </tr>
             </thead>
@@ -31,7 +31,7 @@ export default function BatchTable({ batches }) {
                             {batch.trainerName ? batch.trainerName : "🔄 Assign Pending"}
                         </td>
                         
-                        {/* Batch Strength Centered with a clean modern text treatment */}
+                        {/* Enrolled student count (calculated from enrollment records) */}
                         <td style={{ textAlign: "center", fontWeight: "600" }}>
                             <span style={{ background: "#f1f5f9", padding: "4px 10px", borderRadius: "6px", fontSize: "13px" }}>
                                 {batch.currentStrength || 0} Students

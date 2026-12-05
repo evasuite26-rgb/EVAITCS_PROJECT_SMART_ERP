@@ -236,7 +236,14 @@ public class PersonContactServiceImpl implements PersonContactService {
                                         .equals("ROLE_ADMIN")
                                         ||
                                         authority.getAuthority()
+                                                .equals("ROLE_MANAGEMENT")
+                                        ||
+                                        authority.getAuthority()
                                                 .equals("ROLE_COUNSELLOR")
+                                        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+                                        ||
+                                        authority.getAuthority()
+                                                .equals("ROLE_COUNSELLOR_TEAM_LEAD")
                         );
 
         if (privilegedUser) {

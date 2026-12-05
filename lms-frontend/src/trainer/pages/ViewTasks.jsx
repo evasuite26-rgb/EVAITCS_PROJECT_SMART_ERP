@@ -4,8 +4,8 @@ import Navbar from "../../shared/components/Navbar";
 import { getTrainerStudents } from "../services/trainerService";
 import api from "../../api/axios";
 import "../../shared/styles/sidebar.css";
-import "../styles/TrainerStudentsPage.css";
-import "../styles/trainer.css";
+
+import "../styles/trainers.css";
 
 export default function TrainerStudentsPage() {
     const userId = localStorage.getItem("userId");

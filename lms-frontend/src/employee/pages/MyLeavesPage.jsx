@@ -8,7 +8,8 @@ import employeeLeaveService
 import { useToast } from "../../shared/components/ToastContext";
 import PageTitle
     from "../../shared/components/PageTitle";
-
+import Sidebar from "../../shared/components/Sidebar";
+import Navbar from "../../shared/components/Navbar";
 import "../styles/employee.css";
 
 
@@ -57,33 +58,10 @@ function MyLeavesPage() {
                 setErrorMessage("");
 
 
-                // =================================================
-                // PERSON ID
-                // =================================================
-
-                const personId =
-                    localStorage.getItem(
-                        "personId"
-                    );
-
-
-                if (!personId) {
-
-                    throw new Error(
-                        "Person ID not found. Please login again."
-                    );
-                }
-
-
-                // =================================================
-                // API CALL
-                // =================================================
-
+                // Added by Shweta - 2026-11-23
+                // Fetch leaves for the authenticated user without client personId.
                 const response =
-                    await employeeLeaveService
-                        .getLeavesByEmployee(
-                            personId
-                        );
+                    await employeeLeaveService.getMyLeaves();
 
 
                 // =================================================
@@ -91,9 +69,7 @@ function MyLeavesPage() {
                 // =================================================
 
                 setLeaves(
-                    Array.isArray(
-                        response.data
-                    )
+                    Array.isArray(response.data)
                         ? response.data
                         : []
                 );

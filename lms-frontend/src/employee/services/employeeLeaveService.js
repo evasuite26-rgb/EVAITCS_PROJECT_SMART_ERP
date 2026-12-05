@@ -97,6 +97,9 @@ const rejectLeave = (leaveRequestId) => {
     );
 };
 
+const getMyLeaves = () => {
+    return api.get("/api/employee-leaves/mine");
+};
 
 // =====================================================
 // EXPORT
@@ -105,6 +108,8 @@ const rejectLeave = (leaveRequestId) => {
 const employeeLeaveService = {
 
     applyLeave,
+
+    getMyLeaves,
 
     getLeavesByEmployee,
 

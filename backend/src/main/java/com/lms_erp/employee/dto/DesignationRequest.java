@@ -13,12 +13,18 @@ import lombok.*;
 public class DesignationRequest {
 
     @NotBlank(message = "Designation name is required")
-    @Size(max = 200, message = "Designation name cannot exceed 100 characters")
+    @Size(max = 100, message = "Designation name cannot exceed 100 characters")
     private String designationName;
 
-    @Size(max = 50, message = "Designation level cannot exceed 50 characters")
+    /** Legacy input accepted for older clients. Prefer organizationalLevelId. */
+    @Size(max = 20, message = "Designation level cannot exceed 20 characters")
     private String designationLevel;
+
+    private Long organizationalLevelId;
 
     @NotNull(message = "Role is required")
     private Long roleId;
+
+    @NotNull(message = "Department is required")
+    private Long departmentId;
 }

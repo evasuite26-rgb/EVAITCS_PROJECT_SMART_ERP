@@ -168,7 +168,14 @@ public class PersonEducationServiceImpl
                                         .equals("ROLE_ADMIN")
                                         ||
                                         authority.getAuthority()
-                                                .equals("ROLE_COUNSELLOR"));
+                                                .equals("ROLE_MANAGEMENT")
+                                        ||
+                                        authority.getAuthority()
+                                                // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+                                                .equals("ROLE_COUNSELLOR")
+                                        ||
+                                        authority.getAuthority()
+                                                .equals("ROLE_COUNSELLOR_TEAM_LEAD"));
 
         if (privilegedUser) {
             return;

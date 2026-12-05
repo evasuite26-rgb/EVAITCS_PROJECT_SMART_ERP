@@ -25,7 +25,11 @@ import CounsellorLeadRoutes from "../lead/routes/CounsellorLeadRoutes";
 // EMPLOYEE
 // =====================================
 import AdminEmployeeRoutes from "../employee/routes/AdminEmployeeRoutes";
-import EmployeeSelfRoutes from "../employee/routes/EmployeeSelfRoutes";
+import MyDocumentsPage from "../employee/pages/MyDocumentsPage";
+// Added by Shweta - Reuse employee self-service routes for Sales roles
+import EmployeeSelfRoutes, {
+    EmployeeSelfSubRoutes
+} from "../employee/routes/EmployeeSelfRoutes";
 
 // =====================================
 // ATTENDANCE
@@ -56,8 +60,26 @@ import ApplicationLandingPage from "../student/pages/ApplicationLandingPage";
 // TRAINER
 // =====================================
 import TrainerRoutes from "../trainer/routes/TrainerRoutes";
+import ExternalTrainerRoutes from "../external-trainer/routes/ExternalTrainerRoutes";
+
+// Added by Shweta - Sales module routes
+import {
+    InterviewCoordinatorRoutes,
+    SalesTeamLeadRoutes,
+    SalesEmployeeRoutes
+} from "../sales/routes/SalesRoutes";
+
+// Added by Shweta - 2026-11-18
+import ManagementRoutes from "../management/routes/ManagementRoutes";
+import DashboardPage from "../lead/pages/DashboardPage";
 
 
+
+import CandidateCoordinatorRoutes
+    from "../candidate-coordinator/routes/CandidateCoordinatorRoutes";
+
+import ProjectCoordinatorRoutes
+    from "../project-coordinator/routes/ProjectCoordinatorRoutes";
 function AppRoutes() {
     return (
         <Routes>
@@ -76,29 +98,68 @@ function AppRoutes() {
 
 
             {/* ===================================== */}
-            {/* ADMIN ROUTES */}
+            {/* ADMIN WORKSPACE */}
             {/* ===================================== */}
 
             <Route
                 path="/admin"
                 element={
                     <ProtectedRoute allowedRole="ADMIN">
-                        <AdminLayout />
+                        <AdminLayout role="ADMIN" />
                     </ProtectedRoute>
                 }
             >
+                {/* Admin's own dashboard */}
+                <Route
+                    index
+                    element={<DashboardPage />}
+                />
 
-                {/* Lead Module */}
+                {/* Shared Lead, Student, Program, Batch modules */}
                 {AdminLeadRoutes}
 
-                {/* Employee Module */}
+                {/* Shared Employee and Operations modules */}
                 {AdminEmployeeRoutes}
-
-                {/* Attendance Module */}
-                {/* {AdminAttendanceRoutes} */}
-
             </Route>
+            {/* ===================================== */}
+            {/* MANAGEMENT WORKSPACE */}
+            {/* ===================================== */}
 
+            <Route
+                path="/management"
+                element={
+                    <ProtectedRoute allowedRole="MANAGEMENT">
+                        <AdminLayout role="MANAGEMENT" />
+                    </ProtectedRoute>
+                }
+            >
+                {/* Executive Workspace */}
+                {ManagementRoutes()}
+
+                {/* Management employee self-service */}
+                {EmployeeSelfSubRoutes}
+
+                {/* ===================================== */}
+                {/* ADMIN OPERATIONAL WORKSPACE */}
+                {/* ===================================== */}
+
+                <Route path="workspace">
+                    {/* Admin Dashboard, rendered inside Management login */}
+                    <Route
+                        index
+                        element={<DashboardPage />}
+                    />
+
+                    {/* All shared Admin modules */}
+                    {AdminLeadRoutes}
+                    {AdminEmployeeRoutes}
+
+                    {/* Resource pages inside the same Management layout */}
+                    <Route path="resource">
+                        {ResourceRoutes}
+                    </Route>
+                </Route>
+            </Route>
 
             {/* ===================================== */}
             {/* ADMIN RESOURCES */}
@@ -137,7 +198,8 @@ function AppRoutes() {
             <Route
                 path="/COUNSELLOR"
                 element={
-                    <ProtectedRoute allowedRole="COUNSELLOR">
+                    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+                    <ProtectedRoute allowedRole={["COUNSELLOR", "COUNSELLOR_TEAM_LEAD"]}>
                         <COUNSELLORLayout />
                     </ProtectedRoute>
                 }
@@ -145,6 +207,7 @@ function AppRoutes() {
 
                 {/* Dashboard + Lead Module */}
                 {CounsellorLeadRoutes}
+                <Route path="documents" element={<MyDocumentsPage />} />
 
                 {/* Attendance */}
                 {/* {COUNSELLORAttendanceRoutes} */}
@@ -215,14 +278,101 @@ function AppRoutes() {
                 }
             />
 
+
+            {/* ===================================== */}
+            {/* SALES TEAM LEAD ROUTES */}
+            {/* ===================================== */}
+
+            {/* Added by Shweta - Sales Team Lead protected routes */}
+            <Route
+                path="/sales/team-lead"
+                element={
+                    <ProtectedRoute allowedRole="TEAMLEAD">
+                        <EmployeeLayout />
+                    </ProtectedRoute>
+                }
+            >
+                {SalesTeamLeadRoutes}
+
+                {EmployeeSelfSubRoutes}
+            </Route>
+
+            {/* Added by Shweta - Sales Employee protected routes */}
+            <Route
+                path="/sales/employee"
+                element={
+                    <ProtectedRoute allowedRole="TEAMSALES">
+                        <EmployeeLayout />
+                    </ProtectedRoute>
+                }
+            >
+                {SalesEmployeeRoutes}
+
+                {EmployeeSelfSubRoutes}
+            </Route>
+
+            {/* Added by Shweta - 2026-11-17
+    Interview Coordinator protected routes
+*/}
+            <Route
+                path="/interview-coordinator"
+                element={
+                    <ProtectedRoute allowedRole="INTERVIEW_COORDINATOR">
+                        <EmployeeLayout />
+                    </ProtectedRoute>
+                }
+            >
+                {InterviewCoordinatorRoutes}
+
+                {EmployeeSelfSubRoutes}
+            </Route>
+
+            <Route
+                path="/external-trainer/*"
+                element={
+                    <ProtectedRoute allowedRole="EXTERNAL_TRAINER">
+                        <ExternalTrainerRoutes />
+                    </ProtectedRoute>
+                }
+            />
+
             {/* ===================================== */}
             {/* FALLBACK */}
             {/* ===================================== */}
 
             <Route
                 path="*"
-                element={<Navigate to="/login" replace />}
+                element={<Navigate to="/" replace />}
             />
+
+            {/* Added by Shweta - 2026-11-26 */}
+            {/* Candidate Coordinator Workspace */}
+
+            <Route
+                path="/candidate-coordinator"
+                element={
+                    <ProtectedRoute allowedRole="CANDIDATE_COORDINATOR">
+                        <EmployeeLayout />
+                    </ProtectedRoute>
+                }
+            >
+                {CandidateCoordinatorRoutes}
+
+                {/* Reuse existing employee self-service routes */}
+                {EmployeeSelfSubRoutes}
+            </Route>
+
+            {/* Added by Shweta - 2026-11-28 */}
+            <Route
+                path="/project-coordinator"
+                element={
+                    <ProtectedRoute allowedRole="PROJECT_COORDINATOR">
+                        <EmployeeLayout />
+                    </ProtectedRoute>
+                }
+            >
+                {ProjectCoordinatorRoutes}
+            </Route>
 
         </Routes>
     );

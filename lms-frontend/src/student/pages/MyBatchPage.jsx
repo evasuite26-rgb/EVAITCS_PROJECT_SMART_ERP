@@ -3,7 +3,10 @@ import StudentLayout from "../layouts/StudentLayout";
 import studentService from "../services/studentService";
 import api from "../../api/axios";
 import "../styles/myBatch.css";
-
+import {
+    formatUtcDate,
+    getUtcToday
+} from "../../shared/utils/formatDate";
 export default function MyBatchPage() {
     const [batch, setBatch] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -94,19 +97,12 @@ export default function MyBatchPage() {
     // FORMAT DATE
     // =========================================================
 
-    const formatDate = (date) => {
-        if (!date) return "-";
+   // Added by Shweta - 2026-11-02
+const formatDate = (date) => {
+    if (!date) return "-";
 
-        return new Date(date).toLocaleDateString(
-            "en-IN",
-            {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-            }
-        );
-    };
-
+    return formatUtcDate(date);
+};
     // =========================================================
     // CALCULATE BATCH STATUS FROM DATES
     // =========================================================
@@ -126,21 +122,15 @@ export default function MyBatchPage() {
             };
         }
 
-        const today = new Date();
+      // Added by Shweta - 2026-11-02
+const today = getUtcToday();
 
-        // Remove time from today's date
-        today.setHours(0, 0, 0, 0);
+const startDate = String(batch.startDate).slice(0, 10);
 
-        const startDate = new Date(batch.startDate);
-        startDate.setHours(0, 0, 0, 0);
-
-        let endDate = null;
-
-        if (batch.endDate) {
-            endDate = new Date(batch.endDate);
-            endDate.setHours(0, 0, 0, 0);
-        }
-
+const endDate = batch.endDate
+    ? String(batch.endDate).slice(0, 10)
+    : null;
+    
         // Before batch starts
         if (today < startDate) {
             return {

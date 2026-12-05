@@ -1,0 +1,840 @@
+/* ==========================================================================
+   ASSESSMENT RESULTS PAGE STYLES (WITH TOP BLUE BORDER ACCENT)
+   ========================================================================== */
+
+:root {
+    --primary-blue: #2563eb;
+    --primary-blue-hover: #1d4ed8;
+    --bg-main: #f8fafc;
+    --bg-card: #ffffff;
+    --text-dark: #0f172a;
+    --text-body: #1e293b;
+    --text-muted: #64748b;
+    --border-light: #e2e8f0;
+    --border-radius-lg: 12px;
+    --border-radius-sm: 8px;
+}
+
+.admin-assessment-results-page {
+    padding: 1.75rem 2rem;
+    max-width: 1320px;
+    margin: 0 auto;
+    background-color: var(--bg-main);
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    color: var(--text-body);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* ==========================================================================
+   HEADER
+   ========================================================================== */
+
+.admin-assessment-results-header h1 {
+    font-size: 1.875rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin: 0 0 0.25rem 0;
+    letter-spacing: -0.02em;
+}
+
+.admin-assessment-results-header p {
+    color: var(--text-muted);
+    font-size: 0.925rem;
+    margin: 0;
+}
+
+/* ==========================================================================
+   FILTER CARD (WITH TOP BLUE BORDER ACCENT)
+   ========================================================================== */
+
+.admin-assessment-filter-card {
+    background-color: var(--bg-card);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+    border: 1px solid var(--border-light);
+    border-top: 3px solid var(--primary-blue); /* Top Blue Border */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+/* Grid layout for search inputs */
+.admin-assessment-filter-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 1rem;
+    align-items: end;
+}
+
+.admin-assessment-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.admin-assessment-filter-field label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+/* Select & Date Inputs */
+.admin-assessment-filter-field select,
+.admin-assessment-filter-field input[type="date"] {
+    width: 100%;
+    height: 42px;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius-sm);
+    font-size: 0.9rem;
+    color: var(--text-body);
+    background-color: #f8fafc;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.admin-assessment-filter-field select:focus,
+.admin-assessment-filter-field input[type="date"]:focus {
+    background-color: #ffffff;
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Search input with icon */
+.admin-assessment-filter-field input[type="text"] {
+    width: 100%;
+    height: 42px;
+    padding: 0 0.875rem 0 2.4rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius-sm);
+    font-size: 0.9rem;
+    color: var(--text-body);
+    background-color: #f8fafc;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z' /%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 10px center;
+    background-size: 18px 18px;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.admin-assessment-filter-field input[type="text"]:focus {
+    background-color: #ffffff;
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Filter Actions */
+.admin-assessment-filter-actions {
+    display: flex;
+    justify-content: flex-start;
+    gap: 0.75rem;
+}
+
+/* Primary Search Button (Matching Blue) */
+.admin-assessment-search-btn {
+    height: 42px;
+    background-color: var(--primary-blue);
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0 1.75rem;
+    border-radius: var(--border-radius-sm);
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background-color 0.2s ease;
+}
+
+.admin-assessment-search-btn:hover:not(:disabled) {
+    background-color: var(--primary-blue-hover);
+}
+
+/* Secondary Clear Button */
+.admin-assessment-clear-btn {
+    height: 42px;
+    background-color: #ffffff;
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 0 1.5rem;
+    border-radius: var(--border-radius-sm);
+    border: 1px solid var(--border-light);
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+}
+
+.admin-assessment-clear-btn:hover:not(:disabled) {
+    background-color: #f1f5f9;
+    color: var(--text-dark);
+}
+
+.admin-assessment-search-btn:disabled,
+.admin-assessment-clear-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ==========================================================================
+   ERROR & STATE CONTAINERS
+   ========================================================================== */
+
+.admin-assessment-error {
+    background-color: #fef2f2;
+    color: #ef4444;
+    padding: 0.875rem 1.25rem;
+    border-radius: var(--border-radius-sm);
+    border: 1px solid #fecaca;
+    font-size: 0.9rem;
+}
+
+.admin-assessment-state,
+.admin-assessment-empty {
+    padding: 2.5rem;
+    text-align: center;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border-radius: var(--border-radius-lg);
+    border: 1px solid var(--border-light);
+    border-top: 3px solid var(--primary-blue);
+    font-size: 0.95rem;
+}
+
+/* ==========================================================================
+   SECTIONS (WITH TOP BLUE BORDER ACCENT)
+   ========================================================================== */
+
+.admin-assessment-batch-section,
+.admin-assessment-students-section {
+    background: var(--bg-card);
+    border-radius: var(--border-radius-lg);
+    border: 1px solid var(--border-light);
+    border-top: 3px solid var(--primary-blue);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.admin-assessment-section-header h2 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text-dark);
+}
+
+.admin-assessment-section-header p {
+    color: #10b981; /* Green status count */
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin: 0.25rem 0 0 0;
+}
+
+/* Table Design */
+.admin-assessment-batch-table-wrapper {
+    overflow-x: auto;
+}
+
+.admin-assessment-batch-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.admin-assessment-batch-table th {
+    background-color: #f8fafc;
+    padding: 0.875rem 1rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: #475569;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.admin-assessment-batch-table td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 0.9rem;
+    color: var(--text-body);
+}
+
+.admin-assessment-batch-table tr.selected {
+    background-color: #eff6ff;
+}
+
+.admin-assessment-batch-identity {
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-assessment-batch-identity small {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+/* Blue Action Button in Table */
+.admin-assessment-view-btn {
+    background-color: var(--primary-blue);
+    color: #ffffff;
+    border: none;
+    padding: 0.45rem 1rem;
+    border-radius: 6px;
+    font-size: 0.825rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.admin-assessment-view-btn:hover {
+    background-color: var(--primary-blue-hover);
+}
+
+/* ==========================================================================
+   STUDENTS LIST
+   ========================================================================== */
+
+.admin-assessment-student-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.admin-assessment-student-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius-sm);
+    background-color: #ffffff;
+    transition: all 0.2s ease;
+}
+
+.admin-assessment-student-row.selected {
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 1px var(--primary-blue);
+}
+
+.admin-assessment-student-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-assessment-student-info strong {
+    font-size: 0.95rem;
+    color: var(--text-dark);
+}
+
+.admin-assessment-student-info small {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.admin-assessment-evaluator-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.admin-assessment-evaluator-btn {
+    padding: 0.45rem 1rem;
+    border-radius: 6px;
+    font-size: 0.825rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border-light);
+    background-color: #ffffff;
+    color: #475569;
+    transition: all 0.2s ease;
+}
+
+.admin-assessment-evaluator-btn:hover {
+    border-color: #cbd5e1;
+    color: var(--text-dark);
+}
+
+.admin-assessment-evaluator-btn.active.external {
+    background-color: #8b5cf6;
+    color: #ffffff;
+    border-color: #8b5cf6;
+}
+
+.admin-assessment-evaluator-btn.active.trainer {
+    background-color: var(--primary-blue);
+    color: #ffffff;
+    border-color: var(--primary-blue);
+}
+
+/* ==========================================================================
+   RESULT PANEL & EVALUATION GRID
+   ========================================================================== */
+
+.admin-assessment-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 1rem;
+}
+
+.admin-assessment-result-header span {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--primary-blue);
+    letter-spacing: 0.05em;
+}
+
+.admin-assessment-result-header h2 {
+    margin: 0.25rem 0;
+}
+
+.admin-assessment-result-close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.5rem;
+}
+
+.admin-assessment-result-close:hover {
+    color: var(--text-dark);
+}
+
+.student-assessment-topic-table-wrapper {
+    overflow-x: auto;
+}
+
+.student-assessment-topic-table {
+    display: flex;
+    flex-direction: column;
+    min-width: 700px;
+}
+
+.student-assessment-topic-row {
+    display: grid;
+    grid-template-columns: 1.5fr 2fr 2fr;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.student-assessment-topic-header {
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 2px solid var(--border-light);
+    padding-bottom: 0.5rem;
+}
+
+.student-assessment-topic-name {
+    display: flex;
+    flex-direction: column;
+}
+
+.student-assessment-topic-name small {
+    color: var(--text-muted);
+}
+
+.student-assessment-performance {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.student-assessment-performance label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+
+.student-assessment-performance input[type="radio"] {
+    accent-color: currentColor;
+    margin: 0;
+}
+
+/* Performance Rating Colors */
+.performance-fail {
+    background-color: #fef2f2;
+    color: #ef4444;
+    border-color: #fecaca;
+}
+
+.performance-beginner {
+    background-color: #fff7ed;
+    color: #f97316;
+    border-color: #fed7aa;
+}
+
+.performance-intermediate {
+    background-color: #f0fdf4;
+    color: #16a34a;
+    border-color: #bbf7d0;
+}
+
+.performance-advanced {
+    background-color: #eff6ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+}
+
+.student-assessment-comment {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    background-color: #f8fafc;
+    color: var(--text-dark);
+    font-size: 0.85rem;
+    box-sizing: border-box;
+}
+/* ============================================================
+   ASSESSMENT RESULT CENTER MODAL
+============================================================ */
+
+.admin-assessment-result-modal-overlay {
+    position: fixed;
+
+    inset: 0;
+
+    z-index: 99999;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    padding: 30px;
+
+    background: rgba(15, 23, 42, 0.55);
+
+    overflow-y: auto;
+}
+
+
+/* ============================================================
+   RESULT MODAL
+============================================================ */
+
+.admin-assessment-result-modal {
+    width: min(1100px, 96vw);
+
+    max-height: 90vh;
+
+    background: #ffffff;
+
+    border-radius: 16px;
+
+    border: 1px solid var(--border-light);
+
+    box-shadow:
+            0 25px 60px rgba(15, 23, 42, 0.28);
+
+    padding: 1.5rem;
+
+    overflow-y: auto;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 1.25rem;
+}
+
+
+/* ============================================================
+   MODAL HEADER
+============================================================ */
+
+.admin-assessment-result-modal
+.admin-assessment-result-header {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: flex-start;
+
+    border-bottom: 1px solid var(--border-light);
+
+    padding-bottom: 1rem;
+}
+
+
+.admin-assessment-result-modal
+.admin-assessment-result-header span {
+
+    font-size: 0.75rem;
+
+    font-weight: 700;
+
+    text-transform: uppercase;
+
+    color: var(--primary-blue);
+
+    letter-spacing: 0.05em;
+}
+
+
+.admin-assessment-result-modal
+.admin-assessment-result-header h2 {
+
+    margin: 0.25rem 0;
+
+    color: var(--text-dark);
+
+    font-size: 1.5rem;
+}
+
+
+.admin-assessment-result-modal
+.admin-assessment-result-header p {
+
+    margin: 0;
+
+    color: var(--text-muted);
+
+    font-size: 0.9rem;
+}
+
+
+/* ============================================================
+   CLOSE BUTTON
+============================================================ */
+
+.admin-assessment-result-modal
+.admin-assessment-result-close {
+
+    background: transparent;
+
+    border: none;
+
+    color: var(--text-muted);
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    padding: 0.5rem;
+
+    font-size: 0.9rem;
+}
+
+
+.admin-assessment-result-modal
+.admin-assessment-result-close:hover {
+
+    color: var(--text-dark);
+}
+
+
+/* ============================================================
+   RESULT TABLE
+============================================================ */
+
+.admin-assessment-result-modal
+.student-assessment-topic-table-wrapper {
+
+    width: 100%;
+
+    overflow-x: auto;
+}
+
+
+.admin-assessment-result-modal
+.student-assessment-topic-table {
+
+    min-width: 700px;
+}
+
+
+/* ============================================================
+   RESULT STATES
+============================================================ */
+
+.admin-assessment-result-modal
+.admin-assessment-state,
+.admin-assessment-result-modal
+.admin-assessment-empty {
+
+    padding: 3rem 1.5rem;
+
+    text-align: center;
+
+    color: var(--text-muted);
+
+    background: #ffffff;
+
+    border-radius: var(--border-radius-lg);
+
+    font-size: 0.95rem;
+}
+
+
+/* ============================================================
+   MOBILE
+============================================================ */
+
+@media (max-width: 900px) {
+
+    .admin-assessment-result-modal-overlay {
+
+        padding: 15px;
+
+    }
+
+
+    .admin-assessment-result-modal {
+
+        width: 100%;
+
+        max-height: 94vh;
+
+        padding: 1rem;
+
+    }
+
+}
+/* ==========================================================================
+   RESPONSIVE DESIGN
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+    .admin-assessment-filter-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-assessment-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-assessment-results-page {
+        padding: 1rem;
+    }
+
+    .admin-assessment-student-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.875rem;
+    }
+
+    .admin-assessment-evaluator-actions {
+        width: 100%;
+    }
+
+    .admin-assessment-evaluator-btn {
+        flex: 1;
+        text-align: center;
+    }
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 25 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.admin-assessment-batch-table-wrapper,
+.admin-assessment-result-modal .student-assessment-topic-table-wrapper {
+    -webkit-overflow-scrolling: touch;
+}
+
+.admin-assessment-result-modal-overlay {
+    box-sizing: border-box;
+}
+
+.admin-assessment-result-modal {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+@media (max-width: 1200px) {
+    .admin-assessment-results-page {
+        padding: 1.5rem 1.25rem;
+    }
+}
+
+@media (max-width: 900px) {
+    .admin-assessment-results-page {
+        padding: 1.25rem 1rem;
+        gap: 1.25rem;
+    }
+
+    .admin-assessment-results-header h1 {
+        font-size: 1.6rem;
+    }
+
+    .admin-assessment-student-row {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .admin-assessment-filter-actions {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-assessment-results-page {
+        padding: 0.75rem;
+    }
+
+    .admin-assessment-results-header h1 {
+        font-size: 1.35rem;
+    }
+
+    .admin-assessment-filter-card,
+    .admin-assessment-batch-section,
+    .admin-assessment-students-section {
+        padding: 1rem;
+    }
+
+    .admin-assessment-filter-actions {
+        flex-direction: column;
+    }
+
+    .admin-assessment-search-btn,
+    .admin-assessment-clear-btn {
+        width: 100%;
+    }
+
+    .admin-assessment-batch-table {
+        min-width: 560px;
+    }
+
+    .admin-assessment-evaluator-actions {
+        flex-direction: column;
+    }
+
+    .admin-assessment-result-modal-overlay {
+        padding: 8px;
+    }
+
+    .admin-assessment-result-modal {
+        padding: 0.75rem;
+        border-radius: 10px;
+    }
+
+    .admin-assessment-result-header h2 {
+        font-size: 1.1rem;
+    }
+
+    .admin-assessment-result-modal .student-assessment-topic-table {
+        min-width: 600px;
+    }
+}

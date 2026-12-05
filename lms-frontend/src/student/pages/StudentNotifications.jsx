@@ -6,10 +6,55 @@ import {
     getMyNotifications,
     markNotificationAsRead
 } from "../../lead/services/notificationService";
-
+import { formatUtcDateTime } from "../../shared/utils/formatDate";
 // Modern Icons Import
-import { FiBell, FiCheck, FiCheckCircle2 } from "react-icons/fi"; 
+import { FiBell, FiCheck, FiCheckCircle2 } from "react-icons/fi";
 import "../styles/student.css";
+
+// Renders the employee credential notice in a readable, copy-paste format.
+function EmployeeCredentialsBody({ message }) {
+    const text = String(message || "");
+    const emailMatch = text.match(/Employee Work Email:\s*(\S+)/);
+    const passwordMatch = text.match(/Temporary password:\s*(\S+)/);
+    const email = emailMatch ? emailMatch[1] : "";
+    const password = passwordMatch ? passwordMatch[1] : "";
+
+    if (!email || !password) {
+        return <p>{text}</p>;
+    }
+
+    const copy = (value, event) => {
+        event.stopPropagation();
+        navigator.clipboard?.writeText(value).catch(() => {});
+    };
+
+    const row = (label, value) => (
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "4px 0", flexWrap: "wrap" }}>
+            <strong>{label}:</strong>
+            <code style={{ userSelect: "all", background: "#f1f5f9", padding: "2px 8px", borderRadius: "4px" }}>
+                {value}
+            </code>
+            <button
+                type="button"
+                onClick={(event) => copy(value, event)}
+                style={{ border: "1px solid #cbd5e1", background: "#fff", borderRadius: "4px", cursor: "pointer", padding: "2px 8px" }}
+            >
+                Copy
+            </button>
+        </div>
+    );
+
+    return (
+        <div>
+            {row("Employee Work Email", email)}
+            {row("Temporary Password", password)}
+            <p>
+                Copy these credentials and log in to the Employee Dashboard.
+                You must change this temporary password on your first login.
+            </p>
+        </div>
+    );
+}
 
 export default function StudentNotifications() {
     const [notifications, setNotifications] = useState([]);
@@ -31,9 +76,9 @@ export default function StudentNotifications() {
                         masterData.applicationNumber?.startsWith("LEAD-")
                             ? "APP" + String(masterData.applicationNumber.replace("LEAD-", ""))
                             : masterData.applicationNumber ||
-                              masterData.enrollmentNo ||
-                              masterData.studentId ||
-                              "";
+                            masterData.enrollmentNo ||
+                            masterData.studentId ||
+                            "";
 
                     setStudent((prev) => ({
                         ...prev,
@@ -114,19 +159,11 @@ export default function StudentNotifications() {
             console.error("Failed to mark notification as read:", err);
         }
     };
-
-    // FORMAT DATE
     const formatDate = (date) => {
         if (!date) return "";
-        return new Date(date).toLocaleString("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit"
-        });
-    };
 
+        return formatUtcDateTime(date);
+    };
     return (
         <StudentLayout student={student}>
             <div className="student-notifications-page">
@@ -193,7 +230,11 @@ export default function StudentNotifications() {
                                         )}
                                     </div>
 
-                                    <p>{notification.message}</p>
+                                    {notification.entityType === "EMPLOYEE_CREDENTIALS" ? (
+                                        <EmployeeCredentialsBody message={notification.message} />
+                                    ) : (
+                                        <p>{notification.message}</p>
+                                    )}
 
                                     <span className="student-notification-date">
                                         {formatDate(notification.createdAt)}

@@ -1,196 +1,128 @@
-import React, {
-    useState
-} from "react";
 
-import dropRequestService
-    from "../services/dropRequestService";
-
-import "../styles/dropRequest.css";
-
+import React, { useState } from "react";
+import dropRequestService from "../services/dropRequestService";
+import { useToast } from "../../shared/components/ToastContext";
+import "../styles/dropsRequests.css";
 
 function DropStudentModal({
-
                               student,
-
                               batchName,
-
                               onClose,
-
-                              onSuccess
-
+                              onSuccess,
                           }) {
-
-    const [trainerReason, setTrainerReason] =
-        useState("");
-
-    const [trainerRemarks, setTrainerRemarks] =
-        useState("");
-
-    const [saving, setSaving] =
-        useState(false);
-
+    const [trainerReason, setTrainerReason] = useState("");
+    const [trainerRemarks, setTrainerRemarks] = useState("");
+    const [saving, setSaving] = useState(false);
+    const { showToast } = useToast();
 
     const handleSubmit = async () => {
-
         if (!trainerReason.trim()) {
-
-            alert("Drop reason is required.");
-
+            showToast(
+                "Drop reason is required.",
+                "error",
+                "Validation Error"
+            );
             return;
         }
 
-        try {
+        if (saving) return;
 
+        try {
             setSaving(true);
 
             await dropRequestService.createDropRequest(
-
                 student.studentBatchId,
-
                 {
-                    dropReason: trainerReason,
-                    trainerRemarks: trainerRemarks
+                    dropReason: trainerReason.trim(),
+                    trainerRemarks: trainerRemarks.trim(),
                 }
-
             );
 
-            alert(
-                "Drop request submitted successfully."
+            showToast(
+                "Drop request submitted successfully.",
+                "success",
+                "Success"
             );
 
-            onSuccess();
-
+            onSuccess?.();
             onClose();
-
         } catch (error) {
+            console.error("Drop Request Error:", error);
 
-            console.error(
-                "Drop Request Error:",
-                error
+            const status = error?.response?.status;
+            const responseData = error?.response?.data;
+
+            const message =
+                responseData?.detail ||
+                responseData?.message ||
+                (status === 409
+                    ? "Already applied for drop request."
+                    : "Failed to submit drop request. Please try again.");
+
+            showToast(
+                message,
+                "error",
+                status === 409 ? "Already Applied" : "Submission Failed"
             );
-
-            alert(
-                "Failed to submit drop request."
-            );
-
         } finally {
-
             setSaving(false);
         }
     };
 
-
-    if (!student) {
-
-        return null;
-
-    }
-
+    if (!student) return null;
 
     return (
-
         <div className="modal-overlay">
-
             <div className="drop-modal">
-
-                <h2>
-                    Student Drop Request
-                </h2>
-
+                <h2>Student Drop Request</h2>
                 <hr />
 
-
                 <div className="drop-form">
-
-                    <label>
-                        Student
-                    </label>
-
+                    <label>Student</label>
                     <input
-                        value={
-                            student.studentName || "-"
-                        }
+                        value={student.studentName || "-"}
                         readOnly
                     />
 
-
-                    <label>
-                        Batch
-                    </label>
-
+                    <label>Batch</label>
                     <input
-                        value={
-                            batchName || "-"
-                        }
+                        value={batchName || "-"}
                         readOnly
                     />
 
-
-                    <label>
-                        Reason *
-                    </label>
-
+                    <label>Reason *</label>
                     <textarea
                         rows="4"
                         value={trainerReason}
                         onChange={(e) =>
-                            setTrainerReason(
-                                e.target.value
-                            )
+                            setTrainerReason(e.target.value)
                         }
+                        disabled={saving}
                     />
-
-
-                    <label>
-                        Remarks
-                    </label>
-
-                    <textarea
-                        rows="4"
-                        value={trainerRemarks}
-                        onChange={(e) =>
-                            setTrainerRemarks(
-                                e.target.value
-                            )
-                        }
-                    />
-
                 </div>
 
-
                 <div className="drop-actions">
-
                     <button
+                        type="button"
                         className="save-btn"
                         disabled={saving}
                         onClick={handleSubmit}
                     >
-
-                        {saving
-                            ? "Submitting..."
-                            : "Submit Request"
-                        }
-
+                        {saving ? "Submitting..." : "Submit Request"}
                     </button>
 
-
                     <button
+                        type="button"
                         className="cancel-btn"
                         onClick={onClose}
                         disabled={saving}
                     >
                         Cancel
                     </button>
-
                 </div>
-
             </div>
-
         </div>
-
     );
-
 }
-
 
 export default DropStudentModal;

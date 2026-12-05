@@ -16,7 +16,7 @@ import departmentService from "../services/departmentService";
 import designationService from "../services/designationService";
 import employeeStatusService from "../services/employeeStatusService";
 import workModeService from "../services/workModeService";
-import shiftService from "../services/shiftService";
+
 import locationService from "../services/locationService";
 
 // =====================================================
@@ -67,7 +67,7 @@ const getInitialFormData = (
   birthYear: "",
   nationalityId: "",
 
-  isMarried: false,
+
 
   // =================================================
   // EMPLOYEE
@@ -82,12 +82,10 @@ const getInitialFormData = (
 
   employmentType: "",
 
-  employeeStatusId: "",
   workModeId: "",
-  shiftId: "",
+
   locationId: "",
 
-  probationEndDate: "",
 
   // =================================================
   // CONTACTS
@@ -257,15 +255,9 @@ const getInitialFormData = (
   // DOCUMENTS
   // =================================================
 
-  documents: [
-    {
-      personDocumentId: null,
-      documentType: "",
-      documentNumber: "",
-      fileName: "",
-      file: null,
-    },
-  ],
+  // DocumentSection creates the required Resume and Education slots.
+  // Do not keep a blank placeholder in the documents collection.
+  documents: [],
 
   // =================================================
   // EMERGENCY CONTACTS
@@ -331,8 +323,6 @@ function UpdateEmployeePage() {
   const [workModes, setWorkModes] =
       useState([]);
 
-  const [shifts, setShifts] =
-      useState([]);
 
   const [locations, setLocations] =
       useState([]);
@@ -505,7 +495,7 @@ function UpdateEmployeePage() {
         designationResponse,
         employeeStatusResponse,
         workModeResponse,
-        shiftResponse,
+
         locationResponse,
 
         genderResponse,
@@ -530,8 +520,7 @@ function UpdateEmployeePage() {
         workModeService
             .getAllWorkModes(),
 
-        shiftService
-            .getAllShifts(),
+
 
         locationService
             .getAllLocations(),
@@ -574,8 +563,6 @@ function UpdateEmployeePage() {
       const workModeData =
           workModeResponse?.data || [];
 
-      const shiftData =
-          shiftResponse?.data || [];
 
       const locationData =
           locationResponse?.data || [];
@@ -612,9 +599,7 @@ function UpdateEmployeePage() {
           workModeData
       );
 
-      setShifts(
-          shiftData
-      );
+
 
       setLocations(
           locationData
@@ -1447,9 +1432,7 @@ function UpdateEmployeePage() {
                       document?.documentType ??
                       "",
 
-                  documentNumber:
-                      document?.documentNumber ??
-                      "",
+
 
                   fileName:
                       document?.fileName ??
@@ -1459,17 +1442,7 @@ function UpdateEmployeePage() {
                 })
             )
 
-            : [
-
-              {
-                personDocumentId: null,
-                documentType: "",
-                documentNumber: "",
-                fileName: "",
-                file: null,
-
-              },
-            ];
+            : [];
 
     // =================================================
     // EMERGENCY CONTACTS
@@ -1593,10 +1566,7 @@ function UpdateEmployeePage() {
               employee?.nationalityId
           ),
 
-      isMarried:
-          Boolean(
-              employee?.isMarried
-          ),
+
 
       // =================================================
       // EMPLOYEE DETAILS
@@ -1605,6 +1575,9 @@ function UpdateEmployeePage() {
       employeeCode:
           employee?.employeeCode ??
           "",
+
+      workEmailLocal:
+          String(employee?.workEmail || "").split("@")[0],
 
       joiningDate:
           normalizeDate(
@@ -1635,10 +1608,7 @@ function UpdateEmployeePage() {
               employee?.workModeId
           ),
 
-      shiftId:
-          toNumberOrEmpty(
-              employee?.shiftId
-          ),
+
 
       locationId:
           toNumberOrEmpty(
@@ -1689,13 +1659,9 @@ function UpdateEmployeePage() {
     } = e.target;
 
     setFormData((prev) => ({
-
       ...prev,
-
-      [name]:
-          type === "checkbox"
-              ? checked
-              : value,
+      [name]: type === "checkbox" ? checked : value,
+      ...(name === "departmentId" ? { designationId: "" } : {}),
     }));
   };
 
@@ -1962,7 +1928,16 @@ function UpdateEmployeePage() {
     return (
         formData?.documents || []
     )
-        .filter(Boolean)
+        .filter((document) => {
+          if (!document) return false;
+          return Boolean(
+              document.personDocumentId ||
+              document.documentType ||
+              document.fileName ||
+              document.fileUrl ||
+              document.file
+          );
+        })
         .map((document) => ({
 
           personDocumentId:
@@ -1974,10 +1949,7 @@ function UpdateEmployeePage() {
                   document?.documentType || ""
               ).trim(),
 
-          documentNumber:
-              String(
-                  document?.documentNumber || ""
-              ).trim(),
+
 
           fileName:
               document?.fileName || "",
@@ -2267,10 +2239,7 @@ function UpdateEmployeePage() {
               )
               : null,
 
-      isMarried:
-          Boolean(
-              formData?.isMarried
-          ),
+
 
       // =============================================
       // EMPLOYEE
@@ -2306,13 +2275,6 @@ function UpdateEmployeePage() {
               ""
           ).trim() || null,
 
-      employeeStatusId:
-          formData?.employeeStatusId
-              ? Number(
-                  formData.employeeStatusId
-              )
-              : null,
-
       workModeId:
           formData?.workModeId
               ? Number(
@@ -2320,12 +2282,7 @@ function UpdateEmployeePage() {
               )
               : null,
 
-      shiftId:
-          formData?.shiftId
-              ? Number(
-                  formData.shiftId
-              )
-              : null,
+
 
       locationId:
           formData?.locationId
@@ -2333,10 +2290,6 @@ function UpdateEmployeePage() {
                   formData.locationId
               )
               : null,
-
-      probationEndDate:
-          formData?.probationEndDate ||
-          null,
 
       // =============================================
       // CHILD COLLECTIONS
@@ -2436,8 +2389,7 @@ function UpdateEmployeePage() {
                     documentType:
                     document.documentType,
 
-                    documentNumber:
-                    document.documentNumber,
+
 
                     fileName:
                     document.fileName,
@@ -2626,9 +2578,7 @@ function UpdateEmployeePage() {
               workModes
             }
 
-            shifts={
-              shifts
-            }
+
 
             locations={
               locations

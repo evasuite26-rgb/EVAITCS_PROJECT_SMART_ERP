@@ -13,11 +13,32 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','STUDENT','LEAD')")
+// Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+@PreAuthorize(
+        "hasAnyRole(" +
+                "'ADMIN'," +
+                "'EMPLOYEE'," +
+                "'COUNSELLOR','COUNSELLOR_TEAM_LEAD'," +
+                "'STUDENT'," +
+                "'LEAD'," +
+                "'TRAINER'," +
+                "'EXTERNAL_TRAINER'," +
+                "'TEAMLEAD'," +
+                "'TEAMSALES'," +
+                "'INTERVIEW_COORDINATOR'," +
+                "'CANDIDATE_COORDINATOR'," +
+                "'PROJECT_COORDINATOR'," +
+                "'MANAGEMENT'"+
+                ")"
+)
 public class NotificationController {
 
     private final NotificationService notificationService;
 
+
+    // =====================================================
+    // GET MY NOTIFICATIONS
+    // =====================================================
 
     @GetMapping("/my")
     public ResponseEntity<List<NotificationResponse>>
@@ -29,15 +50,29 @@ public class NotificationController {
     }
 
 
+    // =====================================================
+    // PAGINATED NOTIFICATIONS
+    // =====================================================
+
     @GetMapping("/page")
     public ResponseEntity<NotificationPageResponse>
-    getNotificationPage() {
+    getNotificationPage(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
 
         return ResponseEntity.ok(
-                notificationService.getNotificationPage()
+                notificationService.getNotificationPage(
+                        page,
+                        size
+                )
         );
     }
 
+
+    // =====================================================
+    // UNREAD NOTIFICATIONS
+    // =====================================================
 
     @GetMapping("/unread")
     public ResponseEntity<List<NotificationResponse>>
@@ -48,6 +83,10 @@ public class NotificationController {
         );
     }
 
+
+    // =====================================================
+    // MARK AS READ
+    // =====================================================
 
     @PutMapping("/{notificationId}/read")
     public ResponseEntity<String>
@@ -65,6 +104,10 @@ public class NotificationController {
     }
 
 
+    // =====================================================
+    // UNREAD COUNT
+    // =====================================================
+
     @GetMapping("/unread-count")
     public ResponseEntity<Long>
     getUnreadCount() {
@@ -73,4 +116,5 @@ public class NotificationController {
                 notificationService.getUnreadCount()
         );
     }
+
 }

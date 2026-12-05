@@ -332,7 +332,7 @@ export const mapVisaNameToValue = (value, visaOptions) => {
 
 export const generateYears = () => {
     const years = [];
-    const currentYear = new Date().getFullYear();
+  const currentYear = new Date().getUTCFullYear();
 
     for (let year = currentYear; year >= 1970; year--) {
         years.push(year);

@@ -1,8 +1,10 @@
+import { normalizeBatchCurriculum } from "../utils/topicProgressStatus";
 import api from "../../api/axios";
 
 const BASE_URL = "/api/trainers";
 const BATCH_URL = "/api/trainer-batches";
 const TASK_URL = "/api/trainer-tasks";
+const CURRICULUM_BATCH_URL = "/api/batches";
 
 // =========================
 // GET ALL TRAINERS (ADMIN)
@@ -73,6 +75,25 @@ export const getBatchPage = async () => {
 // =========================
 // GET STUDENTS OF PARTICULAR BATCH
 // =========================
+// =========================
+// GET MY TRAINER SCHEDULE
+// =========================
+export const getTrainerSchedules = async () => {
+    // Employee uses the shared Person primary key, so the trainer ID
+    // required by the backend is the logged-in user's personId.
+    const personId = Number(localStorage.getItem("personId"));
+
+    if (!personId) {
+        throw new Error("Trainer personId not found in localStorage");
+    }
+
+    const { data } = await api.get(
+        `/api/batch-schedules/trainer/${personId}`
+    );
+
+    return data;
+};
+
 export const getBatchStudents = async (batchId, type) => {
     const { data } = await api.get(
         `${BATCH_URL}/batch/${batchId}/students?type=${type}`
@@ -106,6 +127,107 @@ export const updateTaskStatus = async (taskId, status) => {
     return data;
 };
 
+// =========================================================
+// DAY ZERO ASSESSMENT
+// =========================================================
+
+export const saveDayZeroAssessment = (data) => {
+    return api.post(
+        "/api/trainer/day-zero",
+        data
+    );
+};
+
+export const getDayZeroAssessment = (studentBatchId) => {
+    return api.get(
+        `/api/trainer/day-zero/student/${studentBatchId}`
+    );
+};
+
+
+
+// =========================================================
+// TRAINER CURRICULUM
+// =========================================================
+
+export const getBatchCurriculum = async (batchId) => {
+    const { data } = await api.get(
+        `${CURRICULUM_BATCH_URL}/${batchId}/curriculum`
+    );
+    return normalizeBatchCurriculum(data);
+};
+
+export const updateTopicProgress = async (batchId, topicId, completed) => {
+    const { data } = await api.patch(
+        `${CURRICULUM_BATCH_URL}/${batchId}/curriculum/topics/${topicId}`,
+        { completed }
+    );
+    return data;
+};
+
+export const getAssessmentStudents = async (batchId, week) => {
+    const { data } = await api.get(
+        `${CURRICULUM_BATCH_URL}/${batchId}/assessment/students`,
+        { params: { week } }
+    );
+    return data;
+};
+
+export const getOrCreateAssessment = async (
+    studentPersonId,
+    batchId,
+    assessmentWeek,
+    evaluatorType,
+    evaluatorPersonId
+) => {
+    const { data } = await api.get(
+        `/api/student-assessments/student/${studentPersonId}`,
+        {
+            params: {
+                batchId,
+                assessmentWeek,
+                evaluatorType,
+                evaluatorPersonId,
+            },
+        }
+    );
+    return data;
+};
+
+export const saveAssessment = async (request) => {
+    const { data } = await api.post(
+        "/api/student-assessments",
+        request
+    );
+    return data;
+};
+
+export const getVisibleAssessmentResults = async (
+    studentPersonId,
+    batchId,
+    assessmentWeek
+) => {
+    const { data } = await api.get(
+        `/api/student-assessments/student/${studentPersonId}/results`,
+        {
+            params: {
+                batchId,
+                assessmentWeek,
+            },
+        }
+    );
+    return data;
+};
+
+export const scheduleAssessment = async (request) => {
+    const { data } = await api.post(
+        `${CURRICULUM_BATCH_URL}/assessment/schedule`,
+        request
+    );
+    return data;
+};
+
+
 // =========================
 // EXPORT DEFAULT
 // =========================
@@ -120,9 +242,19 @@ const trainerService = {
     getBatchSummary,
     getBatchPage,
     getBatchStudents,
+    getTrainerSchedules,
     getTrainerTasks,
     createTrainerTask,
-    updateTaskStatus
+    updateTaskStatus,
+    getDayZeroAssessment,
+    saveDayZeroAssessment,
+    getBatchCurriculum,
+    updateTopicProgress,
+    getAssessmentStudents,
+    getOrCreateAssessment,
+    saveAssessment,
+    getVisibleAssessmentResults,
+    scheduleAssessment
 };
 
 export default trainerService;

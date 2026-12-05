@@ -1,15 +1,16 @@
 package com.lms_erp.employee.serviceImpl;
 
+import com.lms_erp.common.UtcDateTime;
+import com.lms_erp.common.storage.FileStorageService;
 import com.lms_erp.common.util.NameFormatterUtil;
-import com.lms_erp.common.util.PasswordGenerator;
 
-import com.lms_erp.email.EmailService;
 
 import com.lms_erp.employee.dto.*;
 import com.lms_erp.employee.entity.*;
 import com.lms_erp.employee.exception.EmployeeNotFoundException;
 import com.lms_erp.employee.repository.*;
 import com.lms_erp.employee.service.EmployeeService;
+import com.lms_erp.exception.HttpException;
 
 import com.lms_erp.person.dto.PersonAddressDto;
 import com.lms_erp.person.dto.PersonContactDto;
@@ -24,6 +25,10 @@ import com.lms_erp.person.entity.*;
 import com.lms_erp.person.repository.*;
 
 import com.lms_erp.security.CurrentUserService;
+import com.lms_erp.student.repository.StudentApplicationRepository;
+import com.lms_erp.lead.entity.LeadNotification;
+import com.lms_erp.lead.enums.NotificationType;
+import com.lms_erp.lead.repository.NotificationRepository;
 import com.lms_erp.user.entity.Role;
 import com.lms_erp.user.entity.User;
 import com.lms_erp.user.entity.UserRole;
@@ -33,6 +38,8 @@ import com.lms_erp.user.repository.UserRoleRepository;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,10 +48,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.web.multipart.MultipartFile;
-import java.io.IOException;
 
 @Service
 @RequiredArgsConstructor
@@ -61,12 +68,14 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     private final EmployeeStatusRepository employeeStatusRepository;
     private final WorkModeRepository workModeRepository;
-    private final ShiftRepository shiftRepository;
+
     private final LocationRepository locationRepository;
     private final CurrentUserService currentUserService;
     private final EmployeeStatusHistoryRepository employeeStatusHistoryRepository;
+    private final EmployeeUpdateHistoryRepository employeeUpdateHistoryRepository;
     private final EmployeeActivityLogRepository employeeActivityLogRepository;
-
+    private final NotificationRepository notificationRepository;
+    private final FileStorageService fileStorageService;
 
     // =====================================================
     // PERSON REPOSITORIES
@@ -99,14 +108,15 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
+    private final StudentApplicationRepository studentApplicationRepository;
 
 
     // =====================================================
     // SERVICES
     // =====================================================
 
-    private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
+    private final com.lms_erp.lead.service.EmployeeCredentialCryptoService employeeCredentialCryptoService;
 
 
     // =====================================================
@@ -114,11 +124,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     // =====================================================
 
     private Person createPerson(CreateEmployeeRequest request) {
-
-//        GenderMaster gender =
-//                genderMasterRepository.findById(request.getGenderId())
-//                        .orElseThrow(() ->
-//                                new RuntimeException("Gender not found"));
 
         GenderMaster gender = null;
 
@@ -322,9 +327,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                     dto.getState()
             );
 
-            address.setCountry(
-                    dto.getCountry()
-            );
+            address.setCountryMaster(resolveAddressCountry(dto.getCountry()));
 
             // =================================================
             // ZIP CODE
@@ -522,10 +525,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
 
-    // =====================================================
-    // SAVE DOCUMENTS
-    // =====================================================
-
     private void saveDocuments(
             Person person,
             List<PersonDocumentDto> documents,
@@ -554,9 +553,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                     dto.getDocumentType()
             );
 
-            document.setDocumentNumber(
-                    dto.getDocumentNumber()
-            );
+
 
             // ============================================
             // FILE
@@ -568,38 +565,32 @@ public class EmployeeServiceImpl implements EmployeeService {
 
                 if (file != null && !file.isEmpty()) {
 
+                    // Added by Shweta - 2026-11-04
+                    String storageKey = fileStorageService.upload(
+                            file,
+                            "employee-documents/" + person.getPersonId()
+                    );
+
                     try {
+                        document.setFileName(file.getOriginalFilename());
+                        document.setStorageKey(storageKey);
+                        document.setContentType(file.getContentType());
+                        document.setFileSize(file.getSize());
 
-                        document.setFileName(
-                                file.getOriginalFilename()
-                        );
+                        personDocumentRepository.save(document);
 
-                        document.setFileData(
-                                file.getBytes()
-                        );
-
-                        document.setContentType(
-                                file.getContentType()
-                        );
-
-                        document.setFileSize(
-                                file.getSize()
-                        );
-
-                    } catch (IOException e) {
-
-                        throw new RuntimeException(
-                                "Failed to read document file",
-                                e
-                        );
+                    } catch (RuntimeException ex) {
+                        try {
+                            fileStorageService.delete(storageKey);
+                        } catch (RuntimeException cleanupException) {
+                            ex.addSuppressed(cleanupException);
+                        }
+                        throw ex;
                     }
                 }
             }
-
-            personDocumentRepository.save(document);
         }
     }
-
 
     // =====================================================
     // SAVE WORK EXPERIENCES
@@ -668,6 +659,25 @@ public class EmployeeServiceImpl implements EmployeeService {
     // CREATE EMPLOYEE ENTITY
     // =====================================================
 
+    /**
+     * Resolve the employee status for a new employee.
+     * If no status is supplied by the frontend, default to ACTIVE.
+     */
+    private EmployeeStatusMaster getEmployeeStatusOrDefaultActive(Long employeeStatusId) {
+
+        if (employeeStatusId != null) {
+            return employeeStatusRepository.findById(employeeStatusId)
+                    .orElseThrow(() ->
+                            new RuntimeException("Employee Status not found")
+                    );
+        }
+
+        return employeeStatusRepository.findByStatusName("ACTIVE")
+                .orElseThrow(() ->
+                        new RuntimeException("ACTIVE Employee Status not found")
+                );
+    }
+
     private Employee createEmployeeEntity(
             Person person,
             CreateEmployeeRequest request
@@ -676,81 +686,62 @@ public class EmployeeServiceImpl implements EmployeeService {
         Department department =
                 request.getDepartmentId() != null
                         ? departmentRepository
-                          .findById(request.getDepartmentId())
-                          .orElseThrow(() ->
-                                       new RuntimeException(
-                                               "Department not found"
-                                       )
-                          )
+                        .findById(request.getDepartmentId())
+                        .orElseThrow(() ->
+                                     new RuntimeException(
+                                             "Department not found"
+                                     )
+                        )
                         : null;
 
 
         Designation designation =
                 request.getDesignationId() != null
                         ? designationRepository
-                          .findById(request.getDesignationId())
-                          .orElseThrow(() ->
-                                       new RuntimeException(
-                                               "Designation not found"
-                                       )
-                          )
+                        .findById(request.getDesignationId())
+                        .orElseThrow(() ->
+                                     new RuntimeException(
+                                             "Designation not found"
+                                     )
+                        )
                         : null;
 
 
         EmployeeStatusMaster employeeStatus =
-                request.getEmployeeStatusId() != null
-                        ? employeeStatusRepository
-                          .findById(
-                                  request.getEmployeeStatusId()
-                          )
-                          .orElseThrow(() ->
-                                       new RuntimeException(
-                                               "Employee Status not found"
-                                       )
-                          )
-                        : null;
+                getEmployeeStatusOrDefaultActive(request.getEmployeeStatusId());
 
 
         WorkMode workMode =
                 request.getWorkModeId() != null
                         ? workModeRepository
-                          .findById(request.getWorkModeId())
-                          .orElseThrow(() ->
-                                       new RuntimeException(
-                                               "Work Mode not found"
-                                       )
-                          )
+                        .findById(request.getWorkModeId())
+                        .orElseThrow(() ->
+                                     new RuntimeException(
+                                             "Work Mode not found"
+                                     )
+                        )
                         : null;
 
 
-        Shift shift =
-                request.getShiftId() != null
-                        ? shiftRepository
-                          .findById(request.getShiftId())
-                          .orElseThrow(() ->
-                                       new RuntimeException(
-                                               "Shift not found"
-                                       )
-                          )
-                        : null;
+
 
 
         Location location =
                 request.getLocationId() != null
                         ? locationRepository
-                          .findById(request.getLocationId())
-                          .orElseThrow(() ->
-                                       new RuntimeException(
-                                               "Location not found"
-                                       )
-                          )
+                        .findById(request.getLocationId())
+                        .orElseThrow(() ->
+                                     new RuntimeException(
+                                             "Location not found"
+                                     )
+                        )
                         : null;
 
 
         String nationality =
                 person.getNationality() != null
                         ? person.getNationality()
-                          .getNationalityName()
+                        .getNationalityName()
                         : null;
 
 
@@ -763,11 +754,12 @@ public class EmployeeServiceImpl implements EmployeeService {
                                         nationality
                                 )
                         )
+                        .workEmail(normalizeAndValidateWorkEmail(request.getWorkEmail()))
 
                         .joiningDate(
                                 request.getJoiningDate() != null
                                         ? request.getJoiningDate()
-                                        : LocalDate.now()
+                                        : UtcDateTime.now().toLocalDate()
                         )
 
                         .department(department)
@@ -784,7 +776,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
                         .workMode(workMode)
 
-                        .shift(shift)
+
 
                         .location(location)
 
@@ -792,11 +784,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                                 request.getProbationEndDate()
                         )
 
-                        .isMarried(
-                                Boolean.TRUE.equals(
-                                        request.getIsMarried()
-                                )
-                        )
+
 
                         .build();
 
@@ -812,51 +800,73 @@ public class EmployeeServiceImpl implements EmployeeService {
     private User createUser(
             Person person,
             Employee employee,
-            String temporaryPassword
+            String rawPassword
     ) {
+        String username = normalizeAndValidateWorkEmail(employee.getWorkEmail());
 
-        String primaryEmail =
-                getPrimaryEmail(person);
-
-
-        String username =
-                primaryEmail != null &&
-                        !primaryEmail.isBlank()
-
-                        ? primaryEmail.trim()
-
-                        : employee.getEmployeeCode();
-
+        if (userRepository.existsByUsername(username)) {
+            throw new IllegalArgumentException(
+                    "This company email is already assigned to a login account."
+            );
+        }
 
         User user = new User();
-
         user.setPerson(person);
-
         user.setUsername(username);
-
-        // IMPORTANT:
-        // Store encoded password only
-        user.setPassword(
-                passwordEncoder.encode(
-                        temporaryPassword
-                )
-        );
-
+        user.setPassword(passwordEncoder.encode(rawPassword));
         user.setIsActive(true);
-
         user.setIsLocked(false);
-
         user.setFailedAttempts(0);
-
-        // First login must change password
         user.setMustChangePassword(true);
-
         user.setPasswordChangedAt(null);
-
-
         return userRepository.save(user);
     }
 
+    private String normalizeAndValidateWorkEmail(String value) {
+        String email = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        if (email.isBlank()
+                || email.length() > 255
+                || !email.matches("^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@evaitcs\\.com$")) {
+            throw new IllegalArgumentException(
+                    "Enter a valid company email ending with @evaitcs.com."
+            );
+        }
+        return email;
+    }
+
+    /**
+     * Validates the initial login password entered by the Admin.
+     * The value is only ever passed to the BCrypt PasswordEncoder; it is never
+     * stored, logged or returned. The confirmation value is used for this
+     * comparison only and is not persisted.
+     */
+    private void validateAdminPassword(String password, String confirmPassword) {
+        if (password == null || password.isEmpty()) {
+            throw new IllegalArgumentException("Password is required.");
+        }
+        if (password.length() < 8) {
+            throw new IllegalArgumentException("Password must be at least 8 characters long.");
+        }
+        if (password.length() > 16) {
+            throw new IllegalArgumentException("Password must not be more than 16 characters long.");
+        }
+        if (!password.matches(".*[A-Z].*")) {
+            throw new IllegalArgumentException("Password must contain at least one uppercase letter (A-Z).");
+        }
+        if (!password.matches(".*[0-9].*")) {
+            throw new IllegalArgumentException("Password must contain at least one number (0-9).");
+        }
+        if (!password.matches(".*[^A-Za-z0-9\\s].*")) {
+            throw new IllegalArgumentException(
+                    "Password must contain at least one special character (for example @, #, $, %, &).");
+        }
+        if (password.matches(".*\\s.*")) {
+            throw new IllegalArgumentException("Password must not contain spaces.");
+        }
+        if (confirmPassword == null || !password.equals(confirmPassword)) {
+            throw new IllegalArgumentException("Password and Confirm Password do not match.");
+        }
+    }
 
     // =====================================================
     // PRIMARY EMAIL
@@ -953,53 +963,6 @@ public class EmployeeServiceImpl implements EmployeeService {
     // =====================================================
     // ASSIGN ROLE
     // =====================================================
-
-//    private Role assignRole(
-//            User user,
-//            Employee employee
-//    ) {
-//
-//        Designation designation =
-//                employee.getDesignation();
-//
-//
-//        if (designation == null) {
-//            throw new RuntimeException(
-//                    "Designation not assigned."
-//            );
-//        }
-//
-//
-//        Role role =
-//                designation.getRole();
-//
-//
-//        if (role == null) {
-//            throw new RuntimeException(
-//                    "Role not configured for designation."
-//            );
-//        }
-//
-//
-//        if (!userRoleRepository
-//                .existsByUserAndRole(user, role)) {
-//
-//            UserRole userRole =
-//                    new UserRole();
-//
-//            userRole.setUser(user);
-//
-//            userRole.setRole(role);
-//
-//            userRoleRepository.save(
-//                    userRole
-//            );
-//        }
-//
-//
-//        return role;
-//    }
-
 
     private Role assignRole(
             User user,
@@ -1134,12 +1097,9 @@ public class EmployeeServiceImpl implements EmployeeService {
                 employee.getPerson();
 
 
-        User user =
-                userRepository
-                        .findByPersonPersonId(
-                                person.getPersonId()
-                        )
-                        .orElse(null);
+        User user = employee.getWorkEmail() == null
+                ? userRepository.findEmployeeAccountByPersonPersonId(employee.getPersonId()).orElse(null)
+                : userRepository.findByUsername(employee.getWorkEmail()).orElse(null);
 
 
         Role role = null;
@@ -1177,6 +1137,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .employeeCode(
                         employee.getEmployeeCode()
                 )
+                .workEmail(employee.getWorkEmail())
 
 
                 // =====================================
@@ -1219,14 +1180,14 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .departmentName(
                         employee.getDepartment() != null
                                 ? employee.getDepartment()
-                                  .getDepartmentName()
+                                .getDepartmentName()
                                 : null
                 )
 
                 .designationName(
                         employee.getDesignation() != null
                                 ? employee.getDesignation()
-                                  .getDesignationName()
+                                .getDesignationName()
                                 : null
                 )
 
@@ -1237,28 +1198,23 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .employeeStatus(
                         employee.getEmployeeStatus() != null
                                 ? employee.getEmployeeStatus()
-                                  .getStatusName()
+                                .getStatusName()
                                 : null
                 )
 
                 .workMode(
                         employee.getWorkMode() != null
                                 ? employee.getWorkMode()
-                                  .getModeName()
+                                .getModeName()
                                 : null
                 )
 
-                .shiftName(
-                        employee.getShift() != null
-                                ? employee.getShift()
-                                  .getShiftName()
-                                : null
-                )
+
 
                 .locationName(
                         employee.getLocation() != null
                                 ? employee.getLocation()
-                                  .getLocationName()
+                                .getLocationName()
                                 : null
                 )
 
@@ -1312,6 +1268,150 @@ public class EmployeeServiceImpl implements EmployeeService {
 
 
     // =====================================================
+    // SUPER ADMIN ONE-TIME SETUP GUARDS (uses existing users.is_locked)
+    // =====================================================
+
+    private boolean isNotSuperAdminAccount() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return true;
+        }
+        User current = userRepository.findByUsername(authentication.getName()).orElse(null);
+        if (current == null) {
+            return true;
+        }
+        return userRoleRepository.findAllByUserUserId(current.getUserId()).stream()
+                .map(ur -> ur.getRole() == null ? null : ur.getRole().getRoleName())
+                .filter(Objects::nonNull)
+                .noneMatch(name -> "SUPER_ADMIN".equalsIgnoreCase(name)
+                        || "SUPERADMIN".equalsIgnoreCase(name));
+    }
+
+    private String getSelectedSetupRole() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return null;
+        }
+        return authentication.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .filter(Objects::nonNull)
+                .map(authority -> authority.toUpperCase(java.util.Locale.ROOT))
+                .filter(authority -> "ROLE_ADMIN".equals(authority)
+                        || "ROLE_COUNSELLOR".equals(authority))
+                .map(authority -> authority.substring("ROLE_".length()))
+                .findFirst().orElse(null);
+    }
+
+    private void validateSuperAdminSetupEmployee(CreateEmployeeRequest request) {
+        if (isNotSuperAdminAccount()) {
+            return;
+        }
+
+        boolean adminExists = !employeeRepository.findAllAdmins().isEmpty();
+        boolean counsellorExists = !employeeRepository.findAllCounsellors().isEmpty();
+
+        if (adminExists && counsellorExists) {
+            lockSuperAdminAccounts();
+            throw HttpException.forbidden(
+                    "Initial setup is complete. Super Admin has been locked; ask an Admin to unlock the account."
+            );
+        }
+
+        String selectedRole = getSelectedSetupRole();
+        if (!"ADMIN".equals(selectedRole) && !"COUNSELLOR".equals(selectedRole)) {
+            throw HttpException.forbidden(
+                    "Super Admin may only create the initial Admin and Counsellor employees."
+            );
+        }
+
+        if (request.getDesignationId() == null) {
+            throw HttpException.badRequest("Designation is required for Super Admin setup.");
+        }
+
+        Designation designation = designationRepository.findById(request.getDesignationId())
+                .orElseThrow(() -> HttpException.badRequest("Designation not found."));
+        String targetRole = designation.getRole() == null
+                ? null : designation.getRole().getRoleName();
+        if (!selectedRole.equalsIgnoreCase(targetRole)) {
+            throw HttpException.forbidden(
+                    "Choose a designation mapped to the selected " + selectedRole + " role."
+            );
+        }
+
+        if ("ADMIN".equals(selectedRole) && adminExists) {
+            throw HttpException.forbidden("The one allowed Admin employee has already been created.");
+        }
+        if ("COUNSELLOR".equals(selectedRole) && counsellorExists) {
+            throw HttpException.forbidden("The one allowed Counsellor employee has already been created.");
+        }
+    }
+
+    private void validateSuperAdminSetupDesignation(Long designationId) {
+        if (isNotSuperAdminAccount()) {
+            return;
+        }
+
+        boolean adminExists = !employeeRepository.findAllAdmins().isEmpty();
+        boolean counsellorExists = !employeeRepository.findAllCounsellors().isEmpty();
+
+        if (adminExists && counsellorExists) {
+            lockSuperAdminAccounts();
+            throw HttpException.forbidden(
+                    "Initial setup is complete. Super Admin has been locked; ask an Admin to unlock the account."
+            );
+        }
+
+        String selectedRole = getSelectedSetupRole();
+        if (!"ADMIN".equals(selectedRole) && !"COUNSELLOR".equals(selectedRole)) {
+            throw HttpException.forbidden(
+                    "Super Admin may only create the initial Admin and Counsellor employees."
+            );
+        }
+
+        if (designationId == null) {
+            throw HttpException.badRequest("Designation is required for Super Admin setup.");
+        }
+
+        Designation designation = designationRepository.findById(designationId)
+                .orElseThrow(() -> HttpException.badRequest("Designation not found."));
+        String targetRole = designation.getRole() == null
+                ? null : designation.getRole().getRoleName();
+        if (!selectedRole.equalsIgnoreCase(targetRole)) {
+            throw HttpException.forbidden(
+                    "Choose a designation mapped to the selected " + selectedRole + " role."
+            );
+        }
+
+        if ("ADMIN".equals(selectedRole) && adminExists) {
+            throw HttpException.forbidden("The one allowed Admin employee has already been created.");
+        }
+        if ("COUNSELLOR".equals(selectedRole) && counsellorExists) {
+            throw HttpException.forbidden("The one allowed Counsellor employee has already been created.");
+        }
+    }
+
+    private void lockSuperAdminAccountsIfSetupComplete() {
+        if (!employeeRepository.findAllAdmins().isEmpty()
+                && !employeeRepository.findAllCounsellors().isEmpty()) {
+            lockSuperAdminAccounts();
+        }
+    }
+
+    private void lockSuperAdminAccounts() {
+        java.util.Set<Long> processedUserIds = new java.util.HashSet<>();
+        for (String roleName : List.of("SUPER_ADMIN", "SUPERADMIN")) {
+            for (UserRole userRole : userRoleRepository.findByRole_RoleName(roleName)) {
+                User superAdminUser = userRole.getUser();
+                if (superAdminUser != null && superAdminUser.getUserId() != null
+                        && processedUserIds.add(superAdminUser.getUserId())) {
+                    superAdminUser.setIsLocked(true);
+                    userRepository.save(superAdminUser);
+                }
+            }
+        }
+    }
+
+    // =====================================================
     // CREATE EMPLOYEE
     // =====================================================
     @Override
@@ -1320,6 +1420,9 @@ public class EmployeeServiceImpl implements EmployeeService {
             CreateEmployeeRequest request,
             List<MultipartFile> documents
     ) {
+
+        // Enforce setup limits before creating any person/user records.
+        validateSuperAdminSetupEmployee(request);
 
         // =====================================
         // CHECK EMAIL DUPLICATION
@@ -1365,6 +1468,18 @@ public class EmployeeServiceImpl implements EmployeeService {
                 }
             }
         }
+
+        // Validate the official company login identifier before creating the person.
+        String normalizedWorkEmail = normalizeAndValidateWorkEmail(request.getWorkEmail());
+        if (employeeRepository.existsByWorkEmailIgnoreCase(normalizedWorkEmail)) {
+            throw new IllegalArgumentException(
+                    "This company email is already assigned to another employee."
+            );
+        }
+        request.setWorkEmail(normalizedWorkEmail);
+
+        // Admin-defined initial password (validated before anything is saved).
+        validateAdminPassword(request.getPassword(), request.getConfirmPassword());
 
         // =====================================
         // CREATE PERSON
@@ -1427,13 +1542,6 @@ public class EmployeeServiceImpl implements EmployeeService {
                 );
 
         // =====================================
-        // GENERATE TEMPORARY PASSWORD
-        // =====================================
-
-        String temporaryPassword =
-                PasswordGenerator.generatePassword(12);
-
-        // =====================================
         // CREATE USER
         // =====================================
 
@@ -1441,7 +1549,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 createUser(
                         person,
                         employee,
-                        temporaryPassword
+                        request.getPassword()
                 );
 
         // =====================================
@@ -1452,6 +1560,21 @@ public class EmployeeServiceImpl implements EmployeeService {
                 user,
                 employee
         );
+
+        // Notify the newly created employee to upload required documents.
+        // REMINDER is an existing notification type, so no DB enum migration is needed.
+        notificationRepository.save(
+                LeadNotification.builder()
+                        .employee(employee)
+                        .title("Upload Required Documents")
+                        .message("Please upload your Identity Proof and applicable Education Certificates. If you are an experienced employee, upload the Offer Letter and/or Experience Letter as required. Other professional certificates are optional.")
+                        .notificationType(NotificationType.REMINDER)
+                        .isRead(false)
+                        .build()
+        );
+
+        // Lock Super Admin immediately after one Admin and one Counsellor exist.
+        lockSuperAdminAccountsIfSetupComplete();
 
         // =====================================
         // ACTIVITY LOG
@@ -1470,23 +1593,6 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeActivityLogRepository.save(
                 activityLog
         );
-
-        // =====================================
-        // SEND LOGIN CREDENTIALS
-        // =====================================
-
-        String primaryEmail =
-                getPrimaryEmail(person);
-
-        if (primaryEmail != null &&
-                !primaryEmail.isBlank()) {
-
-            emailService.sendCredentialsEmail(
-                    primaryEmail,
-                    user.getUsername(),
-                    temporaryPassword
-            );
-        }
 
         // =====================================
         // RESPONSE
@@ -1519,6 +1625,17 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         Person person =
                 employee.getPerson();
+
+        // Snapshot organizational values before applying the update.
+        String previousDepartment = employee.getDepartment() != null
+                ? employee.getDepartment().getDepartmentName() : null;
+        Designation previousDesignationEntity = employee.getDesignation();
+        String previousDesignation = previousDesignationEntity != null
+                ? previousDesignationEntity.getDesignationName() : null;
+        String previousOrganizationalLevel = getDesignationLevelValue(previousDesignationEntity);
+        String previousRole = previousDesignationEntity != null
+                && previousDesignationEntity.getRole() != null
+                ? previousDesignationEntity.getRole().getRoleName() : null;
 
 
         // =================================================
@@ -1680,12 +1797,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         );
 
 
-        if (request.getIsMarried() != null) {
 
-            employee.setIsMarried(
-                    request.getIsMarried()
-            );
-        }
 
 
         if (request.getDepartmentId() != null) {
@@ -1779,24 +1891,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
 
 
-        // =================================================
-        // SHIFT
-        // =================================================
 
-        if (request.getShiftId() != null) {
-
-            employee.setShift(
-                    shiftRepository
-                            .findById(
-                                    request.getShiftId()
-                            )
-                            .orElseThrow(() ->
-                                    new RuntimeException(
-                                            "Shift not found"
-                                    )
-                            )
-            );
-        }
 
 
         // =================================================
@@ -1884,16 +1979,11 @@ public class EmployeeServiceImpl implements EmployeeService {
 // UPDATE USER ROLE
 // =================================================
 
-        User user =
-                userRepository
-                        .findByPersonPersonId(
-                                person.getPersonId()
-                        )
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "User not found"
-                                )
-                        );
+        User user = employee.getWorkEmail() == null
+                ? userRepository.findEmployeeAccountByPersonPersonId(employee.getPersonId())
+                .orElseThrow(() -> new RuntimeException("Employee login account not found"))
+                : userRepository.findByUsername(employee.getWorkEmail())
+                .orElseThrow(() -> new RuntimeException("Employee login account not found"));
 
         if (designation != null &&
                 designation.getRole() != null) {
@@ -1903,23 +1993,8 @@ public class EmployeeServiceImpl implements EmployeeService {
                     updatedEmployee
             );
         }
-        // =================================================
-        // UPDATE USERNAME
-        // =================================================
-
-        String email =
-                getPrimaryEmail(person);
-
-
-        if (email != null &&
-                !email.isBlank()) {
-
-            user.setUsername(
-                    email.trim()
-            );
-
-            userRepository.save(user);
-        }
+        // Company login ID is immutable during ordinary employee profile updates.
+        // Personal email remains in person_contacts and must never replace username.
 
         User currentUser =
                 currentUserService.getCurrentUser();
@@ -1936,6 +2011,32 @@ public class EmployeeServiceImpl implements EmployeeService {
                                         "Authenticated user is not an employee"
                                 )
                         );
+
+        // Automatically record only organizational values that changed.
+        saveEmployeeUpdateHistory(
+                updatedEmployee, changedBy, "Department",
+                previousDepartment,
+                updatedEmployee.getDepartment() != null
+                        ? updatedEmployee.getDepartment().getDepartmentName() : null
+        );
+        saveEmployeeUpdateHistory(
+                updatedEmployee, changedBy, "Designation",
+                previousDesignation,
+                updatedEmployee.getDesignation() != null
+                        ? updatedEmployee.getDesignation().getDesignationName() : null
+        );
+        saveEmployeeUpdateHistory(
+                updatedEmployee, changedBy, "Organizational Level",
+                previousOrganizationalLevel,
+                getDesignationLevelValue(updatedEmployee.getDesignation())
+        );
+        saveEmployeeUpdateHistory(
+                updatedEmployee, changedBy, "Role",
+                previousRole,
+                updatedEmployee.getDesignation() != null
+                        && updatedEmployee.getDesignation().getRole() != null
+                        ? updatedEmployee.getDesignation().getRole().getRoleName() : null
+        );
 
         EmployeeActivityLog activityLog =
                 EmployeeActivityLog.builder()
@@ -2004,6 +2105,80 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
 
+    private String getDesignationLevelValue(Designation designation) {
+        if (designation == null) {
+            return null;
+        }
+        if (designation.getOrganizationalLevel() != null) {
+            return designation.getOrganizationalLevel().getLevelCode();
+        }
+        return designation.getDesignationLevel();
+    }
+
+    private void saveEmployeeUpdateHistory(
+            Employee employee,
+            Employee changedBy,
+            String fieldName,
+            String previousValue,
+            String updatedValue
+    ) {
+        if (Objects.equals(previousValue, updatedValue)) {
+            return;
+        }
+
+        employeeUpdateHistoryRepository.save(
+                EmployeeUpdateHistory.builder()
+                        .employee(employee)
+                        .fieldName(fieldName)
+                        .previousValue(previousValue)
+                        .updatedValue(updatedValue)
+                        .changedBy(changedBy)
+                        // Store the audit timestamp explicitly in UTC, matching UtcDateTime
+                        // used by the rest of this application.
+                        .changedAt(UtcDateTime.now())
+                        .build()
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EmployeeUpdateHistoryResponse> getEmployeeUpdateHistory(Long personId) {
+        if (!employeeRepository.existsById(personId)) {
+            throw new EmployeeNotFoundException("Employee not found");
+        }
+
+        return employeeUpdateHistoryRepository
+                .findHistoryByEmployeePersonId(personId)
+                .stream()
+                .map(history -> {
+                    Employee changedBy = history.getChangedBy();
+                    String changedByName = null;
+
+                    if (changedBy != null && changedBy.getPerson() != null) {
+                        var actor = changedBy.getPerson();
+                        changedByName = Stream.of(
+                                        actor.getFirstName(),
+                                        actor.getMiddleName(),
+                                        actor.getLastName()
+                                )
+                                .filter(Objects::nonNull)
+                                .filter(value -> !value.isBlank())
+                                .collect(Collectors.joining(" "));
+                    }
+
+                    return EmployeeUpdateHistoryResponse.builder()
+                            .historyId(history.getHistoryId())
+                            .fieldName(history.getFieldName())
+                            .previousValue(history.getPreviousValue())
+                            .updatedValue(history.getUpdatedValue())
+                            .changedAt(history.getChangedAt())
+                            .changedByName(changedByName)
+                            .build();
+                })
+                .toList();
+    }
+
+
     // =====================================================
     // GET EMPLOYEE BY ID
     // =====================================================
@@ -2039,6 +2214,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .employeeCode(
                         employee.getEmployeeCode()
                 )
+                .workEmail(employee.getWorkEmail())
 
                 .joiningDate(
                         employee.getJoiningDate()
@@ -2052,9 +2228,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                         employee.getEmploymentType()
                 )
 
-                .isMarried(
-                        employee.getIsMarried()
-                )
+
 
 
                 // =====================================
@@ -2064,17 +2238,17 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .fullName(
                         person != null
                                 ? Stream.of(
-                                person.getFirstName(),
-                                person.getMiddleName(),
-                                person.getLastName()
-                        )
-                                  .filter(Objects::nonNull)
-                                  .filter(name ->
-                                          !name.isBlank()
-                                  )
-                                  .collect(
-                                          Collectors.joining(" ")
-                                  )
+                                        person.getFirstName(),
+                                        person.getMiddleName(),
+                                        person.getLastName()
+                                )
+                                .filter(Objects::nonNull)
+                                .filter(name ->
+                                        !name.isBlank()
+                                )
+                                .collect(
+                                        Collectors.joining(" ")
+                                )
                                 : null
                 )
 
@@ -2177,84 +2351,72 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .departmentId(
                         employee.getDepartment() != null
                                 ? employee.getDepartment()
-                                  .getDepartmentId()
+                                .getDepartmentId()
                                 : null
                 )
 
                 .departmentName(
                         employee.getDepartment() != null
                                 ? employee.getDepartment()
-                                  .getDepartmentName()
+                                .getDepartmentName()
                                 : null
                 )
 
                 .designationId(
                         employee.getDesignation() != null
                                 ? employee.getDesignation()
-                                  .getDesignationId()
+                                .getDesignationId()
                                 : null
                 )
 
                 .designationName(
                         employee.getDesignation() != null
                                 ? employee.getDesignation()
-                                  .getDesignationName()
+                                .getDesignationName()
                                 : null
                 )
 
                 .employeeStatusId(
                         employee.getEmployeeStatus() != null
                                 ? employee.getEmployeeStatus()
-                                  .getEmployeeStatusId()
+                                .getEmployeeStatusId()
                                 : null
                 )
 
                 .employeeStatus(
                         employee.getEmployeeStatus() != null
                                 ? employee.getEmployeeStatus()
-                                  .getStatusName()
+                                .getStatusName()
                                 : null
                 )
 
                 .workModeId(
                         employee.getWorkMode() != null
                                 ? employee.getWorkMode()
-                                  .getModeId()
+                                .getModeId()
                                 : null
                 )
 
                 .workMode(
                         employee.getWorkMode() != null
                                 ? employee.getWorkMode()
-                                  .getModeName()
+                                .getModeName()
                                 : null
                 )
 
-                .shiftId(
-                        employee.getShift() != null
-                                ? employee.getShift()
-                                  .getShiftId()
-                                : null
-                )
 
-                .shiftName(
-                        employee.getShift() != null
-                                ? employee.getShift()
-                                  .getShiftName()
-                                : null
-                )
 
                 .locationId(
                         employee.getLocation() != null
                                 ? employee.getLocation()
-                                  .getLocationId()
+                                .getLocationId()
                                 : null
                 )
 
                 .locationName(
                         employee.getLocation() != null
                                 ? employee.getLocation()
-                                  .getLocationName()
+                                .getLocationName()
                                 : null
                 )
 
@@ -2319,23 +2481,14 @@ public class EmployeeServiceImpl implements EmployeeService {
                         .findAllWithPerson();
 
 
-        Map<Long, User> userMap =
+        Map<String, User> employeeUserMap =
                 users.stream()
-
-                        .filter(user ->
-                                user.getPerson() != null
-                        )
-
-                        .collect(
-                                Collectors.toMap(
-                                        user ->
-                                                user.getPerson()
-                                                        .getPersonId(),
-
-                                        user -> user
-                                )
-                        );
-
+                        .filter(user -> user.getUsername() != null)
+                        .collect(Collectors.toMap(
+                                user -> user.getUsername().trim().toLowerCase(Locale.ROOT),
+                                user -> user,
+                                (first, ignored) -> first
+                        ));
 
         List<EmployeeResponse> responseList =
                 new ArrayList<>();
@@ -2348,12 +2501,9 @@ public class EmployeeServiceImpl implements EmployeeService {
                     employee.getPerson();
 
 
-            User user =
-                    person != null
-                            ? userMap.get(
-                            person.getPersonId()
-                    )
-                            : null;
+            User user = employee.getWorkEmail() == null
+                    ? userRepository.findEmployeeAccountByPersonPersonId(employee.getPersonId()).orElse(null)
+                    : employeeUserMap.get(employee.getWorkEmail().trim().toLowerCase(Locale.ROOT));
 
 
             EmployeeResponse response =
@@ -2366,24 +2516,25 @@ public class EmployeeServiceImpl implements EmployeeService {
                             .employeeCode(
                                     employee.getEmployeeCode()
                             )
+                            .workEmail(employee.getWorkEmail())
 
                             .fullName(
                                     person != null
                                             ? Stream.of(
-                                            person.getFirstName(),
-                                            person.getMiddleName(),
-                                            person.getLastName()
-                                    )
-                                              .filter(
-                                                      Objects::nonNull
-                                              )
-                                              .filter(
-                                                      name ->
-                                                      !name.isBlank()
-                                              )
-                                              .collect(
-                                                      Collectors.joining(" ")
-                                              )
+                                                    person.getFirstName(),
+                                                    person.getMiddleName(),
+                                                    person.getLastName()
+                                            )
+                                            .filter(
+                                                    Objects::nonNull
+                                            )
+                                            .filter(
+                                                    name ->
+                                                    !name.isBlank()
+                                            )
+                                            .collect(
+                                                    Collectors.joining(" ")
+                                            )
                                             : null
                             )
 
@@ -2422,14 +2573,14 @@ public class EmployeeServiceImpl implements EmployeeService {
                             .departmentName(
                                     employee.getDepartment() != null
                                             ? employee.getDepartment()
-                                              .getDepartmentName()
+                                            .getDepartmentName()
                                             : null
                             )
 
                             .designationName(
                                     employee.getDesignation() != null
                                             ? employee.getDesignation()
-                                              .getDesignationName()
+                                            .getDesignationName()
                                             : null
                             )
 
@@ -2440,28 +2591,22 @@ public class EmployeeServiceImpl implements EmployeeService {
                             .employeeStatus(
                                     employee.getEmployeeStatus() != null
                                             ? employee.getEmployeeStatus()
-                                              .getStatusName()
+                                            .getStatusName()
                                             : null
                             )
 
                             .workMode(
                                     employee.getWorkMode() != null
                                             ? employee.getWorkMode()
-                                              .getModeName()
+                                            .getModeName()
                                             : null
                             )
 
-                            .shiftName(
-                                    employee.getShift() != null
-                                            ? employee.getShift()
-                                              .getShiftName()
-                                            : null
-                            )
 
                             .locationName(
                                     employee.getLocation() != null
                                             ? employee.getLocation()
-                                              .getLocationName()
+                                            .getLocationName()
                                             : null
                             )
 
@@ -2482,6 +2627,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                                             ? user.getUserId()
                                             : null
                             )
+                            .generatedUsername(user != null ? user.getUsername() : null)
 
                             .build();
 
@@ -2517,19 +2663,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         // =====================================================
 
         if (person != null) {
+            User employeeUser = employee.getWorkEmail() == null
+                    ? userRepository.findEmployeeAccountByPersonPersonId(person.getPersonId()).orElse(null)
+                    : userRepository.findByUsername(employee.getWorkEmail()).orElse(null);
 
-            userRepository
-                    .findByPersonPersonId(person.getPersonId())
-                    .ifPresent(user -> {
-
-                        // First delete user_roles
-                        userRoleRepository.deleteByUserUserId(
-                                user.getUserId()
-                        );
-
-                        // Then delete user
-                        userRepository.delete(user);
-                    });
+            if (employeeUser != null) {
+                userRoleRepository.deleteByUserUserId(employeeUser.getUserId());
+                userRepository.delete(employeeUser);
+            }
         }
 
         // =====================================================
@@ -2539,10 +2680,11 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeRepository.delete(employee);
 
         // =====================================================
-        // DELETE PERSON
-        // =====================================================
-
-        if (person != null) {
+        // Do not delete the shared person record when another login or
+        // student application still belongs to this person.
+        if (person != null
+                && !userRepository.existsByPersonPersonId(person.getPersonId())
+                && !studentApplicationRepository.existsById(person.getPersonId())) {
             personRepository.delete(person);
         }
     }
@@ -2713,6 +2855,10 @@ public class EmployeeServiceImpl implements EmployeeService {
                             visa.getEadType()
                     );
 
+                    dto.setOtherEadType(
+                            visa.getOtherEadType()
+                    );
+
                     dto.setVisaExpiryDate(
                             visa.getVisaExpiryDate()
                     );
@@ -2754,9 +2900,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                             document.getDocumentType()
                     );
 
-                    dto.setDocumentNumber(
-                            document.getDocumentNumber()
-                    );
+
 
                     dto.setFileName(
                             document.getFileName()
@@ -3083,7 +3227,6 @@ public class EmployeeServiceImpl implements EmployeeService {
         // VERY IMPORTANT:
         //
         // Agar generated employee code already database
-        // mein hai, next code try karo.
         //
         // =================================================
 
@@ -3508,6 +3651,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         return getEmployeeById(personId);
     }
 
+
     private void updateDocuments(
             Person person,
             List<PersonDocumentDto> documents,
@@ -3536,22 +3680,16 @@ public class EmployeeServiceImpl implements EmployeeService {
 
             if (dto.getPersonDocumentId() != null) {
 
-                document =
-                        personDocumentRepository
-                                .findById(
-                                        dto.getPersonDocumentId()
+                document = personDocumentRepository
+                        .findById(dto.getPersonDocumentId())
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Document not found: " +
+                                                dto.getPersonDocumentId()
                                 )
-                                .orElseThrow(() ->
-                                        new RuntimeException(
-                                                "Document not found: " +
-                                                        dto.getPersonDocumentId()
-                                        )
-                                );
+                        );
 
-                // =================================================
                 // SECURITY CHECK
-                // =================================================
-
                 if (!document.getPerson()
                         .getPersonId()
                         .equals(person.getPersonId())) {
@@ -3561,34 +3699,20 @@ public class EmployeeServiceImpl implements EmployeeService {
                     );
                 }
 
-            }
+            } else {
 
-            // =====================================================
-            // NEW DOCUMENT
-            // =====================================================
-
-            else {
-
+                // NEW DOCUMENT
                 document = new PersonDocument();
-
                 document.setPerson(person);
             }
 
-            // =====================================================
-            // DOCUMENT INFORMATION
-            // =====================================================
-
-            document.setDocumentType(
-                    dto.getDocumentType().trim()
-            );
-
-            document.setDocumentNumber(
-                    dto.getDocumentNumber()
-            );
+            document.setDocumentType(dto.getDocumentType().trim());
 
             // =====================================================
-            // FILE
+            // S3 FILE UPLOAD
             // =====================================================
+
+            String newStorageKey = null;
 
             if (files != null && i < files.size()) {
 
@@ -3596,51 +3720,42 @@ public class EmployeeServiceImpl implements EmployeeService {
 
                 if (file != null && !file.isEmpty()) {
 
-                    try {
+                    newStorageKey = fileStorageService.upload(
+                            file,
+                            "employee-documents/" + person.getPersonId()
+                    );
 
-                        // -----------------------------------------
-                        // Store ACTUAL FILE in MySQL
-                        // -----------------------------------------
-
-                        document.setFileData(
-                                file.getBytes()
-                        );
-
-                        // -----------------------------------------
-                        // Store metadata
-                        // -----------------------------------------
-
-                        document.setFileName(
-                                file.getOriginalFilename()
-                        );
-
-                        document.setContentType(
-                                file.getContentType()
-                        );
-
-                        document.setFileSize(
-                                file.getSize()
-                        );
-
-                    } catch (IOException e) {
-
-                        throw new RuntimeException(
-                                "Failed to read document file",
-                                e
-                        );
-                    }
+                    document.setStorageKey(newStorageKey);
+                    document.setFileName(file.getOriginalFilename());
+                    document.setContentType(file.getContentType());
+                    document.setFileSize(file.getSize());
                 }
             }
 
             // =====================================================
-            // SAVE
+            // SAVE DOCUMENT METADATA
             // =====================================================
 
-            personDocumentRepository.save(
-                    document
-            );
+            try {
+
+                personDocumentRepository.save(document);
+
+            } catch (RuntimeException ex) {
+
+                // Remove newly uploaded S3 object if DB save fails.
+                if (newStorageKey != null) {
+                    try {
+                        fileStorageService.delete(newStorageKey);
+                    } catch (RuntimeException cleanupException) {
+                        ex.addSuppressed(cleanupException);
+                    }
+                }
+
+                throw ex;
+            }
         }
     }
+
     // =====================================================
 // CREATE EMPLOYEE FROM EXISTING APPLICATION PERSON
 // =====================================================
@@ -3649,13 +3764,14 @@ public class EmployeeServiceImpl implements EmployeeService {
     public EmployeeResponse createEmployeeFromApplication(
             Long personId,
             String employeeCode,
+            String workEmail,
             LocalDate joiningDate,
             Long departmentId,
             Long designationId,
             String employmentType,
             Long employeeStatusId,
             Long workModeId,
-            Long shiftId,
+
             Long locationId,
             LocalDate probationEndDate
     ) {
@@ -3684,8 +3800,14 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new RuntimeException("Employment Type is required");
         }
 
-        if (employeeStatusId == null) {
-            throw new RuntimeException("Employee Status is required");
+        // Apply the one-time Super Admin setup guard to application enrollment too.
+        validateSuperAdminSetupDesignation(designationId);
+
+        String normalizedWorkEmail = normalizeAndValidateWorkEmail(workEmail);
+        if (employeeRepository.existsByWorkEmailIgnoreCase(normalizedWorkEmail)) {
+            throw new IllegalArgumentException(
+                    "This company email is already assigned to another employee."
+            );
         }
 
         // =====================================================
@@ -3731,41 +3853,28 @@ public class EmployeeServiceImpl implements EmployeeService {
                         );
 
         EmployeeStatusMaster employeeStatus =
-                employeeStatusRepository.findById(employeeStatusId)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Employee Status not found"
-                                )
-                        );
+                getEmployeeStatusOrDefaultActive(employeeStatusId);
 
         WorkMode workMode =
                 workModeId != null
                         ? workModeRepository.findById(workModeId)
-                          .orElseThrow(() ->
-                                       new RuntimeException(
-                                               "Work Mode not found"
-                                       )
-                          )
+                        .orElseThrow(() ->
+                                     new RuntimeException(
+                                             "Work Mode not found"
+                                     )
+                        )
                         : null;
 
-        Shift shift =
-                shiftId != null
-                        ? shiftRepository.findById(shiftId)
-                          .orElseThrow(() ->
-                                       new RuntimeException(
-                                               "Shift not found"
-                                       )
-                          )
-                        : null;
+
 
         Location location =
                 locationId != null
                         ? locationRepository.findById(locationId)
-                          .orElseThrow(() ->
-                                       new RuntimeException(
-                                               "Location not found"
-                                       )
-                          )
+                        .orElseThrow(() ->
+                                     new RuntimeException(
+                                             "Location not found"
+                                     )
+                        )
                         : null;
 
         // =====================================================
@@ -3780,7 +3889,7 @@ public class EmployeeServiceImpl implements EmployeeService {
             String nationality =
                     person.getNationality() != null
                             ? person.getNationality()
-                              .getNationalityName()
+                            .getNationalityName()
                             : null;
 
             finalEmployeeCode =
@@ -3805,16 +3914,17 @@ public class EmployeeServiceImpl implements EmployeeService {
                 Employee.builder()
                         .person(person)
                         .employeeCode(finalEmployeeCode)
+                        .workEmail(normalizedWorkEmail)
                         .joiningDate(joiningDate)
                         .department(department)
                         .designation(designation)
                         .employmentType(employmentType.trim())
                         .employeeStatus(employeeStatus)
                         .workMode(workMode)
-                        .shift(shift)
+
                         .location(location)
                         .probationEndDate(probationEndDate)
-                        .isMarried(false)
+
                         .build();
 
         Employee savedEmployee =
@@ -3824,35 +3934,50 @@ public class EmployeeServiceImpl implements EmployeeService {
         // USER
         // =====================================================
 
-        User user =
-                userRepository
-                        .findByPersonPersonId(personId)
-                        .orElse(null);
+        // Temporary password: same generator as Student Invitations.
+        // Only the BCrypt hash is stored (createUser); the plain value lives
+        // in memory just long enough to build the encrypted notification.
+        String temporaryPassword =
+                com.lms_erp.common.util.PasswordGenerator.generateInvitationPassword();
 
-        String temporaryPassword = null;
-
-        if (user == null) {
-
-            temporaryPassword =
-                    PasswordGenerator.generatePassword(12);
-
-            user =
-                    createUser(
-                            person,
-                            savedEmployee,
-                            temporaryPassword
-                    );
-        }
+        User user = createUser(
+                person,
+                savedEmployee,
+                temporaryPassword
+        );
 
         // =====================================================
         // ASSIGN DESIGNATION ROLE
         // =====================================================
 
-        Role role =
-                assignRole(
-                        user,
-                        savedEmployee
-                );
+        assignRole(
+                user,
+                savedEmployee
+        );
+
+        // Notify employees created through the existing-application conversion flow too.
+        // REMINDER is already supported by the current notification schema.
+        notificationRepository.save(
+                LeadNotification.builder()
+                        .employee(savedEmployee)
+                        .title("Upload Required Documents")
+                        .message("Please upload your Identity Proof and applicable Education Certificates. If you are an experienced employee, upload the Offer Letter and/or Experience Letter as required. Other professional certificates are optional.")
+                        .notificationType(NotificationType.REMINDER)
+                        .isRead(false)
+                        .build()
+        );
+
+        // Deliver the credentials to the person's ORIGINAL (student) login via the
+        // existing in-app notification mechanism. Password is stored encrypted only.
+        createEmployeeCredentialNotification(
+                person,
+                user,
+                normalizedWorkEmail,
+                temporaryPassword
+        );
+
+        // Lock Super Admin after both the initial Admin and Counsellor exist.
+        lockSuperAdminAccountsIfSetupComplete();
 
         // =====================================================
         // ACTIVITY LOG
@@ -3873,27 +3998,6 @@ public class EmployeeServiceImpl implements EmployeeService {
         );
 
         // =====================================================
-        // SEND LOGIN CREDENTIALS
-        // Only when a new User was created
-        // =====================================================
-
-        if (temporaryPassword != null) {
-
-            String primaryEmail =
-                    getPrimaryEmail(person);
-
-            if (primaryEmail != null &&
-                    !primaryEmail.isBlank()) {
-
-                emailService.sendCredentialsEmail(
-                        primaryEmail,
-                        user.getUsername(),
-                        temporaryPassword
-                );
-            }
-        }
-
-        // =====================================================
         // RESPONSE
         // =====================================================
 
@@ -3902,4 +4006,51 @@ public class EmployeeServiceImpl implements EmployeeService {
         );
     }
 
+
+    // =====================================================
+    // EMPLOYEE CREDENTIAL NOTIFICATION
+    // =====================================================
+    // Recipient = the person's original (student/personal-email) login, i.e.
+    // recipientPersonId with no employee link. entityId = the NEW employee
+    // user id, so it can be removed precisely after the password change.
+    private void createEmployeeCredentialNotification(
+            Person person,
+            User employeeUser,
+            String workEmail,
+            String temporaryPassword
+    ) {
+        if (notificationRepository.existsByEntityTypeAndEntityId(
+                "EMPLOYEE_CREDENTIALS",
+                employeeUser.getUserId()
+        )) {
+            return;
+        }
+
+        String message =
+                "Employee Work Email: " + workEmail + "\n"
+                        + "Temporary password: " + temporaryPassword + "\n"
+                        + "Copy these credentials and log in to the Employee Dashboard. "
+                        + "You must change this temporary password on your first login.";
+
+        notificationRepository.save(
+                LeadNotification.builder()
+                        .recipientPersonId(person.getPersonId())
+                        .entityType("EMPLOYEE_CREDENTIALS")
+                        .entityId(employeeUser.getUserId())
+                        .title("Employee Login Credentials")
+                        .message(employeeCredentialCryptoService.encryptPasswordInMessage(message))
+                        .notificationType(NotificationType.REMINDER)
+                        .isRead(false)
+                        .build()
+        );
+    }
+
+    private CountryMaster resolveAddressCountry(String countryName) {
+        if (countryName == null || countryName.isBlank()) {
+            throw new IllegalArgumentException("Address country is required.");
+        }
+        return countryMasterRepository.findByCountryNameIgnoreCase(countryName.trim())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Country not found in country_master: " + countryName));
+    }
 }

@@ -3,7 +3,7 @@ import StudentLayout from "../layouts/StudentLayout";
 import studentService from "../services/studentService";
 import contractService from "../services/contractService";
 import api from "../../api/axios";
-
+import { formatUtcDate } from "../../shared/utils/formatDate";
 const BASIC_CONTRACT_FILE = "student-contract.pdf";
 
 export default function StudentContract() {
@@ -403,8 +403,9 @@ export default function StudentContract() {
                                     color: "#666"
                                 }}
                             >
-                                Signed:{" "}
-                                {new Date(contract.signedAt).toLocaleDateString()}
+                            {contract.signedAt
+    ? formatUtcDate(contract.signedAt)
+    : "—"}
                             </span>
                         )}
                     </div>

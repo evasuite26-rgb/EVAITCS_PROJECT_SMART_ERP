@@ -1,44 +1,25 @@
 import { Outlet } from "react-router-dom";
 
 import Sidebar from "../shared/components/Sidebar";
-
 import Navbar from "../shared/components/Navbar";
 
-// =====================================
-// LEAD STYLES
-// =====================================
-
 import "../lead/styles/lead.css";
-
-// =====================================
-// EMPLOYEE STYLES
-// =====================================
-
 import "../employee/styles/employee.css";
 
-// import "../attendance/styles/attendance.css";
-
-
-
-function AdminLayout() {
-
+// Added by Shweta - 2026-11-24
+// Shared shell for Admin and Management workspaces.
+function AdminLayout({ role = "ADMIN" }) {
     return (
-
         <div className="layout">
-  <Sidebar role="ADMIN" />
-    <div className="main-content">
+            <Sidebar role={role} />
 
+            <div className="main-content">
                 <Navbar />
 
-             
                 <div className="page-content">
-
                     <Outlet />
-
                 </div>
-
             </div>
-
         </div>
     );
 }

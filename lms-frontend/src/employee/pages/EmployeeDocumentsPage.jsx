@@ -402,9 +402,7 @@ function EmployeeDocumentsPage() {
                             File Name
                         </th>
 
-                        <th>
-                            Document Number
-                        </th>
+                      
 
                         <th>
                             Action
@@ -462,17 +460,6 @@ function EmployeeDocumentsPage() {
                                             "-"
 
                                         )}
-
-                                    </td>
-
-                                    {/* ========================================= */}
-                                    {/* DOCUMENT NUMBER */}
-                                    {/* ========================================= */}
-
-                                    <td>
-
-                                        {doc.documentNumber ||
-                                            "-"}
 
                                     </td>
 

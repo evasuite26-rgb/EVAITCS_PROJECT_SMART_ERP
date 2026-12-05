@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import studentService from "../services/studentService";
 import StudentLayout from "../layouts/StudentLayout";
 import api from "../../api/axios";
-
+import studentPolicyService from "../services/studentPolicyService";
 import {
     UserRound,
     ShieldCheck,
@@ -11,25 +11,19 @@ import {
     FileText,
     ChevronDown,
     ChevronUp,
-    ExternalLink
+    ExternalLink,
+    MapPin,
+    Users
 } from "lucide-react";
 
-
 function StudentApplicationPage() {
-
     const [app, setApp] = useState({});
     const [student, setStudent] = useState({});
-
-    // Only one section can stay open at a time
     const [openSection, setOpenSection] = useState(null);
-
-
-    // =========================================================
-    // FETCH APPLICATION + STUDENT
-    // =========================================================
+    const [policyDocs, setPolicyDocs] = useState([]);
+    const [policyLoadError, setPolicyLoadError] = useState("");
 
     useEffect(() => {
-
         const email = localStorage.getItem("email");
 
         studentService
@@ -41,7 +35,6 @@ function StudentApplicationPage() {
                 console.log("Dashboard Error:", err);
             });
 
-
         studentService
             .getApplication(email)
             .then(res => {
@@ -52,28 +45,34 @@ function StudentApplicationPage() {
                 console.log("Application Error:", err);
             });
 
+        // Added by Shweta - 2026-12-04
+        studentPolicyService
+            .getActivePolicies()
+            .then(response => {
+                const data =
+                    response.data?.policies || response.data;
+
+                setPolicyDocs(
+                    Array.isArray(data) ? data : []
+                );
+            })
+            .catch(error => {
+                console.error(
+                    "Application policy loading failed:",
+                    error
+                );
+
+                setPolicyLoadError(
+                    "Policy documents could not be loaded."
+                );
+            });
     }, []);
 
-
-    // =========================================================
-    // ACCORDION
-    // =========================================================
-
-    const toggleSection = (section) => {
-
-        setOpenSection(prev =>
-            prev === section ? null : section
-        );
-
+    const toggleSection = section => {
+        setOpenSection(prev => prev === section ? null : section);
     };
 
-
-    // =========================================================
-    // PHONE FORMAT
-    // =========================================================
-
-    const formatPhoneNumber = (value) => {
-
+    const formatPhoneNumber = value => {
         if (!value) return "N/A";
 
         const numeric = String(value).replace(/\D/g, "");
@@ -85,30 +84,39 @@ function StudentApplicationPage() {
         return `${numeric.slice(0, 3)}-${numeric.slice(3, 6)}-${numeric.slice(6, 10)}`;
     };
 
+    const formatDocumentType = value => {
+        if (!value) return "Document";
 
-    // =========================================================
-    // DOCUMENT VIEW
-    // =========================================================
+        return String(value)
+            .replaceAll("_", " ")
+            .toLowerCase()
+            .replace(/\b\w/g, char => char.toUpperCase());
+    };
 
-    const handleViewDocument = async (documentPath) => {
+    const handleViewDocument = async document => {
+        const personDocumentId = document?.personDocumentId;
 
-        if (!documentPath) {
-            alert("Document not available.");
+        if (!personDocumentId) {
+            alert("Document file is not available.");
             return;
         }
 
         try {
-
-            const response = await api.get(documentPath, {
-                responseType: "blob",
-            });
-
-            const blob = new Blob(
-                [response.data],
+            const response = await api.get(
+                `/api/person-documents/${personDocumentId}/file`,
                 {
-                    type: response.headers["content-type"],
+                    responseType: "blob"
                 }
             );
+
+            const contentType =
+                response.headers?.["content-type"] ||
+                document?.contentType ||
+                "application/octet-stream";
+
+            const blob = new Blob([response.data], {
+                type: contentType
+            });
 
             const blobUrl = window.URL.createObjectURL(blob);
 
@@ -120,63 +128,104 @@ function StudentApplicationPage() {
 
             setTimeout(() => {
                 window.URL.revokeObjectURL(blobUrl);
-            }, 10000);
-
+            }, 60000);
         } catch (error) {
+            console.error("Document View Error:", error);
 
-            console.error(
-                "Document View Error:",
-                error
-            );
+            if (
+                error.response?.status === 401 ||
+                error.response?.status === 403
+            ) {
+                alert("You are not authorized to view this document.");
+                return;
+            }
+
+            if (error.response?.status === 404) {
+                alert("Document file was not found.");
+                return;
+            }
 
             alert("Unable to open document.");
-
         }
     };
 
-
-    // =========================================================
-    // BASIC VALUES FOR SUMMARY
-    // =========================================================
-
     const fullName =
         `${app.firstName || ""} ${app.middleName || ""} ${app.lastName || ""}`
+            .replace(/\s+/g, " ")
             .trim() || "N/A";
 
+    const addresses = Array.isArray(app?.addresses)
+        ? app.addresses
+        : [];
+
+    const visas = Array.isArray(app?.visas)
+        ? app.visas
+        : [];
+
+    const educations = Array.isArray(app?.educations)
+        ? app.educations
+        : [];
+
+    const experiences = Array.isArray(app?.experiences)
+        ? app.experiences
+        : [];
+
+    const emergencyContacts = Array.isArray(app?.emergencyContacts)
+        ? app.emergencyContacts
+        : [];
+
+    const documents = Array.isArray(app?.documents)
+        ? app.documents
+        : [];
+
+    const hasLegacyVisa =
+        app?.visaType ||
+        app?.visaTypeName ||
+        app?.eadType ||
+        app?.eadTypeName ||
+        app?.otherEadType ||
+        app?.visaExpiryDate;
+
+    const visaRecords = visas.length > 0
+        ? visas
+        : hasLegacyVisa
+            ? [{
+                visaTypeName: app.visaTypeName,
+                visaType: app.visaType,
+                eadTypeName: app.eadTypeName,
+                eadType: app.eadType,
+                otherEadType: app.otherEadType,
+                visaExpiryDate: app.visaExpiryDate
+            }]
+            : [];
+
+    const primaryVisa = visaRecords[0] || {};
 
     const visaName =
-        app.visaTypeName ||
-        app.visaType ||
+        primaryVisa?.visaTypeName ||
+        primaryVisa?.visaType ||
+        app?.visaTypeName ||
+        app?.visaType ||
         "N/A";
 
-
-    // EAD TYPE
-    // Supports both possible backend field names
     const eadType =
-        app.eadTypeName ||
-        app.eadType ||
+        primaryVisa?.eadTypeName ||
+        primaryVisa?.eadType ||
+        app?.eadTypeName ||
+        app?.eadType ||
         "N/A";
 
+    const visaExpiryDate =
+        primaryVisa?.visaExpiryDate ||
+        app?.visaExpiryDate ||
+        null;
 
-    const educationCount =
-        app.educations?.length || 0;
-
-
-    const experienceCount =
-        app.experiences?.length || 0;
-
-
-    const documentCount =
-        [
-            app.resume,
-            app.idProof,
-            app.transcript
-        ].filter(Boolean).length;
-
-
-    // =========================================================
-    // APPLICATION STATUS FORMAT
-    // =========================================================
+    const educationCount = educations.length;
+    const experienceCount = experiences.length;
+    const addressCount = addresses.length;
+    const emergencyContactCount = emergencyContacts.length;
+    const documentCount = documents.length;
+    const visaCount = visaRecords.length;
 
     const formattedStatus = app.applicationStage
         ? String(app.applicationStage)
@@ -185,72 +234,33 @@ function StudentApplicationPage() {
             .replace(/\b\w/g, char => char.toUpperCase())
         : null;
 
-
-    // =========================================================
-    // RENDER
-    // =========================================================
-
     return (
-
         <StudentLayout student={student}>
+            <div
+                className="application-main-container"
+                style={{ marginTop: "10px" }}
+            >
+                <div className="student-application-page">
+                    <div className="application-page-header">
+                        <div className="application-header-left">
+                            <div className="application-eyebrow">
+                                APPLICATION
+                            </div>
 
-             <div className="application-main-container" style={{marginTop:"10 px"}}>
+                            <h1>My Application</h1>
 
-            <div className="student-application-page">
-
-
-                {/* =================================================
-                    PAGE HEADER
-                ================================================= */}
-
-                <div className="application-page-header">
-
-                    <div className="application-header-left">
-
-                        <div className="application-eyebrow">
-                            APPLICATION
+                            <p>
+                                Overview of your application details
+                            </p>
                         </div>
 
-                        <h1>
-                            My Application
-                        </h1>
-
-                        <p>
-                            Overview of your application details
-                        </p>
-
+                        {formattedStatus && (
+                            <div className="application-status">
+                                <span>Application Status</span>
+                                <strong>{formattedStatus}</strong>
+                            </div>
+                        )}
                     </div>
-
-
-                    {formattedStatus && (
-
-                        <div className="application-status">
-
-                            <span>
-                                Application Status
-                            </span>
-
-                            <strong>
-                                {formattedStatus}
-                            </strong>
-
-                        </div>
-
-                    )}
-
-                </div>
-
-
-                {/* =================================================
-                    MAIN APPLICATION CONTAINER
-                ================================================= */}
-
-               
-
-
-                    {/* =================================================
-                        1. PERSONAL INFORMATION
-                    ================================================= */}
 
                     <div
                         className={`application-section ${
@@ -259,30 +269,23 @@ function StudentApplicationPage() {
                                 : ""
                         }`}
                     >
-
                         <button
                             type="button"
                             className="application-section-header"
-                            onClick={() =>
-                                toggleSection("personal")
-                            }
+                            onClick={() => toggleSection("personal")}
                         >
-
                             <div className="section-header-left">
-
                                 <div className="section-icon">
-                                    <UserRound size={21} strokeWidth={2} />
+                                    <UserRound
+                                        size={21}
+                                        strokeWidth={2}
+                                    />
                                 </div>
 
-
                                 <div className="section-heading">
-
-                                    <h2>
-                                        Personal Information
-                                    </h2>
+                                    <h2>Personal Information</h2>
 
                                     <p>
-
                                         <span className="summary-primary">
                                             {fullName}
                                         </span>
@@ -292,7 +295,8 @@ function StudentApplicationPage() {
                                         </span>
 
                                         <span>
-                                            {app.email || "Email not available"}
+                                            {app.email ||
+                                                "Email not available"}
                                         </span>
 
                                         <span className="summary-dot">
@@ -301,173 +305,229 @@ function StudentApplicationPage() {
 
                                         <span>
                                             {app.phone
-                                                ? (
-                                                    app.phoneCountryCode
-                                                        ? `${app.phoneCountryCode} ${formatPhoneNumber(app.phone)}`
-                                                        : formatPhoneNumber(app.phone)
-                                                )
-                                                : "Phone not available"
-                                            }
+                                                ? app.phoneCountryCode
+                                                    ? `${app.phoneCountryCode} ${formatPhoneNumber(app.phone)}`
+                                                    : formatPhoneNumber(app.phone)
+                                                : "Phone not available"}
                                         </span>
-
                                     </p>
-
                                 </div>
-
                             </div>
 
-
                             <span className="accordion-arrow">
-
-                                {openSection === "personal"
-                                    ? <ChevronUp size={20} />
-                                    : <ChevronDown size={20} />
-                                }
-
+                                {openSection === "personal" ? (
+                                    <ChevronUp size={20} />
+                                ) : (
+                                    <ChevronDown size={20} />
+                                )}
                             </span>
-
                         </button>
 
-
                         {openSection === "personal" && (
-
                             <div className="application-section-content">
-
                                 <div className="details-grid personal-grid">
-
-
                                     <div className="detail-item">
-
-                                        <label>
-                                            Full Name
-                                        </label>
-
-                                        <p>
-                                            {fullName}
-                                        </p>
-
+                                        <label>First Name</label>
+                                        <p>{app.firstName || "N/A"}</p>
                                     </div>
 
+                                    <div className="detail-item">
+                                        <label>Middle Name</label>
+                                        <p>{app.middleName || "N/A"}</p>
+                                    </div>
 
                                     <div className="detail-item">
+                                        <label>Last Name</label>
+                                        <p>{app.lastName || "N/A"}</p>
+                                    </div>
 
-                                        <label>
-                                            Email Address
-                                        </label>
+                                    <div className="detail-item">
+                                        <label>Gender</label>
+                                        <p>{app.gender || "N/A"}</p>
+                                    </div>
 
+                                    <div className="detail-item">
+                                        <label>Birth Year</label>
+                                        <p>{app.birthYear || "N/A"}</p>
+                                    </div>
+
+                                    <div className="detail-item">
+                                        <label>Nationality</label>
+                                        <p>{app.nationality || "N/A"}</p>
+                                    </div>
+
+                                    <div className="detail-item">
+                                        <label>Email Address</label>
                                         <p className="break-email">
                                             {app.email || "N/A"}
                                         </p>
-
                                     </div>
 
+                                    <div className="detail-item">
+                                        <label>Alternate Email</label>
+                                        <p className="break-email">
+                                            {app.alternateEmail || "N/A"}
+                                        </p>
+                                    </div>
 
                                     <div className="detail-item">
-
-                                        <label>
-                                            Primary Phone
-                                        </label>
-
+                                        <label>Primary Phone</label>
                                         <p>
                                             {app.phone
-                                                ? (
-                                                    app.phoneCountryCode
-                                                        ? `${app.phoneCountryCode} ${formatPhoneNumber(app.phone)}`
-                                                        : formatPhoneNumber(app.phone)
-                                                )
-                                                : "N/A"
-                                            }
+                                                ? app.phoneCountryCode
+                                                    ? `${app.phoneCountryCode} ${formatPhoneNumber(app.phone)}`
+                                                    : formatPhoneNumber(app.phone)
+                                                : "N/A"}
                                         </p>
-
                                     </div>
 
-
                                     <div className="detail-item">
-
-                                        <label>
-                                            Alternate Phone
-                                        </label>
-
+                                        <label>Alternate Phone</label>
                                         <p>
                                             {app.alternatePhone
-                                                ? (
-                                                    app.alternateCountryCode
-                                                        ? `${app.alternateCountryCode} ${formatPhoneNumber(app.alternatePhone)}`
-                                                        : formatPhoneNumber(app.alternatePhone)
-                                                )
-                                                : "N/A"
-                                            }
+                                                ? app.alternateCountryCode
+                                                    ? `${app.alternateCountryCode} ${formatPhoneNumber(app.alternatePhone)}`
+                                                    : formatPhoneNumber(app.alternatePhone)
+                                                : "N/A"}
                                         </p>
-
                                     </div>
-
-
-                                    <div className="detail-item">
-
-                                        <label>
-                                            Address Line
-                                        </label>
-
-                                        <p>
-                                            {app.addressLine || "N/A"}
-                                        </p>
-
-                                    </div>
-
-
-                                    <div className="detail-item">
-
-                                        <label>
-                                            City
-                                        </label>
-
-                                        <p>
-                                            {app.city || "N/A"}
-                                        </p>
-
-                                    </div>
-
-
-                                    <div className="detail-item">
-
-                                        <label>
-                                            State / Country
-                                        </label>
-
-                                        <p>
-                                            {`${app.state || ""}, ${app.country || ""}`
-                                                .trim()
-                                                .replace(/^,|,$/, "")
-                                                || "N/A"}
-                                        </p>
-
-                                    </div>
-
-
-                                    <div className="detail-item">
-
-                                        <label>
-                                            Zipcode
-                                        </label>
-
-                                        <p>
-                                            {app.zipcode || "N/A"}
-                                        </p>
-
-                                    </div>
-
                                 </div>
-
                             </div>
-
                         )}
-
                     </div>
 
+                    <div
+                        className={`application-section ${
+                            openSection === "address"
+                                ? "section-open"
+                                : ""
+                        }`}
+                    >
+                        <button
+                            type="button"
+                            className="application-section-header"
+                            onClick={() => toggleSection("address")}
+                        >
+                            <div className="section-header-left">
+                                <div className="section-icon">
+                                    <MapPin
+                                        size={21}
+                                        strokeWidth={2}
+                                    />
+                                </div>
 
-                    {/* =================================================
-                        2. VISA & IMMIGRATION
-                    ================================================= */}
+                                <div className="section-heading">
+                                    <h2>Address Information</h2>
+
+                                    <p>
+                                        {addressCount === 0
+                                            ? "No Address Records Added"
+                                            : `${addressCount} Address Record${addressCount > 1 ? "s" : ""} Added`}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <span className="accordion-arrow">
+                                {openSection === "address" ? (
+                                    <ChevronUp size={20} />
+                                ) : (
+                                    <ChevronDown size={20} />
+                                )}
+                            </span>
+                        </button>
+
+                        {openSection === "address" && (
+                            <div className="application-section-content">
+                                {addresses.length > 0 ? (
+                                    <div className="address-records">
+                                        {addresses.map(
+                                            (address, index) => (
+                                                <div
+                                                    key={
+                                                        address?.addressId ||
+                                                        `address-${index}`
+                                                    }
+                                                    className="record-card"
+                                                >
+                                                    <div className="details-grid">
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Address Type
+                                                            </label>
+                                                            <p>
+                                                                {address?.addressTypeName ||
+                                                                    address?.addressTypeId ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Address Line 1
+                                                            </label>
+                                                            <p>
+                                                                {address?.addressLine1 ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Address Line 2
+                                                            </label>
+                                                            <p>
+                                                                {address?.addressLine2 ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>City</label>
+                                                            <p>
+                                                                {address?.city ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>State</label>
+                                                            <p>
+                                                                {address?.state ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>Country</label>
+                                                            <p>
+                                                                {address?.country ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Zip Code
+                                                            </label>
+                                                            <p>
+                                                                {address?.zipCode ||
+                                                                    address?.zipcode ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="empty-state">
+                                        No Address Found
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
 
                     <div
                         className={`application-section ${
@@ -476,17 +536,12 @@ function StudentApplicationPage() {
                                 : ""
                         }`}
                     >
-
                         <button
                             type="button"
                             className="application-section-header"
-                            onClick={() =>
-                                toggleSection("visa")
-                            }
+                            onClick={() => toggleSection("visa")}
                         >
-
                             <div className="section-header-left">
-
                                 <div className="section-icon">
                                     <ShieldCheck
                                         size={21}
@@ -494,106 +549,114 @@ function StudentApplicationPage() {
                                     />
                                 </div>
 
-
                                 <div className="section-heading">
-
-                                    <h2>
-                                        Visa & Immigration
-                                    </h2>
+                                    <h2>Visa & Immigration</h2>
 
                                     <p>
+                                        {visaCount === 0 ? (
+                                            "No Visa Information Added"
+                                        ) : (
+                                            <>
+                                                <span className="summary-primary">
+                                                    {visaName}
+                                                </span>
 
-                                        <span className="summary-primary">
-                                            {visaName}
-                                        </span>
+                                                <span className="summary-dot">
+                                                    •
+                                                </span>
 
-                                        <span className="summary-dot">
-                                            •
-                                        </span>
-
-                                        <span>
-                                            {app.visaExpiryDate
-                                                ? `Expires on ${app.visaExpiryDate}`
-                                                : "Expiry date not available"
-                                            }
-                                        </span>
-
+                                                <span>
+                                                    {visaExpiryDate
+                                                        ? `Expires on ${visaExpiryDate}`
+                                                        : "Expiry date not available"}
+                                                </span>
+                                            </>
+                                        )}
                                     </p>
-
                                 </div>
-
                             </div>
-
 
                             <span className="accordion-arrow">
-
-                                {openSection === "visa"
-                                    ? <ChevronUp size={20} />
-                                    : <ChevronDown size={20} />
-                                }
-
+                                {openSection === "visa" ? (
+                                    <ChevronUp size={20} />
+                                ) : (
+                                    <ChevronDown size={20} />
+                                )}
                             </span>
-
                         </button>
 
-
                         {openSection === "visa" && (
-
                             <div className="application-section-content">
+                                {visaRecords.length > 0 ? (
+                                    <div className="visa-records">
+                                        {visaRecords.map(
+                                            (visa, index) => (
+                                                <div
+                                                    key={
+                                                        visa?.personVisaId ||
+                                                        `visa-${index}`
+                                                    }
+                                                    className="record-card"
+                                                >
+                                                    <div className="details-grid visa-grid">
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Visa Type
+                                                            </label>
+                                                            <p>
+                                                                {visa?.visaTypeName ||
+                                                                    visa?.visaType ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
 
-                                <div className="details-grid visa-grid">
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                EAD Type
+                                                            </label>
+                                                            <p>
+                                                                {visa?.eadTypeName ||
+                                                                    visa?.eadType ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
 
+                                                        {(
+                                                            visa?.eadTypeName === "Other" ||
+                                                            visa?.eadType === "Other"
+                                                        ) && (
+                                                            <div className="detail-item">
+                                                                <label>
+                                                                    Other EAD Type
+                                                                </label>
+                                                                <p>
+                                                                    {visa?.otherEadType || "N/A"}
+                                                                </p>
+                                                            </div>
+                                                        )}
 
-                                    <div className="detail-item">
-
-                                        <label>
-                                            Visa Type
-                                        </label>
-
-                                        <p>
-                                            {visaName}
-                                        </p>
-
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Visa Expiry Date
+                                                            </label>
+                                                            <p>
+                                                                {visa?.visaExpiryDate ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )
+                                        )}
                                     </div>
-
-
-                                    <div className="detail-item">
-
-                                        <label>
-                                            EAD Type
-                                        </label>
-
-                                        <p>
-                                            {eadType}
-                                        </p>
-
+                                ) : (
+                                    <div className="empty-state">
+                                        No Visa Information Found
                                     </div>
-
-
-                                    <div className="detail-item">
-
-                                        <label>
-                                            Visa Expiry Date
-                                        </label>
-
-                                        <p>
-                                            {app.visaExpiryDate || "N/A"}
-                                        </p>
-
-                                    </div>
-
-                                </div>
-
+                                )}
                             </div>
-
                         )}
-
                     </div>
-
-
-                    {/* =================================================
-                        3. EDUCATION DETAILS
-                    ================================================= */}
 
                     <div
                         className={`application-section ${
@@ -602,7 +665,6 @@ function StudentApplicationPage() {
                                 : ""
                         }`}
                     >
-
                         <button
                             type="button"
                             className="application-section-header"
@@ -610,9 +672,7 @@ function StudentApplicationPage() {
                                 toggleSection("education")
                             }
                         >
-
                             <div className="section-header-left">
-
                                 <div className="section-icon">
                                     <GraduationCap
                                         size={22}
@@ -620,137 +680,94 @@ function StudentApplicationPage() {
                                     />
                                 </div>
 
-
                                 <div className="section-heading">
-
-                                    <h2>
-                                        Education Details
-                                    </h2>
+                                    <h2>Education Details</h2>
 
                                     <p>
                                         {educationCount === 0
                                             ? "No Education Records Added"
-                                            : `${educationCount} Education Record${educationCount > 1 ? "s" : ""} Added`
-                                        }
+                                            : `${educationCount} Education Record${educationCount > 1 ? "s" : ""} Added`}
                                     </p>
-
                                 </div>
-
                             </div>
 
-
                             <span className="accordion-arrow">
-
-                                {openSection === "education"
-                                    ? <ChevronUp size={20} />
-                                    : <ChevronDown size={20} />
-                                }
-
+                                {openSection === "education" ? (
+                                    <ChevronUp size={20} />
+                                ) : (
+                                    <ChevronDown size={20} />
+                                )}
                             </span>
-
                         </button>
 
-
                         {openSection === "education" && (
-
                             <div className="application-section-content">
-
-                                {app.educations?.length > 0 ? (
-
+                                {educations.length > 0 ? (
                                     <div className="education-records">
-
-                                        {app.educations.map(
+                                        {educations.map(
                                             (edu, index) => (
-
                                                 <div
-                                                    key={index}
+                                                    key={
+                                                        edu?.personEducationId ||
+                                                        `education-${index}`
+                                                    }
                                                     className="record-card"
                                                 >
-
-                                             
-
-
                                                     <div className="details-grid education-grid">
-
-
                                                         <div className="detail-item">
-
                                                             <label>
                                                                 Institute Name
                                                             </label>
-
                                                             <p>
-                                                                {edu.instituteName || "N/A"}
+                                                                {edu?.instituteName ||
+                                                                    "N/A"}
                                                             </p>
-
                                                         </div>
 
-
                                                         <div className="detail-item">
-
                                                             <label>
                                                                 Field Of Study
                                                             </label>
-
                                                             <p>
-                                                                {edu.fieldOfStudy || "N/A"}
+                                                                {edu?.fieldOfStudy ||
+                                                                    "N/A"}
                                                             </p>
-
                                                         </div>
 
-
                                                         <div className="detail-item">
-
                                                             <label>
                                                                 Passing Year
                                                             </label>
-
                                                             <p>
-                                                                {edu.passingYear || "N/A"}
+                                                                {edu?.passingYear ||
+                                                                    "N/A"}
                                                             </p>
-
                                                         </div>
-
 
                                                         <div className="detail-item">
-
                                                             <label>
-                                                                Degree
+                                                                Degree / Qualification
                                                             </label>
-
                                                             <p>
-                                                                {edu.qualification || "N/A"}
+                                                                {edu?.qualification ||
+                                                                    edu?.degreeName ||
+                                                                    edu?.degreeId ||
+                                                                    "N/A"}
                                                             </p>
-
                                                         </div>
-
                                                     </div>
-
                                                 </div>
-
                                             )
                                         )}
-
                                     </div>
-
                                 ) : (
-
                                     <div className="empty-state">
                                         No Education Found
                                     </div>
-
                                 )}
-
                             </div>
-
                         )}
-
                     </div>
-
-
-                    {/* =================================================
-                        4. PROFESSIONAL EXPERIENCE
-                    ================================================= */}
 
                     <div
                         className={`application-section ${
@@ -759,7 +776,6 @@ function StudentApplicationPage() {
                                 : ""
                         }`}
                     >
-
                         <button
                             type="button"
                             className="application-section-header"
@@ -767,9 +783,7 @@ function StudentApplicationPage() {
                                 toggleSection("experience")
                             }
                         >
-
                             <div className="section-header-left">
-
                                 <div className="section-icon">
                                     <BriefcaseBusiness
                                         size={21}
@@ -777,9 +791,7 @@ function StudentApplicationPage() {
                                     />
                                 </div>
 
-
                                 <div className="section-heading">
-
                                     <h2>
                                         Professional Experience
                                     </h2>
@@ -787,127 +799,245 @@ function StudentApplicationPage() {
                                     <p>
                                         {experienceCount === 0
                                             ? "No Experience Records Added"
-                                            : `${experienceCount} Experience Record${experienceCount > 1 ? "s" : ""} Added`
-                                        }
+                                            : `${experienceCount} Experience Record${experienceCount > 1 ? "s" : ""} Added`}
                                     </p>
-
                                 </div>
-
                             </div>
 
-
                             <span className="accordion-arrow">
-
-                                {openSection === "experience"
-                                    ? <ChevronUp size={20} />
-                                    : <ChevronDown size={20} />
-                                }
-
+                                {openSection === "experience" ? (
+                                    <ChevronUp size={20} />
+                                ) : (
+                                    <ChevronDown size={20} />
+                                )}
                             </span>
-
                         </button>
 
-
                         {openSection === "experience" && (
-
                             <div className="application-section-content">
-
-                                {app.experiences?.length > 0 ? (
-
+                                {experiences.length > 0 ? (
                                     <div className="experience-records">
-
-                                        {app.experiences.map(
+                                        {experiences.map(
                                             (exp, index) => (
-
                                                 <div
-                                                    key={index}
+                                                    key={
+                                                        exp?.personWorkExperienceId ||
+                                                        `experience-${index}`
+                                                    }
                                                     className="record-card"
                                                 >
-
-                                               
-
-
                                                     <div className="details-grid experience-grid">
-
-
                                                         <div className="detail-item">
-
                                                             <label>
                                                                 Company
                                                             </label>
-
                                                             <p>
-                                                                {exp.companyName || "N/A"}
+                                                                {exp?.companyName ||
+                                                                    "N/A"}
                                                             </p>
-
                                                         </div>
 
-
                                                         <div className="detail-item">
-
                                                             <label>
                                                                 Job Title
                                                             </label>
-
                                                             <p>
-                                                                {exp.designation || "N/A"}
+                                                                {exp?.designation ||
+                                                                    "N/A"}
                                                             </p>
-
                                                         </div>
 
-
                                                         <div className="detail-item">
-
                                                             <label>
                                                                 Start Date
                                                             </label>
-
                                                             <p>
-                                                                {exp.startDate || "N/A"}
+                                                                {exp?.startDate ||
+                                                                    "N/A"}
                                                             </p>
-
                                                         </div>
 
-
                                                         <div className="detail-item">
-
                                                             <label>
                                                                 End Date
                                                             </label>
-
                                                             <p>
-                                                                {exp.endDate || "Present"}
+                                                                {exp?.endDate ||
+                                                                    "Present"}
                                                             </p>
-
                                                         </div>
-
                                                     </div>
-
                                                 </div>
-
                                             )
                                         )}
-
                                     </div>
-
                                 ) : (
-
                                     <div className="empty-state">
                                         No Experience Found
                                     </div>
-
                                 )}
-
                             </div>
-
                         )}
-
                     </div>
 
+                    <div
+                        className={`application-section ${
+                            openSection === "emergency"
+                                ? "section-open"
+                                : ""
+                        }`}
+                    >
+                        <button
+                            type="button"
+                            className="application-section-header"
+                            onClick={() =>
+                                toggleSection("emergency")
+                            }
+                        >
+                            <div className="section-header-left">
+                                <div className="section-icon">
+                                    <Users
+                                        size={21}
+                                        strokeWidth={2}
+                                    />
+                                </div>
 
-                    {/* =================================================
-                        5. UPLOADED DOCUMENTS
-                    ================================================= */}
+                                <div className="section-heading">
+                                    <h2>
+                                        Emergency Contact Information
+                                    </h2>
+
+                                    <p>
+                                        {emergencyContactCount === 0
+                                            ? "No Emergency Contact Added"
+                                            : `${emergencyContactCount} Emergency Contact${emergencyContactCount > 1 ? "s" : ""} Added`}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <span className="accordion-arrow">
+                                {openSection === "emergency" ? (
+                                    <ChevronUp size={20} />
+                                ) : (
+                                    <ChevronDown size={20} />
+                                )}
+                            </span>
+                        </button>
+
+                        {openSection === "emergency" && (
+                            <div className="application-section-content">
+                                {emergencyContacts.length > 0 ? (
+                                    <div className="emergency-records">
+                                        {emergencyContacts.map(
+                                            (contact, index) => (
+                                                <div
+                                                    key={
+                                                        contact?.emergencyContactId ||
+                                                        `emergency-${index}`
+                                                    }
+                                                    className="record-card"
+                                                >
+                                                    <div className="details-grid">
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Contact Name
+                                                            </label>
+                                                            <p>
+                                                                {contact?.contactName ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Relationship
+                                                            </label>
+                                                            <p>
+                                                                {contact?.relationship ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Phone Number
+                                                            </label>
+                                                            <p>
+                                                                {contact?.phoneNumber
+                                                                    ? formatPhoneNumber(
+                                                                        contact.phoneNumber
+                                                                    )
+                                                                    : "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Address Line 1
+                                                            </label>
+                                                            <p>
+                                                                {contact?.addressLine1 ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Address Line 2
+                                                            </label>
+                                                            <p>
+                                                                {contact?.addressLine2 ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>City</label>
+                                                            <p>
+                                                                {contact?.city ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>State</label>
+                                                            <p>
+                                                                {contact?.state ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>Country</label>
+                                                            <p>
+                                                                {contact?.country ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="detail-item">
+                                                            <label>
+                                                                Zip Code
+                                                            </label>
+                                                            <p>
+                                                                {contact?.zipcode ||
+                                                                    contact?.zipCode ||
+                                                                    "N/A"}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="empty-state">
+                                        No Emergency Contact Found
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
 
                     <div
                         className={`application-section ${
@@ -916,7 +1046,6 @@ function StudentApplicationPage() {
                                 : ""
                         }`}
                     >
-
                         <button
                             type="button"
                             className="application-section-header"
@@ -924,9 +1053,7 @@ function StudentApplicationPage() {
                                 toggleSection("documents")
                             }
                         >
-
                             <div className="section-header-left">
-
                                 <div className="section-icon">
                                     <FileText
                                         size={21}
@@ -934,240 +1061,219 @@ function StudentApplicationPage() {
                                     />
                                 </div>
 
-
                                 <div className="section-heading">
-
-                                    <h2>
-                                        Uploaded Documents
-                                    </h2>
+                                    <h2>Uploaded Documents</h2>
 
                                     <p>
                                         {documentCount === 0
                                             ? "No Documents Uploaded"
-                                            : `${documentCount} Document${documentCount > 1 ? "s" : ""} Uploaded`
-                                        }
+                                            : `${documentCount} Document${documentCount > 1 ? "s" : ""} Uploaded`}
                                     </p>
-
                                 </div>
-
                             </div>
-
 
                             <span className="accordion-arrow">
-
-                                {openSection === "documents"
-                                    ? <ChevronUp size={20} />
-                                    : <ChevronDown size={20} />
-                                }
-
+                                {openSection === "documents" ? (
+                                    <ChevronUp size={20} />
+                                ) : (
+                                    <ChevronDown size={20} />
+                                )}
                             </span>
-
                         </button>
 
-
                         {openSection === "documents" && (
-
                             <div className="application-section-content">
-
                                 <div className="documents-list">
+                                    {documents.length > 0 ? (
+                                        documents.map(
+                                            (document, index) => (
+                                                <div
+                                                    className="document-row"
+                                                    key={
+                                                        document?.personDocumentId ||
+                                                        document?.documentId ||
+                                                        `document-${index}`
+                                                    }
+                                                >
+                                                    <div className="document-info">
+                                                        <span className="document-icon">
+                                                            <FileText
+                                                                size={18}
+                                                            />
+                                                        </span>
 
+                                                        <div>
+                                                            <strong>
+                                                                {formatDocumentType(
+                                                                    document?.documentType
+                                                                )}
+                                                            </strong>
 
-                                    {/* RESUME */}
+                                                            <span>
+                                                                {document?.fileName ||
+                                                                    "Document uploaded"}
+                                                            </span>
+                                                        </div>
+                                                    </div>
 
-                                    <div className="document-row">
-
-                                        <div className="document-info">
-
-                                            <span className="document-icon">
-                                                <FileText size={18} />
-                                            </span>
-
-                                            <div>
-
-                                                <strong>
-                                                    Resume
-                                                </strong>
-
-                                                <span>
-                                                    {app.resume
-                                                        ? "Document uploaded"
-                                                        : "Not provided"}
-                                                </span>
-
-                                            </div>
-
+                                                    {document?.personDocumentId ? (
+                                                        <button
+                                                            type="button"
+                                                            className="document-open-btn"
+                                                            onClick={() =>
+                                                                handleViewDocument(
+                                                                    document
+                                                                )
+                                                            }
+                                                        >
+                                                            Open
+                                                            <ExternalLink
+                                                                size={14}
+                                                            />
+                                                        </button>
+                                                    ) : (
+                                                        <span className="document-missing">
+                                                            File unavailable
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            )
+                                        )
+                                    ) : (
+                                        <div className="empty-state">
+                                            No Documents Uploaded
                                         </div>
-
-
-                                        {app.resume ? (
-
-                                            <button
-                                                type="button"
-                                                className="document-open-btn"
-                                                onClick={() =>
-                                                    handleViewDocument(
-                                                        app.resume
-                                                    )
-                                                }
-                                            >
-
-                                                Open Resume
-
-                                                <ExternalLink
-                                                    size={14}
-                                                />
-
-                                            </button>
-
-                                        ) : (
-
-                                            <span className="document-missing">
-                                                Not Provided
-                                            </span>
-
-                                        )}
-
-                                    </div>
-
-
-                                    {/* ID PROOF */}
-
-                                    <div className="document-row">
-
-                                        <div className="document-info">
-
-                                            <span className="document-icon">
-                                                <FileText size={18} />
-                                            </span>
-
-                                            <div>
-
-                                                <strong>
-                                                    ID Proof
-                                                </strong>
-
-                                                <span>
-                                                    {app.idProof
-                                                        ? "Document uploaded"
-                                                        : "Not provided"}
-                                                </span>
-
-                                            </div>
-
-                                        </div>
-
-
-                                        {app.idProof ? (
-
-                                            <button
-                                                type="button"
-                                                className="document-open-btn"
-                                                onClick={() =>
-                                                    handleViewDocument(
-                                                        app.idProof
-                                                    )
-                                                }
-                                            >
-
-                                                Open ID Proof
-
-                                                <ExternalLink
-                                                    size={14}
-                                                />
-
-                                            </button>
-
-                                        ) : (
-
-                                            <span className="document-missing">
-                                                Not Provided
-                                            </span>
-
-                                        )}
-
-                                    </div>
-
-
-                                    {/* TRANSCRIPT */}
-
-                                    <div className="document-row">
-
-                                        <div className="document-info">
-
-                                            <span className="document-icon">
-                                                <FileText size={18} />
-                                            </span>
-
-                                            <div>
-
-                                                <strong>
-                                                    Educational Transcript
-                                                </strong>
-
-                                                <span>
-                                                    {app.transcript
-                                                        ? "Document uploaded"
-                                                        : "Not provided"}
-                                                </span>
-
-                                            </div>
-
-                                        </div>
-
-
-                                        {app.transcript ? (
-
-                                            <button
-                                                type="button"
-                                                className="document-open-btn"
-                                                onClick={() =>
-                                                    handleViewDocument(
-                                                        app.transcript
-                                                    )
-                                                }
-                                            >
-
-                                                Open Transcript
-
-                                                <ExternalLink
-                                                    size={14}
-                                                />
-
-                                            </button>
-
-                                        ) : (
-
-                                            <span className="document-missing">
-                                                Not Provided
-                                            </span>
-
-                                        )}
-
-                                    </div>
-
+                                    )}
                                 </div>
-
                             </div>
-
                         )}
-
                     </div>
 
-                </div>
+                    {/* Added by Shweta - 2026-12-04 */}
+                    {/* Candidate policy review history in My Application. */}
+                    <div
+                        className={`application-section ${
+                            openSection === "policies" ? "section-open" : ""
+                        }`}
+                    >
+                        <button
+                            type="button"
+                            className="application-section-header"
+                            onClick={() => toggleSection("policies")}
+                        >
+                            <div className="section-header-left">
+                                <div className="section-icon">
+                                    <ShieldCheck
+                                        size={21}
+                                        strokeWidth={2}
+                                    />
+                                </div>
 
+                                <div className="section-heading">
+                                    <h2>Privacy & Information Security Policies</h2>
+
+                                    <p>
+                                        {policyDocs.filter(p => p.reviewed).length}
+                                        {" of "}
+                                        {policyDocs.length}
+                                        {" policy documents reviewed"}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <span className="accordion-arrow">
+                                {openSection === "policies" ? (
+                                    <ChevronUp size={20} />
+                                ) : (
+                                    <ChevronDown size={20} />
+                                )}
+                            </span>
+                        </button>
+
+                        {openSection === "policies" && (
+                            <div className="application-section-content">
+                                {policyLoadError ? (
+                                    <div className="empty-state">
+                                        {policyLoadError}
+                                    </div>
+                                ) : policyDocs.length === 2 ? (
+                                    <div className="application-policy-list">
+                                        {policyDocs.map(policy => (
+                                            <details
+                                                name="application-policy-documents"
+                                                className="application-policy-document"
+                                                key={policy.policyVersionId}
+                                            >
+                                                <summary>
+                                                    <div>
+                                                        <strong>{policy.title}</strong>
+
+                                                        <span>
+                                                            Version {policy.version}
+                                                        </span>
+                                                    </div>
+
+                                                    <span
+                                                        className={
+                                                            policy.reviewed
+                                                                ? "application-policy-reviewed"
+                                                                : "application-policy-pending"
+                                                        }
+                                                    >
+                                                        {policy.reviewed
+                                                            ? "Reviewed"
+                                                            : "Pending Review"}
+                                                    </span>
+                                                </summary>
+
+                                                <div className="application-policy-content">
+                                                    {policy.content}
+                                                </div>
+
+                                                <label className="application-policy-checkbox">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={policy.reviewed === true}
+                                                        disabled
+                                                        readOnly
+                                                    />
+
+                                                    <span>
+                                                        I have reviewed this policy document.
+                                                    </span>
+                                                </label>
+
+                                                <div className="application-policy-meta">
+                                                    <span>
+                                                        Version: {policy.version}
+                                                    </span>
+
+                                                    <span>
+                                                        Effective: {
+                                                            new Date(
+                                                                policy.effectiveAt
+                                                            ).toLocaleDateString()
+                                                        }
+                                                    </span>
+                                                </div>
+                                            </details>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="empty-state">
+                                        Required policy documents are unavailable.
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
             </div>
 
-
-            {/* =========================================================
-                PAGE STYLES
-            ========================================================= */}
-
             <style>{APPLICATION_STYLES}</style>
-
         </StudentLayout>
     );
 }
-
 
 export default StudentApplicationPage;
 
@@ -1229,7 +1335,7 @@ const APPLICATION_STYLES = `
 
     font-family: Cambria, Georgia, serif;
 
-   
+
     font-size: 25px;
 
     line-height: 1.2;
@@ -2269,6 +2375,95 @@ const APPLICATION_STYLES = `
 
     }
 
+}
+
+/* Added by Shweta - 2026-12-04 */
+
+.application-policy-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.application-policy-document {
+    overflow: hidden;
+    border: 1px solid #dce5ef;
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.application-policy-document summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 17px;
+    cursor: pointer;
+    background: #f8fafc;
+}
+
+.application-policy-document summary strong {
+    display: block;
+    color: #0b1e3d;
+    font-size: 14px;
+}
+
+.application-policy-document summary div span {
+    display: block;
+    margin-top: 5px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.application-policy-reviewed {
+    color: #15803d;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.application-policy-pending {
+    color: #b45309;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.application-policy-content {
+    max-height: 420px;
+    overflow-y: auto;
+    padding: 20px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #334155;
+    font-size: 13px;
+    line-height: 1.85;
+    border-top: 1px solid #e2e8f0;
+}
+
+.application-policy-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 17px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    font-size: 13px;
+    color: #334155;
+}
+
+.application-policy-checkbox input {
+    width: 17px;
+    height: 17px;
+    accent-color: #15803d;
+}
+
+.application-policy-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 12px 17px;
+    color: #64748b;
+    font-size: 11px;
+    border-top: 1px solid #e2e8f0;
 }
 
 `;

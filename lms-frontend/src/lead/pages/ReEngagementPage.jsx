@@ -14,6 +14,9 @@ import PageTitle from "../../shared/components/PageTitle";
 import SearchBar from "../components/SearchBar";
 
 import "../styles/lead.css";
+// Added by Srishti Nigam - 24 Nov 2026 - isCounsellorRole helper (COUNSELLOR_TEAM_LEAD)
+import { isCounsellorRole } from "../../shared/utils/constants";
+import {formatPhoneNumber} from "../../shared/utils/formatDate";
 
 
 function ReEngagementPage() {
@@ -39,7 +42,8 @@ function ReEngagementPage() {
         userRole === "ADMIN";
 
     const isCounsellor =
-        userRole === "COUNSELLOR";
+        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+        isCounsellorRole(userRole);
 
 
     // =====================================================
@@ -732,15 +736,8 @@ function ReEngagementPage() {
                                         {/* =================================================
                                                 PHONE
                                             ================================================= */}
-
-                                        <td>
-
-                                            {
-                                                lead.phone
-                                                || "-"
-                                            }
-
-                                        </td>
+                                        {/*  srishti nigam 25/nov/26 format correction of phone number */}
+                                        <td>{formatPhoneNumber(lead.phone)}</td>
 
 
                                         {/* =================================================

@@ -16,22 +16,12 @@ import java.util.List;
 public class DepartmentController {
 
     private final DepartmentService departmentService;
-
-    // =====================================================
-    // CREATE DEPARTMENT
-    // =====================================================
-
     @PostMapping
     public DepartmentResponse createDepartment(
             @RequestBody DepartmentRequest request) {
 
         return departmentService.createDepartment(request);
     }
-
-    // =====================================================
-    // UPDATE DEPARTMENT
-    // =====================================================
-
     @PutMapping("/{departmentId}")
     public DepartmentResponse updateDepartment(
             @PathVariable Long departmentId,
@@ -39,32 +29,19 @@ public class DepartmentController {
 
         return departmentService.updateDepartment(departmentId, request);
     }
-
-    // =====================================================
-    // GET DEPARTMENT BY ID
-    // =====================================================
-
     @GetMapping("/{departmentId}")
     public DepartmentResponse getDepartmentById(
             @PathVariable Long departmentId) {
 
         return departmentService.getDepartmentById(departmentId);
     }
-
-    // =====================================================
-    // GET ALL DEPARTMENTS
-    // =====================================================
-
+    // Added by Srishti Nigam - 26 Nov 2026 - read-only list needed by COUNSELLOR_TEAM_LEAD on the enroll-as-employee form
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR_TEAM_LEAD')")
     @GetMapping
     public List<DepartmentResponse> getAllDepartments() {
 
         return departmentService.getAllDepartments();
     }
-
-    // =====================================================
-    // DELETE DEPARTMENT
-    // =====================================================
-
     @DeleteMapping("/{departmentId}")
     public String deleteDepartment(@PathVariable Long departmentId) {
 

@@ -34,7 +34,8 @@ public class StudentSupportController {
     // COUNSELOR - GET MY STUDENTS OPEN TICKETS
     // =====================================================
 
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     @GetMapping("/counselor/support-tickets")
     public List<SupportTicketResponse> getCounselorTickets() {
 
@@ -58,7 +59,8 @@ public class StudentSupportController {
     // ADMIN / COUNSELOR - RESOLVE TICKET
     // =====================================================
 
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     @PutMapping("/support/{ticketId}/resolve")
     public String resolveTicket(
             @PathVariable Long ticketId

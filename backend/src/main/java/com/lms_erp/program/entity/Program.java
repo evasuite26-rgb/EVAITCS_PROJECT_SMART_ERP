@@ -22,7 +22,7 @@ public class Program {
     @Column(name = "program_name", nullable = false, length = 150)
     private String programName;
 
-    @Column(name = "program_code", unique = true, length = 50)
+    @Column(name = "program_code", nullable = false, unique = true, length = 50)
     private String programCode;
 
     @Column(name = "description", columnDefinition = "TEXT")

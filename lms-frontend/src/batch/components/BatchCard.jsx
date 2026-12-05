@@ -20,7 +20,7 @@ export default function BatchCard({ batch }) {
             </p>
 
             <p>
-                Students :
+                Enrolled Students :
                 {batch.currentStrength}
             </p>
 

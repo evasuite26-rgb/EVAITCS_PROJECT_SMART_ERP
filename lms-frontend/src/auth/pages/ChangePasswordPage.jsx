@@ -39,7 +39,9 @@ function ChangePasswordPage() {
         break;
 
 
+        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
       case "COUNSELLOR":
+      case "COUNSELLOR_TEAM_LEAD":
 
         navigate(
             "/COUNSELLOR",
@@ -58,11 +60,69 @@ function ChangePasswordPage() {
 
         break;
 
+      case "CANDIDATE_COORDINATOR":
+
+        navigate(
+            "/candidate-coordinator",
+            { replace: true }
+        );
+
+        break;
+
+        // Added by Shweta - 2026-11-18
+      case "MANAGEMENT":
+
+        navigate(
+            "/management",
+            { replace: true }
+        );
+
+        break;
+
 
       case "TRAINER":
 
         navigate(
             "/trainer",
+            { replace: true }
+        );
+
+        break;
+
+
+      case "EXTERNAL_TRAINER":
+
+        navigate(
+            "/external-trainer",
+            { replace: true }
+        );
+
+        break;
+
+
+      case "TEAMLEAD":
+
+        navigate(
+            "/sales/team-lead",
+            { replace: true }
+        );
+
+        break;
+
+
+      case "TEAMSALES":
+
+        navigate(
+            "/sales/employee",
+            { replace: true }
+        );
+
+        break;
+
+      case "INTERVIEW_COORDINATOR":
+
+        navigate(
+            "/interview-coordinator",
             { replace: true }
         );
 
@@ -86,6 +146,14 @@ function ChangePasswordPage() {
             { replace: true }
         );
 
+        break;
+
+        // Added by Shweta - 2026-11-28
+      case "PROJECT_COORDINATOR":
+        navigate(
+            "/project-coordinator",
+            { replace: true }
+        );
         break;
 
 

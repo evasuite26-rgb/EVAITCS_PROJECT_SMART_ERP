@@ -4,7 +4,7 @@ import studentService from "../services/studentService";
 import api from "../../api/axios";
 import "../styles/weeklyPlan.css";
 import { WEEKLY_PLAN, MILESTONES } from "../utils/weeklyPlan";
-
+import { parseUtcDateTime } from "../../shared/utils/formatDate";
 export default function WeeklyPlanPage() {
     const [student, setStudent] = useState({});
     
@@ -26,9 +26,22 @@ export default function WeeklyPlanPage() {
 
                 // STEP 2: Week Calculation Logic
                 if (dashboardData?.batchStartDateIso) {
-                    const start = new Date(dashboardData.batchStartDateIso);
-                    const today = new Date();
-                    const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+                   // Added by Shweta - 2026-11-02
+const rawStartDate = String(dashboardData.batchStartDateIso);
+
+const start = /^\d{4}-\d{2}-\d{2}$/.test(rawStartDate)
+    ? new Date(`${rawStartDate}T00:00:00Z`)
+    : parseUtcDateTime(rawStartDate);
+
+if (!start) {
+    setCurrentWeek(1);
+    return;
+}
+
+const today = new Date();
+const diffDays = Math.floor(
+    (today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)
+);
                     let week = Math.floor(diffDays / 7) + 1;
                     
                     if (week < 1) week = 1;

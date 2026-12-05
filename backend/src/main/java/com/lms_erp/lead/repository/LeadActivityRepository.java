@@ -12,24 +12,6 @@ import java.util.List;
 @Repository
 public interface LeadActivityRepository extends JpaRepository<LeadActivity, Long> {
 
-// =====================================================
-// COMMUNICATION STATUS COUNT
-// =====================================================
-
-    long countByEmployee_PersonIdAndCommunicationTypeAndCommunicationStatus(
-            Long employeePersonId,
-            String communicationType,
-            String communicationStatus
-    );
-// =====================================================
-// CHECK WHETHER EMPLOYEE TOOK ANY ACTION AFTER REMINDER
-//
-// Used for 48-hour admin escalation.
-//
-// If counsellor performed ANY activity after the
-// reminder time, then the lead should NOT be escalated.
-// =====================================================
-
     @Query("""
     SELECT COUNT(a) > 0
     FROM LeadActivity a

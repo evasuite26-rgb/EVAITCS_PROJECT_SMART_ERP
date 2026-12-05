@@ -1,0 +1,98 @@
+.reassignment-card {
+    background: #fff;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #dc2626;
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.reassignment-card-header h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+}
+
+.reassignment-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #b91c1c;
+}
+
+.reassignment-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.reassignment-info-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+}
+
+.reassignment-info-row span {
+    color: #6b7280;
+}
+
+.reassignment-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.reassignment-actions select {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 25 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.reassignment-card {
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+.reassignment-info-row span:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+    .resource-page {
+        height: calc(100vh - 60px);
+    }
+}
+
+@media (max-width: 480px) {
+    .reassignment-card {
+        padding: 12px;
+    }
+
+    .reassignment-info-row {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .reassignment-info-row span:last-child {
+        text-align: left;
+    }
+
+    .reassignment-actions {
+        flex-direction: column;
+    }
+
+    .reassignment-actions select,
+    .reassignment-actions button {
+        width: 100%;
+        min-width: 0;
+    }
+}

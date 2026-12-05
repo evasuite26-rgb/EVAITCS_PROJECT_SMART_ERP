@@ -18,12 +18,6 @@ import org.springframework.web.bind.annotation.*;
 public class AdminFollowupEscalationController {
 
     private final AdminFollowupEscalationService escalationService;
-
-
-    // =====================================================
-    // REASSIGN COUNSELLOR
-    // =====================================================
-
     @PutMapping("/{notificationId}/reassign")
     public ResponseEntity<String> reassignCounsellor(
             @PathVariable Long notificationId,
@@ -42,13 +36,6 @@ public class AdminFollowupEscalationController {
                 "Lead reassigned and follow-up cycle reset successfully."
         );
     }
-
-
-    // =====================================================
-    // RESET FOLLOW-UP CYCLE
-    // SAME COUNSELLOR
-    // =====================================================
-
     @PutMapping("/{personId}/reset")
     public ResponseEntity<String> resetFollowupCycle(
             @PathVariable Long personId

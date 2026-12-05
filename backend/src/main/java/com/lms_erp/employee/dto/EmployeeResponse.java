@@ -21,6 +21,8 @@ public class EmployeeResponse {
 
     private String employeeCode;
 
+    private String workEmail;
+
     private String fullName;
 
     // =====================================================
@@ -47,7 +49,7 @@ public class EmployeeResponse {
 
     private String workMode;
 
-    private String shiftName;
+
 
     private String locationName;
 

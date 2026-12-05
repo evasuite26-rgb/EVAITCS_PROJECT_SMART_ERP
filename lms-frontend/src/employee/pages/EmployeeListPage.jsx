@@ -89,6 +89,22 @@ function EmployeeListPage() {
         setFilteredEmployees(filtered);
     }, [search, employees]); // Pure state dependencies, completely safe for ESLint
 
+    // Format US phone numbers for display only (XXX-XXX-XXXX).
+    // Accepts 10 digits or 11 digits with a leading US country code (1).
+    const formatUSPhone = (phone) => {
+        if (phone == null || String(phone).trim() === "") return "-";
+
+        let digits = String(phone).replace(/\D/g, "");
+
+        if (digits.length === 11 && digits.startsWith("1")) {
+            digits = digits.slice(1);
+        }
+
+        if (digits.length !== 10) return "-";
+
+        return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+    };
+
     // =================================================
     // FETCH EMPLOYEES
     // =================================================
@@ -535,10 +551,7 @@ function EmployeeListPage() {
 
                                         <td>
 
-                                            {
-                                                employee.primaryPhone ||
-                                                "-"
-                                            }
+                                            {formatUSPhone(employee.primaryPhone)}
 
                                         </td>
 

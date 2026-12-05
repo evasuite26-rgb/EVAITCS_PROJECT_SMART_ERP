@@ -1,11 +1,13 @@
 package com.lms_erp.student.controller;
 
+import com.lms_erp.person.dto.PersonEmergencyContactRequest;
 import com.lms_erp.security.CurrentUserService;
 import com.lms_erp.student.dto.EducationRequest;
 import com.lms_erp.student.dto.ExperienceRequest;
 import com.lms_erp.student.dto.StudentProfileResponse;
 import com.lms_erp.student.service.StudentProfileService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
@@ -141,6 +143,29 @@ public class StudentProfileController {
 
         return ResponseEntity.ok(
                 "Document Uploaded Successfully"
+        );
+    }
+
+    // ===========================
+// Update Emergency Contact
+// ===========================
+    @PreAuthorize("hasAnyRole('STUDENT','LEAD')")
+    @PutMapping("/emergency-contact/{emergencyContactId}")
+    public ResponseEntity<String> updateEmergencyContact(
+            @PathVariable Long emergencyContactId,
+            @Valid @RequestBody PersonEmergencyContactRequest request) {
+
+        String email =
+                currentUserService.getCurrentUserPrimaryEmail();
+
+        service.updateEmergencyContact(
+                email,
+                emergencyContactId,
+                request
+        );
+
+        return ResponseEntity.ok(
+                "Emergency contact change request submitted successfully."
         );
     }
 }

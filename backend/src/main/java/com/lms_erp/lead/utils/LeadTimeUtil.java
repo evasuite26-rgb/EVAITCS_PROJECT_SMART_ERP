@@ -1,5 +1,7 @@
 package com.lms_erp.lead.utils;
 
+import com.lms_erp.common.UtcDateTime;
+
 import java.time.Duration;
 import java.time.LocalDateTime;
 
@@ -28,7 +30,7 @@ public class LeadTimeUtil {
         Duration duration =
                 Duration.between(
                         createdAt,
-                        LocalDateTime.now()
+                        UtcDateTime.now()
                 );
 
         long totalHours =
@@ -69,7 +71,7 @@ public class LeadTimeUtil {
 
         return Duration.between(
                 createdAt,
-                LocalDateTime.now()
+                UtcDateTime.now()
         ).toHours();
     }
 
@@ -87,7 +89,7 @@ public class LeadTimeUtil {
 
         return Duration.between(
                 createdAt,
-                LocalDateTime.now()
+                UtcDateTime.now()
         ).toDays();
     }
 
@@ -104,7 +106,7 @@ public class LeadTimeUtil {
         }
 
         return followupDate.isBefore(
-                LocalDateTime.now()
+                UtcDateTime.now()
         );
     }
 
@@ -122,7 +124,7 @@ public class LeadTimeUtil {
 
         Duration duration =
                 Duration.between(
-                        LocalDateTime.now(),
+                        UtcDateTime.now(),
                         followupDate
                 );
 

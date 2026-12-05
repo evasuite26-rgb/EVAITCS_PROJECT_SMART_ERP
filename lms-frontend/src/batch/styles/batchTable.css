@@ -327,3 +327,129 @@
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.batch-table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.batch-table {
+    min-width: 760px;
+}
+
+.batch-stats-grid > *,
+.batch-section-header > * {
+    min-width: 0;
+}
+
+@media (min-width: 1600px) {
+    .batch-page-content {
+        max-width: 1500px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .batch-page-content {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 900px) {
+    .batch-section-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .batch-list-right-tools {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    .batch-page-header h1 {
+        font-size: 22px;
+        margin-bottom: 16px;
+    }
+
+    .batch-stats-grid {
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .batch-section-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .batch-list-right-tools {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .local-search-wrapper {
+        flex: 1 1 200px;
+        width: auto;
+        min-width: 0;
+    }
+
+    .batch-table th,
+    .batch-table td {
+        padding: 12px 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .batch-page-header h1 {
+        font-size: 20px;
+    }
+
+    .batch-stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 12px 14px;
+        min-height: 78px;
+    }
+
+    .stat-number {
+        font-size: 20px;
+    }
+
+    .stat-label {
+        font-size: 10px;
+    }
+
+    .batch-list-right-tools {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .local-search-wrapper {
+        flex: none;
+        width: 100%;
+    }
+
+    .batch-table th,
+    .batch-table td {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+
+    .empty-batch-box {
+        padding: 32px 16px;
+    }
+}
+
+@media (max-width: 360px) {
+    .batch-stats-grid {
+        grid-template-columns: 1fr;
+    }
+}

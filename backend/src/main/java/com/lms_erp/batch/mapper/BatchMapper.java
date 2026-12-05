@@ -45,7 +45,6 @@ public class BatchMapper {
         return BatchResponse.builder()
                 .batchId(batch.getBatchId())
                 .batchCode(batch.getBatchCode())
-                .currentStrength(batch.getCurrentStrength())
                 .maxStudents(batch.getMaxStudents())
                 .status(
                         batch.getBatchStatus() != null

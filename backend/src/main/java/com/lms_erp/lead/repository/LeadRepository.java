@@ -15,33 +15,16 @@ import java.util.Optional;
 @Repository
 public interface LeadRepository extends JpaRepository<Lead, Long> {
 
-
-    // =====================================================
-    // DASHBOARD COUNTS
-    // =====================================================
-
     long countByIsArchivedFalse();
 
     long countByLeadStatus_StatusNameAndIsArchivedFalse(
             String statusName
     );
-
-    long countByCreatedAtBetweenAndIsArchivedFalse(
-            LocalDateTime start,
-            LocalDateTime end
-    );
-
     long countByLeadStatus_StatusNameAndCreatedAtBetweenAndIsArchivedFalse(
             String statusName,
             LocalDateTime start,
             LocalDateTime end
     );
-
-
-
-    // =====================================================
-    // UNASSIGNED LEADS
-    // =====================================================
 
     @Query("""
         SELECT DISTINCT l
@@ -62,12 +45,6 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
     """)
     List<Lead> findUnassignedLeads();
 
-
-
-    // =====================================================
-    // LEAD DETAILS
-    // =====================================================
-
     @Query("""
         SELECT DISTINCT l
         FROM Lead l
@@ -83,11 +60,6 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
             @Param("personId")
             Long personId
     );
-
-
-    // =====================================================
-    // EMPLOYEE LEAD COUNTS
-    // =====================================================
 
     @Query("""
         SELECT
@@ -112,33 +84,6 @@ WHERE la.employee.personId = :employeePersonId
             @Param("employeePersonId") Long employeePersonId
     );
 
-
-
-
-    @Query("""
-SELECT DISTINCT l
-FROM Lead l
-JOIN FETCH l.person p
-LEFT JOIN FETCH p.contacts pc
-LEFT JOIN FETCH pc.contactType
-LEFT JOIN FETCH l.leadSource
-LEFT JOIN FETCH l.leadStatus
-LEFT JOIN FETCH l.createdBy cb
-LEFT JOIN FETCH cb.person
-WHERE l.createdBy.personId = :employeePersonId
-  AND l.isArchived = false
-  AND l.leadStatus.statusName = :status
-ORDER BY l.createdAt DESC
-""")
-    List<Lead> findCreatedByEmployeeAndStatus(
-
-            @Param("employeePersonId")
-            Long employeePersonId,
-
-            @Param("status")
-            String status
-    );
-
     @Query("""
 SELECT DISTINCT l
 FROM Lead l
@@ -155,91 +100,6 @@ ORDER BY l.createdAt DESC
 """)
     List<Lead> findAllInterestedLeads();
 
-
-
-    @Query("""
-SELECT DISTINCT l
-FROM Lead l
-JOIN FETCH l.person p
-LEFT JOIN FETCH p.contacts pc
-LEFT JOIN FETCH pc.contactType
-LEFT JOIN FETCH l.leadSource
-LEFT JOIN FETCH l.leadStatus
-LEFT JOIN FETCH l.createdBy cb
-LEFT JOIN FETCH cb.person
-WHERE l.createdBy.personId = :employeePersonId
-AND l.isArchived = false
-ORDER BY l.createdAt DESC
-""")
-    List<Lead> findCreatedByEmployee(
-            @Param("employeePersonId")
-            Long employeePersonId
-    );
-
-
-
-    @Query("""
-SELECT COUNT(l)
-FROM Lead l
-WHERE l.createdBy.personId = :employeePersonId
-AND l.isArchived = false
-""")
-    long countCreatedByEmployee(
-            @Param("employeePersonId") Long employeePersonId
-    );
-
-    @Query("""
-SELECT COUNT(l)
-FROM Lead l
-WHERE l.createdBy.personId = :employeePersonId
-AND l.isArchived = false
-AND l.leadStatus.statusName = :status
-""")
-    long countCreatedByEmployeeAndStatus(
-            @Param("employeePersonId") Long employeePersonId,
-            @Param("status") String status
-    );
-
-    @Query("""
-SELECT COUNT(l)
-FROM Lead l
-WHERE l.createdBy.personId = :employeePersonId
-AND l.isArchived = false
-AND l.createdAt BETWEEN :start AND :end
-""")
-    long countCreatedTodayByEmployee(
-            @Param("employeePersonId") Long employeePersonId,
-            @Param("start") LocalDateTime start,
-            @Param("end") LocalDateTime end
-    );
-
-    @Query("""
-SELECT COUNT(l)
-FROM Lead l
-WHERE l.createdBy.personId = :employeePersonId
-AND l.isArchived = false
-AND l.leadStatus.statusName = :status
-AND l.createdAt BETWEEN :start AND :end
-""")
-    long countCreatedTodayByEmployeeAndStatus(
-            @Param("employeePersonId") Long employeePersonId,
-            @Param("status") String status,
-            @Param("start") LocalDateTime start,
-            @Param("end") LocalDateTime end
-    );
-
-    @Query("""
-SELECT COUNT(l)
-FROM Lead l
-WHERE l.createdBy.personId = :employeePersonId
-AND l.isArchived = false
-AND l.createdAt BETWEEN :start AND :end
-""")
-    long countCreatedByEmployeeBetween(
-            @Param("employeePersonId") Long employeePersonId,
-            @Param("start") LocalDateTime start,
-            @Param("end") LocalDateTime end
-    );
     @Query("""
 SELECT COUNT(l)
 FROM Lead l
@@ -254,11 +114,6 @@ AND l.createdAt BETWEEN :start AND :end
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end
     );
-
-
-// =====================================================
-// MY ASSIGNED LEADS BY STATUS
-// =====================================================
 
     @Query("""
     SELECT DISTINCT l
@@ -410,6 +265,35 @@ LEFT JOIN FETCH p.contacts pc
 LEFT JOIN FETCH pc.contactType
 LEFT JOIN FETCH l.leadSource
 LEFT JOIN FETCH l.leadStatus
+
+WHERE la.employee.personId = :employeePersonId
+  AND la.isActive = true
+  AND l.isArchived = false
+  AND l.createdAt >= :start
+  AND l.createdAt < :end
+
+ORDER BY l.createdAt DESC
+""")
+    List<Lead> findAssignedLeadsByEmployeeBetween(
+            @Param("employeePersonId") Long employeePersonId,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
+    );
+
+    /**
+     * Kept for existing callers that genuinely need all active
+     * assigned leads. My Leads should use the date-bounded method.
+     */
+    @Query("""
+SELECT DISTINCT l
+FROM LeadAssignment la
+JOIN la.lead l
+
+JOIN FETCH l.person p
+LEFT JOIN FETCH p.contacts pc
+LEFT JOIN FETCH pc.contactType
+LEFT JOIN FETCH l.leadSource
+LEFT JOIN FETCH l.leadStatus
 LEFT JOIN FETCH l.createdBy cb
 LEFT JOIN FETCH cb.person
 
@@ -420,8 +304,7 @@ WHERE la.employee.personId = :employeePersonId
 ORDER BY l.createdAt DESC
 """)
     List<Lead> findAssignedLeadsByEmployee(
-            @Param("employeePersonId")
-            Long employeePersonId
+            @Param("employeePersonId") Long employeePersonId
     );
 
     @Query("""
@@ -440,10 +323,6 @@ WHERE l.isArchived = false
 ORDER BY l.createdAt DESC
 """)
     List<Lead> findAllWithLeadSource();
-
-    // =====================================================
-// ACTIVE LEADS BY EMPLOYEE
-// =====================================================
 
     @Query("""
     SELECT DISTINCT l
@@ -468,10 +347,6 @@ ORDER BY l.createdAt DESC
             @Param("employeePersonId")
             Long employeePersonId
     );
-
-    // =====================================================
-// MY LEADS BY STATUS
-// =====================================================
 
     @Query("""
     SELECT DISTINCT l
@@ -618,20 +493,6 @@ ORDER BY l.createdAt DESC
             Long adminPersonId
     );
 
-
-    // =====================================================
-// COUNSELLOR WORKING LEADS
-//
-// Lead belongs to counsellor when:
-//
-// 1. Counsellor created the lead
-// OR
-// 2. Lead is currently actively assigned to counsellor
-//
-// DISTINCT is important because:
-// same lead can satisfy both conditions.
-// =====================================================
-
     @Query("""
     SELECT DISTINCT l
     FROM Lead l
@@ -666,11 +527,6 @@ ORDER BY l.createdAt DESC
             @Param("employeePersonId")
             Long employeePersonId
     );
-
-
-    // =====================================================
-// COUNSELLOR WORKING LEADS BY STATUS
-// =====================================================
 
     @Query("""
     SELECT DISTINCT l
@@ -712,11 +568,6 @@ ORDER BY l.createdAt DESC
             String status
     );
 
-
-    // =====================================================
-// LEAD STATUS
-// =====================================================
-
     @Query("""
     SELECT DISTINCT l
     FROM Lead l
@@ -741,12 +592,6 @@ ORDER BY l.createdAt DESC
             @Param("leadStatus")
             LeadStatusMaster leadStatus
     );
-
-
-    // =====================================================
-// FILTER INTERESTED LEADS - ADMIN
-// DATE = ACTION PERFORMED DATE
-// =====================================================
 
     @Query("""
     SELECT DISTINCT l
@@ -806,12 +651,6 @@ ORDER BY l.createdAt DESC
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end
     );
-
-
-    // =====================================================
-// FILTER MY INTERESTED LEADS - COUNSELLOR
-// DATE = ACTION PERFORMED DATE
-// =====================================================
 
     @Query("""
     SELECT DISTINCT l
@@ -880,16 +719,6 @@ ORDER BY l.createdAt DESC
             @Param("end")
             LocalDateTime end
     );
-
-    // =====================================================
-// FILTER RE-ENGAGEMENT LEADS - ADMIN
-//
-// DATE FILTER = FOLLOW-UP ACTION PERFORMED DATE
-//
-// Includes:
-// 1. NOT_INTERESTED leads having re-engagement date
-// 2. RE_ENGAGEMENT actions already performed
-// =====================================================
 
     @Query("""
     SELECT DISTINCT l
@@ -990,12 +819,6 @@ ORDER BY l.createdAt DESC
             LocalDateTime end
     );
 
-    // =====================================================
-// FILTER MY RE-ENGAGEMENT LEADS - COUNSELLOR
-//
-// DATE FILTER = FOLLOW-UP ACTION PERFORMED DATE
-// =====================================================
-
     @Query("""
     SELECT DISTINCT l
     FROM LeadAssignment la
@@ -1088,25 +911,6 @@ ORDER BY l.createdAt DESC
             @Param("end")
             LocalDateTime end
     );
-
-    // =====================================================
-// ANALYTICS - ACTION PERFORMED DATE
-// =====================================================
-//
-// Status count is based on the follow-up action date,
-// NOT the lead creation date.
-//
-// Example:
-// Lead created       = 20 Aug
-// NOT_INTERESTED     = 27 Aug
-//
-// Analytics 27 Aug  = NOT_INTERESTED count = 1
-// =====================================================
-
-
-// =====================================================
-// COUNSELLOR - STATUS COUNT BY ACTION DATE
-// =====================================================
 
     @Query("""
     SELECT COUNT(DISTINCT l.personId)
@@ -1208,6 +1012,15 @@ ORDER BY l.createdAt DESC
             LocalDateTime end
     );
 
+    // Added by Shweta - 2026-11-20
+    @Query("""
+        SELECT l.personId
+        FROM Lead l
+        WHERE l.isArchived = false
+          AND l.createdAt IS NOT NULL
+        ORDER BY l.personId
+    """)
+    List<Long> findAllEligibleCandidatePersonIds();
     // =====================================================
 // COUNSELLOR - ALL ACTION LEADS COUNT BY ACTION DATE
 // =====================================================
@@ -1248,4 +1061,5 @@ ORDER BY l.createdAt DESC
             @Param("end")
             LocalDateTime end
     );
+
 }

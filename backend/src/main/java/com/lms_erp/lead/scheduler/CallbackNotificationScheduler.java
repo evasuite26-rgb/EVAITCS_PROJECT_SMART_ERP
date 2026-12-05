@@ -1,5 +1,6 @@
 package com.lms_erp.lead.scheduler;
 
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.lead.entity.Lead;
 import com.lms_erp.lead.entity.LeadFollowup;
@@ -36,7 +37,7 @@ public class CallbackNotificationScheduler {
     public void processCallbackNotifications() {
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
         System.out.println(
                 "===== CALLBACK NOTIFICATION SCHEDULER ====="

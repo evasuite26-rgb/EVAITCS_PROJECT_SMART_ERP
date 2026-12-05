@@ -1,16 +1,6 @@
 import React from "react";
 
 // =====================================================
-// VISA TYPES
-// =====================================================
-
-const VISA_TYPES = [
-    "US Citizen",
-    "Green Card",
-    "EAD",
-];
-
-// =====================================================
 // EAD TYPES
 // =====================================================
 
@@ -29,149 +19,200 @@ const EAD_TYPES = [
 ];
 
 // =====================================================
+// NATIONALITY HELPERS
+// =====================================================
+
+const isUnitedStatesNationality = (nationalityName) => {
+    if (!nationalityName) {
+        return false;
+    }
+
+    const normalizedName = nationalityName
+        .trim()
+        .toLowerCase();
+
+    return (
+        normalizedName === "united states" ||
+        normalizedName === "united states of america" ||
+        normalizedName === "usa" ||
+        normalizedName === "u.s.a." ||
+        normalizedName === "american"
+    );
+};
+
+// =====================================================
 // COMPONENT
 // =====================================================
 
 function VisaSection({
-                         formData,
-                         handleVisaChange,
-                         addVisa,
-                         removeVisa,
-                     }) {
+    formData,
+    handleVisaChange,
+    addVisa,
+    removeVisa,
+    starStyle,
+    errors = {},
+    nationalities = [],
+}) {
     const visas = formData?.visas || [];
 
+    // =================================================
+    // RESOLVE SELECTED NATIONALITY
+    // =================================================
+
+    const selectedNationality = nationalities.find(
+        (nationality) =>
+            Number(nationality?.nationalityId) ===
+            Number(formData?.nationalityId)
+    );
+
+    const nationalityName =
+        selectedNationality?.nationalityName || "";
+
+    const isAmerican =
+        isUnitedStatesNationality(nationalityName);
+
+    const visaTypes = isAmerican
+        ? ["US Citizen"]
+        : ["US Citizen","Green Card", "EAD"];
+
+    // =================================================
+    // HANDLE CHANGE
+    // =================================================
+
+    const handleChange = (
+        index,
+        field,
+        value
+    ) => {
+        if (field === "visaType") {
+            handleVisaChange(
+                index,
+                field,
+                value
+            );
+
+            if (
+                value === "US Citizen" ||
+                value === "Green Card"
+            ) {
+                handleVisaChange(
+                    index,
+                    "visaExpiryDate",
+                    ""
+                );
+
+                handleVisaChange(
+                    index,
+                    "eadType",
+                    ""
+                );
+
+                handleVisaChange(
+                    index,
+                    "otherEadType",
+                    ""
+                );
+            }
+
+            return;
+        }
+
+        handleVisaChange(
+            index,
+            field,
+            value
+        );
+    };
+
+    // =================================================
+    // GET ERROR
+    // =================================================
+
+    const getError = (
+        index,
+        field
+    ) => {
+        if (index !== 0) {
+            return "";
+        }
+
+        const directKey =
+            `visas.${index}.${field}`;
+
+        return (
+            errors?.[directKey] ||
+            errors?.[field] ||
+            ""
+        );
+    };
+
+    // =================================================
+    // RENDER
+    // =================================================
+
     return (
-
         <>
-
             <h3 className="form-section-title">
-
                 Visa Information
-
             </h3>
 
-
-
             <div className="form-grid">
+                {visas.map((visa, index) => {
+                    const isEAD =
+                        visa?.visaType === "EAD";
 
-            {/* ===================================================== */}
-            {/* VISA LIST */}
-            {/* ===================================================== */}
+                    const isCitizenOrGreenCard =
+                        visa?.visaType === "US Citizen" ||
+                        visa?.visaType === "Green Card";
 
-            {visas.map((visa, index) => {
+                    const isOtherEAD =
+                        isEAD &&
+                        visa?.eadType === "Other";
 
-                // -------------------------------------------------
-                // CHECK VISA TYPE
-                // -------------------------------------------------
-
-                const isEAD =
-                    visa?.visaType === "EAD";
-
-                const isCitizenOrGreenCard =
-                    visa?.visaType === "US Citizen" ||
-                    visa?.visaType === "Green Card";
-
-                const isOtherEAD =
-                    isEAD &&
-                    visa?.eadType === "Other";
-
-                return (
-                    <React.Fragment
-                        key={
-                            visa?.visaId ??
-                            `visa-${index}`
-                        }
-                    >
-
-
-
-
-                        {/* ================================================= */}
-                        {/* VISA TYPE */}
-                        {/* ================================================= */}
-
-                        <div className="form-group">
-
-                            <label>
-                                Visa Type{" "}
-
-                                <span
-                                    style={{
-                                        color: "red",
-                                        fontWeight: "bold",
-                                        marginLeft: "2px"
-                                    }}
-                                >
-            *
-        </span>
-                            </label>
-
-                            <select
-                                value={
-                                    visa?.visaType || ""
-                                }
-                                onChange={(e) =>
-                                    handleVisaChange(
-                                        index,
-                                        "visaType",
-                                        e.target.value
-                                    )
-                                }
-                                required
-                            >
-
-                                <option value="">
-                                    Select Visa Type
-                                </option>
-
-                                {VISA_TYPES.map(
-                                    (type) => (
-
-                                        <option
-                                            key={type}
-                                            value={type}
-                                        >
-                                            {type}
-                                        </option>
-
-                                    )
-                                )}
-
-                            </select>
-
-                        </div>
-
-
-                        {/* ================================================= */}
-                        {/* EAD TYPE */}
-                        {/* ================================================= */}
-
-                        {isEAD && (
+                    return (
+                        <React.Fragment
+                            key={
+                                visa?.personVisaId ??
+                                visa?.visaId ??
+                                `visa-${index}`
+                            }
+                        >
+                            {/* VISA TYPE */}
 
                             <div className="form-group">
-
                                 <label>
-                                    EAD Type
+                                    Visa Type{" "}
+                                    <span
+                                        style={
+                                            starStyle || {
+                                                color: "red",
+                                                fontWeight: "bold",
+                                                marginLeft: "2px",
+                                            }
+                                        }
+                                    >
+                                        *
+                                    </span>
                                 </label>
 
                                 <select
                                     value={
-                                        visa?.eadType || ""
+                                        visa?.visaType || ""
                                     }
                                     onChange={(e) =>
-                                        handleVisaChange(
+                                        handleChange(
                                             index,
-                                            "eadType",
+                                            "visaType",
                                             e.target.value
                                         )
                                     }
+                                    required
                                 >
-
                                     <option value="">
-                                        Select EAD Type
+                                        Select Visa Type
                                     </option>
 
-                                    {EAD_TYPES.map(
+                                    {visaTypes.map(
                                         (type) => (
                                             <option
                                                 key={type}
@@ -181,136 +222,249 @@ function VisaSection({
                                             </option>
                                         )
                                     )}
-
                                 </select>
 
+                                {getError(
+                                    index,
+                                    "visaType"
+                                ) && (
+                                    <small
+                                        style={{
+                                            color: "red",
+                                        }}
+                                    >
+                                        {
+                                            getError(
+                                                index,
+                                                "visaType"
+                                            )
+                                        }
+                                    </small>
+                                )}
                             </div>
 
-                        )}
+                            {/* EAD TYPE */}
 
+                            {isEAD && (
+                                <div className="form-group">
+                                    <label>
+                                        EAD Type{" "}
+                                        <span
+                                            style={
+                                                starStyle || {
+                                                    color: "red",
+                                                    fontWeight: "bold",
+                                                    marginLeft: "2px",
+                                                }
+                                            }
+                                        >
+                                            *
+                                        </span>
+                                    </label>
 
-                        {/* ================================================= */}
-                        {/* OTHER EAD TYPE */}
-                        {/* ================================================= */}
+                                    <select
+                                        value={
+                                            visa?.eadType || ""
+                                        }
+                                        onChange={(e) =>
+                                            handleChange(
+                                                index,
+                                                "eadType",
+                                                e.target.value
+                                            )
+                                        }
+                                        required
+                                    >
+                                        <option value="">
+                                            Select EAD Type
+                                        </option>
 
-                        {isOtherEAD && (
+                                        {EAD_TYPES.map(
+                                            (type) => (
+                                                <option
+                                                    key={type}
+                                                    value={type}
+                                                >
+                                                    {type}
+                                                </option>
+                                            )
+                                        )}
+                                    </select>
+
+                                    {getError(
+                                        index,
+                                        "eadType"
+                                    ) && (
+                                        <small
+                                            style={{
+                                                color: "red",
+                                            }}
+                                        >
+                                            {
+                                                getError(
+                                                    index,
+                                                    "eadType"
+                                                )
+                                            }
+                                        </small>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* OTHER EAD TYPE */}
+
+                            {isOtherEAD && (
+                                <div className="form-group">
+                                    <label>
+                                        Other EAD Type{" "}
+                                        <span
+                                            style={
+                                                starStyle || {
+                                                    color: "red",
+                                                    fontWeight: "bold",
+                                                    marginLeft: "2px",
+                                                }
+                                            }
+                                        >
+                                            *
+                                        </span>
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        value={
+                                            visa?.otherEadType || ""
+                                        }
+                                        onChange={(e) =>
+                                            handleChange(
+                                                index,
+                                                "otherEadType",
+                                                e.target.value
+                                            )
+                                        }
+                                        placeholder="Enter EAD Type"
+                                        required
+                                    />
+
+                                    {getError(
+                                        index,
+                                        "otherEadType"
+                                    ) && (
+                                        <small
+                                            style={{
+                                                color: "red",
+                                            }}
+                                        >
+                                            {
+                                                getError(
+                                                    index,
+                                                    "otherEadType"
+                                                )
+                                            }
+                                        </small>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* VISA EXPIRY DATE */}
 
                             <div className="form-group">
-
                                 <label>
-                                    Other EAD Type
+                                    Visa Expiry Date
+
+                                    {isEAD && (
+                                        <span
+                                            style={
+                                                starStyle || {
+                                                    color: "red",
+                                                    fontWeight: "bold",
+                                                    marginLeft: "4px",
+                                                }
+                                            }
+                                        >
+                                            *
+                                        </span>
+                                    )}
                                 </label>
 
                                 <input
-                                    type="text"
+                                    type="date"
                                     value={
-                                        visa?.otherEadType || ""
+                                        visa?.visaExpiryDate || ""
                                     }
                                     onChange={(e) =>
-                                        handleVisaChange(
+                                        handleChange(
                                             index,
-                                            "otherEadType",
+                                            "visaExpiryDate",
                                             e.target.value
                                         )
                                     }
-                                    placeholder="Enter EAD Type"
+                                    disabled={
+                                        isCitizenOrGreenCard
+                                    }
+                                    required={isEAD}
                                 />
 
+                                {getError(
+                                    index,
+                                    "visaExpiryDate"
+                                ) && (
+                                    <small
+                                        style={{
+                                            color: "red",
+                                        }}
+                                    >
+                                        {
+                                            getError(
+                                                index,
+                                                "visaExpiryDate"
+                                            )
+                                        }
+                                    </small>
+                                )}
+
+                                {isCitizenOrGreenCard && (
+                                    <small>
+                                        Expiry date is not required
+                                        for US Citizen or Green Card.
+                                    </small>
+                                )}
                             </div>
 
-                        )}
+                            {/* REMOVE VISA */}
 
-
-                        {/* ================================================= */}
-                        {/* VISA EXPIRY DATE */}
-                        {/* ================================================= */}
-
-                        <div className="form-group">
-
-                            <label>
-                                Visa Expiry Date
-                            </label>
-
-                            <input
-                                type="date"
-                                value={
-                                    visa?.visaExpiryDate || ""
-                                }
-                                onChange={(e) =>
-                                    handleVisaChange(
-                                        index,
-                                        "visaExpiryDate",
-                                        e.target.value
-                                    )
-                                }
-                                disabled={
-                                    isCitizenOrGreenCard
-                                }
-                            />
-
-                            {isCitizenOrGreenCard && (
-
-                                <small>
-                                    Expiry date is not
-                                    required for US Citizen
-                                    or Green Card.
-                                </small>
-
+                            {visas.length > 1 && (
+                                <div
+                                    className="form-group"
+                                    style={{
+                                        display: "flex",
+                                        alignItems: "end",
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        className="btn btn-danger"
+                                        onClick={() =>
+                                            removeVisa(index)
+                                        }
+                                    >
+                                        Remove Visa
+                                    </button>
+                                </div>
                             )}
 
-                        </div>
-
-
-                        {/* ================================================= */}
-                        {/* REMOVE VISA */}
-                        {/* ================================================= */}
-
-                        {visas.length > 1 && (
-
-                            <div
-                                className="form-group"
+                            <hr
                                 style={{
-                                    display: "flex",
-                                    alignItems: "end",
+                                    gridColumn: "span 3",
+                                    margin: "20px 0",
                                 }}
-                            >
-
-                                <button
-                                    type="button"
-                                    className="btn btn-danger"
-                                    onClick={() =>
-                                        removeVisa(index)
-                                    }
-                                >
-                                    Remove Visa
-                                </button>
-
-                            </div>
-
-                        )}
-
-
-                        {/* ================================================= */}
-                        {/* SEPARATOR */}
-                        {/* ================================================= */}
-
-                        <hr
-                            style={{
-                                gridColumn: "span 3",
-                                margin: "20px 0",
-                            }}
-                        />
-
-                    </React.Fragment>
-                );
-            })}
-
-
-
-
-        </div>
-</>
-);
+                            />
+                        </React.Fragment>
+                    );
+                })}
+            </div>
+        </>
+    );
 }
 
 export default VisaSection;

@@ -1,5 +1,6 @@
 package com.lms_erp.person.exception;
 
+import com.lms_erp.common.UtcDateTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -18,7 +19,7 @@ public class PersonGlobalExceptionHandler {
                 new ErrorResponse(
                         ex.getMessage(),
                         HttpStatus.NOT_FOUND.value(),
-                        LocalDateTime.now()
+                        UtcDateTime.now()
                 );
 
         return new ResponseEntity<>(
@@ -35,7 +36,7 @@ public class PersonGlobalExceptionHandler {
                 new ErrorResponse(
                         ex.getMessage(),
                         HttpStatus.CONFLICT.value(),
-                        LocalDateTime.now()
+                        UtcDateTime.now()
                 );
 
         return new ResponseEntity<>(
@@ -52,7 +53,7 @@ public class PersonGlobalExceptionHandler {
                 new ErrorResponse(
                         ex.getMessage(),
                         HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                        LocalDateTime.now()
+                        UtcDateTime.now()
                 );
 
         return new ResponseEntity<>(

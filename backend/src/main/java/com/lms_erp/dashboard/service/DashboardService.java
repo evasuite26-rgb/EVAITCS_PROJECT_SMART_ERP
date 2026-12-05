@@ -1,5 +1,6 @@
 package com.lms_erp.dashboard.service;
 
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.dashboard.dto.CounsellorDashboardResponse;
 import com.lms_erp.dashboard.dto.LeadAnalyticsResponse;
 import com.lms_erp.dashboard.dto.MyEmployeeDashboardResponse;
@@ -35,39 +36,21 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class DashboardService {
-
     private final LeadRepository leadRepository;
-
     private final ReminderScheduleRepository reminderRepository;
-
     private final EmployeeLeaveRepository employeeLeaveRepository;
-
     private final EmployeeRepository employeeRepository;
-
     private final DepartmentRepository departmentRepository;
-
     private final DesignationRepository designationRepository;
-
     private final LeadActivityRepository leadActivityRepository;
-
     private final CurrentUserService currentUserService;
-
     private final UserRoleRepository userRoleRepository;
-
-
-    // =====================================================
-    // ADMIN DASHBOARD
-    // =====================================================
-
     public Map<String, Object> adminDashboard() {
-
         Map<String, Object> data = new HashMap<>();
-
         data.put(
                 "totalLeads",
                 leadRepository.countByIsArchivedFalse()
         );
-
         data.put(
                 "newLeads",
                 leadRepository
@@ -75,7 +58,6 @@ public class DashboardService {
                                 "NEW"
                         )
         );
-
         data.put(
                 "interestedLeads",
                 leadRepository
@@ -83,7 +65,6 @@ public class DashboardService {
                                 "INTERESTED"
                         )
         );
-
         data.put(
                 "insertedLeads",
                 leadRepository
@@ -91,7 +72,6 @@ public class DashboardService {
                                 "INSERTED"
                         )
         );
-
         data.put(
                 "convertedLeads",
                 leadRepository
@@ -99,7 +79,6 @@ public class DashboardService {
                                 "CONVERTED"
                         )
         );
-
         data.put(
                 "callbackLeads",
                 leadRepository
@@ -107,7 +86,6 @@ public class DashboardService {
                                 "CALLBACK"
                         )
         );
-
         data.put(
                 "closedLeads",
                 leadRepository
@@ -115,7 +93,6 @@ public class DashboardService {
                                 "CLOSED"
                         )
         );
-
         data.put(
                 "notInterestedLeads",
                 leadRepository
@@ -123,7 +100,6 @@ public class DashboardService {
                                 "NOT_INTERESTED"
                         )
         );
-
         data.put(
                 "reEngagementLeads",
                 leadRepository
@@ -131,7 +107,6 @@ public class DashboardService {
                                 "RE_ENGAGEMENT"
                         )
         );
-
         data.put(
                 "totalEmployees",
                 employeeRepository.count()
@@ -166,10 +141,6 @@ public class DashboardService {
         return data;
     }
 
-
-    // =====================================================
-    // COUNSELLOR DASHBOARD
-    // =====================================================
     @Transactional(readOnly = true)
     public CounsellorDashboardResponse counsellorDashboard(
             Long employeePersonId
@@ -181,34 +152,12 @@ public class DashboardService {
                     "Employee person ID is required"
             );
         }
-
-
-        // =====================================================
-        // WORKING LEADS
-        //
-        // Counsellor ne create kiya
-        // OR
-        // Counsellor ko currently assigned hai
-        // =====================================================
-
         List<Lead> workingLeads =
                 leadRepository.findCounsellorWorkingLeads(
                         employeePersonId
                 );
-
-
-        // =====================================================
-        // TOTAL LEADS
-        // =====================================================
-
         long totalLeads =
                 workingLeads.size();
-
-
-        // =====================================================
-        // STATUS COUNTS
-        // =====================================================
-
         long newLeads =
                 countStatus(
                         workingLeads,
@@ -244,17 +193,11 @@ public class DashboardService {
                         workingLeads,
                         "CLOSED"
                 );
-
-
-        // =====================================================
-        // DATE / TIME
-        // =====================================================
-
         LocalDate today =
-                LocalDate.now();
+                UtcDateTime.now().toLocalDate();
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
         LocalDateTime todayStart =
                 today.atStartOfDay();
@@ -263,25 +206,6 @@ public class DashboardService {
                 today
                         .plusDays(1)
                         .atStartOfDay();
-
-
-        // =====================================================
-        // TODAY FOLLOWUPS
-        //
-        // IMPORTANT:
-        //
-        // Multiple reminders for same person
-        // count only ONCE.
-        //
-        // Example:
-        //
-        // John -> CALL 10 AM
-        // John -> EMAIL 12 PM
-        // John -> CALL 4 PM
-        //
-        // Today Followups = 1
-        // =====================================================
-
         List<ReminderSchedule> todayReminders =
                 reminderRepository
                         .findTodayRemindersForEmployee(
@@ -294,17 +218,6 @@ public class DashboardService {
                 countUniqueIncompletePersons(
                         todayReminders
                 );
-
-
-        // =====================================================
-        // FUTURE PENDING
-        //
-        // Tomorrow onwards.
-        //
-        // Same person ke multiple reminders:
-        // only ONE count.
-        // =====================================================
-
         List<ReminderSchedule> futurePendingReminders =
                 reminderRepository
                         .findPendingRemindersForEmployee(
@@ -339,30 +252,6 @@ public class DashboardService {
                 countUniqueIncompletePersons(
                         overdueReminders
                 );
-
-
-        // =====================================================
-        // TOTAL PENDING
-        //
-        // Pending =
-        //
-        // FUTURE + OVERDUE
-        //
-        // BUT:
-        //
-        // Same person should NOT be counted twice.
-        //
-        // Example:
-        //
-        // John -> overdue
-        // John -> future
-        // Sarah -> future
-        //
-        // Pending = 2
-        //
-        // NOT 3.
-        // =====================================================
-
         List<ReminderSchedule> allPendingReminders =
                 new java.util.ArrayList<>();
 
@@ -379,18 +268,10 @@ public class DashboardService {
                     overdueReminders
             );
         }
-
-
         long pendingFollowups =
                 countUniqueIncompletePersons(
                         allPendingReminders
                 );
-
-
-        // =====================================================
-        // COMMUNICATION
-        // =====================================================
-
         long totalCalls =
                 leadActivityRepository
                         .countByEmployee_PersonIdAndCommunicationType(
@@ -411,52 +292,18 @@ public class DashboardService {
                                 employeePersonId,
                                 "SMS"
                         );
-
-
-        // =====================================================
-        // EMAIL SENT
-        //
-        // Current system mein separate SENT tracking nahi hai.
-        // Isliye total EMAIL activity count use ho raha hai.
-        // =====================================================
-
         long emailsSent =
                 totalEmails;
-
-
-        // =====================================================
-        // EMAIL REPLIED
-        //
-        // Current repository mein reply tracking available nahi.
-        // =====================================================
-
         long emailsReplied =
                 0L;
-
-
-        // =====================================================
-        // CONVERSION RATE
-        // =====================================================
-
         double conversionRate =
                 totalLeads == 0
                         ? 0.0
                         : (
                         convertedLeads * 100.0
                 ) / totalLeads;
-
-
-        // =====================================================
-        // RESPONSE
-        // =====================================================
-
         return CounsellorDashboardResponse
                 .builder()
-
-                // =============================================
-                // LEADS
-                // =============================================
-
                 .totalLeads(
                         totalLeads
                 )
@@ -484,12 +331,6 @@ public class DashboardService {
                 .closedLeads(
                         closedLeads
                 )
-
-
-                // =============================================
-                // FOLLOWUPS
-                // =============================================
-
                 .followupsToday(
                         followupsToday
                 )
@@ -501,12 +342,6 @@ public class DashboardService {
                 .overdueFollowups(
                         overdueFollowups
                 )
-
-
-                // =============================================
-                // COMMUNICATION
-                // =============================================
-
                 .totalCalls(
                         totalCalls
                 )
@@ -518,12 +353,6 @@ public class DashboardService {
                 .totalSms(
                         totalSms
                 )
-
-
-                // =============================================
-                // EMAIL
-                // =============================================
-
                 .emailsSent(
                         emailsSent
                 )
@@ -531,24 +360,12 @@ public class DashboardService {
                 .emailsReplied(
                         emailsReplied
                 )
-
-
-                // =============================================
-                // CONVERSION
-                // =============================================
-
                 .conversionRate(
                         conversionRate
                 )
 
                 .build();
     }
-
-
-    // =====================================================
-    // EMPLOYEE DASHBOARD
-    // =====================================================
-
     public MyEmployeeDashboardResponse employeeDashboard(
             Long employeeId
     ) {
@@ -591,326 +408,155 @@ public class DashboardService {
                 .build();
     }
 
-
-    // =====================================================
-    // LEAD ANALYTICS
-    // =====================================================
-
-
+    // Added by Shweta - 2026-11-24
+// ADMIN and MANAGEMENT have organization-wide lead analytics access.
     public LeadAnalyticsResponse getLeadAnalytics(
             Long employeePersonId,
             LocalDateTime start,
             LocalDateTime end
     ) {
 
-        // =====================================================
-        // CURRENT USER
-        // =====================================================
-
-        Long currentUserId =
-                currentUserService
-                        .getCurrentUser()
-                        .getUserId();
-
-        Long currentEmployeePersonId =
-                currentUserService
-                        .getCurrentEmployee()
-                        .getPersonId();
-
-
-        // =====================================================
-        // GET USER ROLES
-        // =====================================================
+        Long currentUserId = currentUserService
+                .getCurrentUser()
+                .getUserId();
 
         List<UserRole> userRoles =
-                userRoleRepository
-                        .findAllByUserUserId(
-                                currentUserId
-                        );
+                userRoleRepository.findAllByUserUserId(currentUserId);
 
-        if (userRoles.isEmpty()) {
-
-            throw new RuntimeException(
-                    "Role not found"
-            );
+        if (userRoles == null || userRoles.isEmpty()) {
+            throw new RuntimeException("Role not found");
         }
 
-
-        // =====================================================
-        // CHECK ADMIN
-        // =====================================================
-
-        boolean isAdmin =
-                userRoles
-                        .stream()
-                        .anyMatch(userRole ->
+        boolean hasOrganizationWideAccess = userRoles.stream()
+                .anyMatch(userRole ->
+                        userRole.getRole() != null
+                                && (
                                 "ADMIN".equalsIgnoreCase(
-                                        userRole
-                                                .getRole()
-                                                .getRoleName()
+                                        userRole.getRole().getRoleName()
                                 )
-                        );
+                                        ||
+                                        "MANAGEMENT".equalsIgnoreCase(
+                                                userRole.getRole().getRoleName()
+                                        )
+                        )
+                );
 
+        // Only users without organization-wide access need employee mapping.
+        if (!hasOrganizationWideAccess) {
 
-        // =====================================================
-        // NON ADMIN = CURRENT EMPLOYEE
-        // =====================================================
+            Long currentEmployeePersonId = currentUserService
+                    .getCurrentEmployee()
+                    .getPersonId();
 
-        if (!isAdmin) {
-
-            employeePersonId =
-                    currentEmployeePersonId;
+            employeePersonId = currentEmployeePersonId;
         }
-
-
-        // =====================================================
-        // DEFAULT DATE RANGE
-        // =====================================================
 
         if (start == null) {
-
-            start =
-                    LocalDateTime
-                            .now()
-                            .minusYears(10);
+            start = UtcDateTime.now().minusYears(10);
         }
-
 
         if (end == null) {
-
-            end =
-                    LocalDateTime
-                            .now()
-                            .plusDays(1);
+            end = UtcDateTime.now().plusDays(1);
         }
 
-
-        // =====================================================
-        // COUNSELLOR ANALYTICS
-        // =====================================================
-
+        // Employee-specific analytics
         if (employeePersonId != null) {
 
-            return LeadAnalyticsResponse
-                    .builder()
-
-                    // =========================================
-                    // ALL
-                    // DATE = ACTION PERFORMED DATE
-                    // =========================================
+            return LeadAnalyticsResponse.builder()
 
                     .totalLeads(
-                            leadRepository
-                                    .countCounsellorAllActionLeadsByDate(
-                                            employeePersonId,
-                                            start,
-                                            end
-                                    )
+                            leadRepository.countCounsellorAllActionLeadsByDate(
+                                    employeePersonId, start, end
+                            )
                     )
-
-                    // =========================================
-                    // NEW
-                    // DATE = CREATED DATE
-                    // =========================================
 
                     .newLeads(
-                            leadRepository
-                                    .countCreatedByEmployeeAndStatusBetween(
-                                            employeePersonId,
-                                            "NEW",
-                                            start,
-                                            end
-                                    )
+                            leadRepository.countCreatedByEmployeeAndStatusBetween(
+                                    employeePersonId, "NEW", start, end
+                            )
                     )
-
-                    // =========================================
-                    // INTERESTED
-                    // DATE = ACTION PERFORMED DATE
-                    // =========================================
 
                     .interestedLeads(
-                            leadRepository
-                                    .countCounsellorActionByDate(
-                                            employeePersonId,
-                                            "INTERESTED",
-                                            start,
-                                            end
-                                    )
+                            leadRepository.countCounsellorActionByDate(
+                                    employeePersonId, "INTERESTED", start, end
+                            )
                     )
-
-                    // =========================================
-                    // NOT INTERESTED
-                    // DATE = ACTION PERFORMED DATE
-                    // =========================================
 
                     .notInterestedLeads(
-                            leadRepository
-                                    .countCounsellorActionByDate(
-                                            employeePersonId,
-                                            "NOT_INTERESTED",
-                                            start,
-                                            end
-                                    )
+                            leadRepository.countCounsellorActionByDate(
+                                    employeePersonId, "NOT_INTERESTED", start, end
+                            )
                     )
-
-                    // =========================================
-                    // CONVERTED
-                    // DATE = ACTION PERFORMED DATE
-                    // =========================================
 
                     .convertedLeads(
-                            leadRepository
-                                    .countCounsellorActionByDate(
-                                            employeePersonId,
-                                            "CONVERTED",
-                                            start,
-                                            end
-                                    )
+                            leadRepository.countCounsellorActionByDate(
+                                    employeePersonId, "CONVERTED", start, end
+                            )
                     )
-
-                    // =========================================
-                    // CALLBACK
-                    // DATE = ACTION PERFORMED DATE
-                    // =========================================
 
                     .callbackLeads(
-                            leadRepository
-                                    .countCounsellorActionByDate(
-                                            employeePersonId,
-                                            "CALLBACK_REQUESTED",
-                                            start,
-                                            end
-                                    )
+                            leadRepository.countCounsellorActionByDate(
+                                    employeePersonId, "CALLBACK_REQUESTED", start, end
+                            )
                     )
 
-                    // =========================================
-                    // RE-ENGAGEMENT
-                    // DATE = ACTION PERFORMED DATE
-                    // =========================================
-
                     .reEngagementLeads(
-                            leadRepository
-                                    .countCounsellorActionByDate(
-                                            employeePersonId,
-                                            "RE_ENGAGEMENT",
-                                            start,
-                                            end
-                                    )
+                            leadRepository.countCounsellorActionByDate(
+                                    employeePersonId, "RE_ENGAGEMENT", start, end
+                            )
                     )
 
                     .build();
         }
 
-
-        // =====================================================
-        // ADMIN ANALYTICS
-        // =====================================================
-
-        return LeadAnalyticsResponse
-                .builder()
-
-                // =========================================
-                // ALL
-                // DATE = ACTION PERFORMED DATE
-                // =========================================
+        // Organization-wide analytics for ADMIN and MANAGEMENT
+        return LeadAnalyticsResponse.builder()
 
                 .totalLeads(
-                        leadRepository
-                                .countAllActionLeadsByDate(
-                                        start,
-                                        end
-                                )
+                        leadRepository.countAllActionLeadsByDate(
+                                start, end
+                        )
                 )
-
-                // =========================================
-                // NEW
-                // DATE = CREATED DATE
-                // =========================================
 
                 .newLeads(
-                        leadRepository
-                                .countByLeadStatus_StatusNameAndCreatedAtBetweenAndIsArchivedFalse(
-                                        "NEW",
-                                        start,
-                                        end
-                                )
+                        leadRepository.countByLeadStatus_StatusNameAndCreatedAtBetweenAndIsArchivedFalse(
+                                "NEW", start, end
+                        )
                 )
-
-                // =========================================
-                // INTERESTED
-                // DATE = ACTION PERFORMED DATE
-                // =========================================
 
                 .interestedLeads(
-                        leadRepository
-                                .countActionByDate(
-                                        "INTERESTED",
-                                        start,
-                                        end
-                                )
+                        leadRepository.countActionByDate(
+                                "INTERESTED", start, end
+                        )
                 )
-
-                // =========================================
-                // NOT INTERESTED
-                // DATE = ACTION PERFORMED DATE
-                // =========================================
 
                 .notInterestedLeads(
-                        leadRepository
-                                .countActionByDate(
-                                        "NOT_INTERESTED",
-                                        start,
-                                        end
-                                )
+                        leadRepository.countActionByDate(
+                                "NOT_INTERESTED", start, end
+                        )
                 )
-
-                // =========================================
-                // CONVERTED
-                // DATE = ACTION PERFORMED DATE
-                // =========================================
 
                 .convertedLeads(
-                        leadRepository
-                                .countActionByDate(
-                                        "CONVERTED",
-                                        start,
-                                        end
-                                )
+                        leadRepository.countActionByDate(
+                                "CONVERTED", start, end
+                        )
                 )
-
-                // =========================================
-                // CALLBACK
-                // DATE = ACTION PERFORMED DATE
-                // =========================================
 
                 .callbackLeads(
-                        leadRepository
-                                .countActionByDate(
-                                        "CALLBACK_REQUESTED",
-                                        start,
-                                        end
-                                )
+                        leadRepository.countActionByDate(
+                                "CALLBACK_REQUESTED", start, end
+                        )
                 )
 
-                // =========================================
-                // RE-ENGAGEMENT
-                // DATE = ACTION PERFORMED DATE
-                // =========================================
-
                 .reEngagementLeads(
-                        leadRepository
-                                .countActionByDate(
-                                        "RE_ENGAGEMENT",
-                                        start,
-                                        end
-                                )
+                        leadRepository.countActionByDate(
+                                "RE_ENGAGEMENT", start, end
+                        )
                 )
 
                 .build();
     }
-    // =====================================================
-    // COUNT LEADS BY STATUS
-    // =====================================================
+
 
     private long countStatus(
             List<Lead> leads,
@@ -987,29 +633,6 @@ public class DashboardService {
 
                 .count();
     }
-
-    // =====================================================
-// COUNT UNIQUE INCOMPLETE PERSONS
-//
-// IMPORTANT:
-//
-// One person = one count.
-//
-// Multiple reminders for the same person
-// will NOT increase the count.
-//
-// Example:
-//
-// John -> 10 AM
-// John -> 12 PM
-// John -> 3 PM
-// Sarah -> 2 PM
-//
-// Result:
-//
-// 2
-// =====================================================
-
     private long countUniqueIncompletePersons(
             List<ReminderSchedule> reminders
     ) {

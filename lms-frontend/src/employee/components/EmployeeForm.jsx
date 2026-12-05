@@ -82,9 +82,8 @@ function EmployeeForm({
 
                         departments = [],
                         designations = [],
-                        employeeStatuses = [],
                         workModes = [],
-                        shifts = [],
+
                         locations = [],
                       }) {
 
@@ -736,7 +735,7 @@ function EmployeeForm({
   // ADD DOCUMENT
   // =====================================================
 
-  const addDocument = () => {
+  const addDocument = (type = "") => {
 
     setFormData((prev) => ({
 
@@ -748,8 +747,8 @@ function EmployeeForm({
 
         {
           personDocumentId: null,
-          documentType: "",
-          documentNumber: "",
+          documentType: type || "",
+
           fileName: "",
           file: null,
         },
@@ -944,7 +943,8 @@ function EmployeeForm({
     const error =
         validateStep(
             currentStep,
-            formData
+            formData,
+            isUpdate
         );
 
 
@@ -1250,17 +1250,11 @@ function EmployeeForm({
                   designations
                 }
 
-                employeeStatuses={
-                  employeeStatuses
-                }
-
                 workModes={
                   workModes
                 }
 
-                shifts={
-                  shifts
-                }
+
 
                 locations={
                   locations
@@ -1305,17 +1299,11 @@ function EmployeeForm({
                   designations
                 }
 
-                employeeStatuses={
-                  employeeStatuses
-                }
-
                 workModes={
                   workModes
                 }
 
-                shifts={
-                  shifts
-                }
+
 
                 locations={
                   locations

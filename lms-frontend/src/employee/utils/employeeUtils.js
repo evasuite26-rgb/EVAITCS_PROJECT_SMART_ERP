@@ -54,22 +54,37 @@ export const formatEmployeeStatus = (
         );
 };
 
-export const calculateExperience = (
-    joiningDate
-) => {
-
+// Added by Shweta - 2026-11-02
+export const calculateExperience = (joiningDate) => {
     if (!joiningDate) {
         return "0 Years";
     }
 
-    const joinDate = new Date(joiningDate);
+    const text = String(joiningDate).slice(0, 10);
+
+    const joinDate = new Date(`${text}T00:00:00Z`);
+
+    if (Number.isNaN(joinDate.getTime())) {
+        return "0 Years";
+    }
 
     const currentDate = new Date();
 
-    const years = currentDate.getFullYear()
-        - joinDate.getFullYear();
+    let years =
+        currentDate.getUTCFullYear() - joinDate.getUTCFullYear();
 
-    return `${years} Years`;
+    const hasAnniversaryPassed =
+        currentDate.getUTCMonth() > joinDate.getUTCMonth() ||
+        (
+            currentDate.getUTCMonth() === joinDate.getUTCMonth() &&
+            currentDate.getUTCDate() >= joinDate.getUTCDate()
+        );
+
+    if (!hasAnniversaryPassed) {
+        years--;
+    }
+
+    return `${Math.max(0, years)} Years`;
 };
 
 export const filterEmployees = (

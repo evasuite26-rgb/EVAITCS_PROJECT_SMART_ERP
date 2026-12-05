@@ -2,13 +2,10 @@ package com.lms_erp.student.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lms_erp.common.UtcDateTime;
+import com.lms_erp.person.dto.PersonEmergencyContactRequest;
 import com.lms_erp.person.entity.*;
-import com.lms_erp.person.repository.ContactTypeMasterRepository;
-import com.lms_erp.person.repository.PersonContactRepository;
-import com.lms_erp.person.repository.PersonEducationRepository;
-import com.lms_erp.person.repository.PersonRepository;
-import com.lms_erp.person.repository.PersonVisaRepository;
-import com.lms_erp.person.repository.PersonWorkExperienceRepository;
+import com.lms_erp.person.repository.*;
 import com.lms_erp.student.dto.EducationRequest;
 import com.lms_erp.student.dto.ExperienceRequest;
 import com.lms_erp.student.dto.ProfileChangeRequestDto;
@@ -23,12 +20,15 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.lms_erp.person.repository.PersonDocumentRepository;
-import com.lms_erp.person.entity.PersonAddress;
-import com.lms_erp.person.repository.PersonAddressRepository;
+import com.lms_erp.common.storage.FileStorageService;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Base64;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -46,12 +46,16 @@ public class ProfileChangeRequestService {
     private final PersonContactRepository personContactRepository;
     private final PersonDocumentRepository documentRepository;
     private final PersonAddressRepository personAddressRepository;
-
-
+    private final CountryMasterRepository countryMasterRepository;
+    // Added by Shweta - 2026-11-04
+    private final FileStorageService fileStorageService;
+    private final PersonEmergencyContactRepository
+            personEmergencyContactRepository;
     public record PendingDocumentResponse(
-            byte[] fileData,
+            Resource resource,
             String fileName,
-            String contentType
+            String contentType,
+            Long fileSize
     ) {}
 
     @Transactional
@@ -83,19 +87,27 @@ public class ProfileChangeRequestService {
 
         validateTargetId(type, operation, targetId);
 
-        try {
-            String serializedData =
-                    objectMapper.writeValueAsString(newData);
+        // Added by Shweta - 2026-10-29
+        validateTargetOwnership(
+                person.getPersonId(),
+                type,
+                operation,
+                targetId
+        );
 
-            ProfileChangeRequest request =
-                    ProfileChangeRequest.builder()
-                            .candidatePersonId(person.getPersonId())
-                            .requestType(type)
-                            .operationType(operation)
-                            .targetId(targetId)
-                            .newData(serializedData)
-                            .status("PENDING")
-                            .build();
+        try {
+            JsonNode source = objectMapper.valueToTree(newData);
+            JsonNode normalized = normalizePayload(type, operation, source);
+            String serializedData = objectMapper.writeValueAsString(normalized);
+
+            ProfileChangeRequest request = ProfileChangeRequest.builder()
+                    .candidatePersonId(person.getPersonId())
+                    .requestType(type)
+                    .operationType(operation)
+                    .targetId(targetId)
+                    .newData(serializedData)
+                    .status("PENDING")
+                    .build();
 
             repository.save(request);
 
@@ -133,136 +145,92 @@ public class ProfileChangeRequestService {
         return repository.findByStatus("PENDING")
                 .stream()
                 .map(request -> {
-                    Person person =
-                            personRepository
-                                    .findById(
-                                            request.getCandidatePersonId()
-                                    )
-                                    .orElse(null);
+                    Person person = personRepository
+                            .findById(request.getCandidatePersonId())
+                            .orElse(null);
 
                     return ProfileChangeRequestDto.builder()
                             .requestId(request.getRequestId())
                             .personId(request.getCandidatePersonId())
-                            .firstName(
-                                    person != null
-                                            ? person.getFirstName()
-                                            : null
-                            )
-                            .middleName(
-                                    person != null
-                                            ? person.getMiddleName()
-                                            : null
-                            )
-                            .lastName(
-                                    person != null
-                                            ? person.getLastName()
-                                            : null
-                            )
+                            .firstName(person != null ? person.getFirstName() : null)
+                            .middleName(person != null ? person.getMiddleName() : null)
+                            .lastName(person != null ? person.getLastName() : null)
                             .requestType(request.getRequestType())
                             .operationType(request.getOperationType())
                             .targetId(request.getTargetId())
                             .newData(request.getNewData())
                             .status(request.getStatus())
-                            .rejectionReason(
-                                    request.getRejectionReason()
-                            )
+                            .rejectionReason(request.getRejectionReason())
                             .build();
                 })
                 .toList();
     }
-
-    // =====================================================
-    // GET PENDING DOCUMENT
-    // =====================================================
-
+    // Added by Shweta - 2026-11-04
     @Transactional(readOnly = true)
     public PendingDocumentResponse getPendingRequestDocument(
             Long requestId
     ) {
+        ProfileChangeRequest request = repository.findById(requestId)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Profile change request not found"
+                        )
+                );
 
-        ProfileChangeRequest request =
-                repository.findById(requestId)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Profile change request not found"
-                                )
-                        );
-
-        // Only PENDING requests can be viewed
-        if (!"PENDING".equalsIgnoreCase(
-                request.getStatus()
-        )) {
-            throw new RuntimeException(
-                    "Document is no longer pending"
-            );
+        if (!"PENDING".equalsIgnoreCase(request.getStatus())) {
+            throw new RuntimeException("Document is no longer pending");
         }
 
-        // Make sure this is actually a DOCUMENT request
-        if (!"DOCUMENT".equalsIgnoreCase(
-                request.getRequestType()
-        )) {
+        if (!"DOCUMENT".equalsIgnoreCase(request.getRequestType())) {
             throw new RuntimeException(
                     "This request is not a document request"
             );
         }
 
         try {
+            JsonNode data = objectMapper.readTree(request.getNewData());
 
-            JsonNode data =
-                    objectMapper.readTree(
-                            request.getNewData()
-                    );
+            String storageKey = getTextValue(data, "storageKey");
 
-            String base64File =
-                    data.has("fileData") &&
-                            !data.get("fileData").isNull()
-                            ? data.get("fileData").asText()
-                            : null;
-
-            if (base64File == null ||
-                    base64File.isBlank()) {
-
+            if (storageKey == null || storageKey.isBlank()) {
                 throw new RuntimeException(
-                        "Document file data not found"
+                        "Pending document storage key not found"
                 );
             }
 
-            byte[] fileData =
-                    java.util.Base64
-                            .getDecoder()
-                            .decode(base64File);
+            String fileName = getTextValue(data, "fileName");
+            String contentType = getTextValue(data, "contentType");
 
-            String fileName =
-                    data.has("fileName") &&
-                            !data.get("fileName").isNull()
-                            ? data.get("fileName").asText()
-                            : "document";
+            Long fileSize = data.hasNonNull("fileSize")
+                    ? data.get("fileSize").asLong()
+                    : null;
 
-            String contentType =
-                    data.has("contentType") &&
-                            !data.get("contentType").isNull()
-                            ? data.get("contentType").asText()
-                            : "application/octet-stream";
+            if (fileName == null) {
+                fileName = "document";
+            }
+
+            if (contentType == null) {
+                contentType = "application/octet-stream";
+            }
 
             return new PendingDocumentResponse(
-                    fileData,
+                    new InputStreamResource(
+                            fileStorageService.download(storageKey)
+                    ),
                     fileName,
-                    contentType
+                    contentType,
+                    fileSize
             );
 
-        } catch (RuntimeException e) {
-
-            throw e;
-
-        } catch (Exception e) {
-
+        } catch (RuntimeException ex) {
+            throw ex;
+        } catch (Exception ex) {
             throw new RuntimeException(
                     "Unable to read pending document",
-                    e
+                    ex
             );
         }
     }
-
     @Transactional
     public ProfileChangeRequest reviewRequest(
             Long requestId,
@@ -270,36 +238,27 @@ public class ProfileChangeRequestService {
     ) {
         Long reviewerPersonId = getAuthenticatedPersonId();
 
-        ProfileChangeRequest request =
-                repository.findById(requestId)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Profile change request not found"
-                                )
-                        );
+        ProfileChangeRequest request = repository.findByIdForUpdate(requestId)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Profile change request not found"
+                        )
+                );
 
         if (!"PENDING".equalsIgnoreCase(request.getStatus())) {
-            throw new RuntimeException(
-                    "Request has already been reviewed"
-            );
+            throw new RuntimeException("Request has already been reviewed");
         }
 
         if (dto == null ||
                 dto.getAction() == null ||
                 dto.getAction().isBlank()) {
-            throw new RuntimeException(
-                    "Review action is required"
-            );
+            throw new RuntimeException("Review action is required");
         }
 
-        String action =
-                dto.getAction()
-                        .trim()
-                        .toUpperCase();
+        String action = dto.getAction().trim().toUpperCase();
 
         if ("APPROVE".equals(action)) {
             applyProfileChange(request);
-
             request.setStatus("APPROVED");
             request.setRejectionReason(null);
 
@@ -307,15 +266,29 @@ public class ProfileChangeRequestService {
 
             if (dto.getRejectionReason() == null ||
                     dto.getRejectionReason().isBlank()) {
-                throw new RuntimeException(
-                        "Rejection reason is required"
-                );
+                throw new RuntimeException("Rejection reason is required");
             }
 
             request.setStatus("REJECTED");
-            request.setRejectionReason(
-                    dto.getRejectionReason()
-            );
+            request.setRejectionReason(dto.getRejectionReason().trim());
+
+// Added by Shweta - 2026-11-04
+            if ("DOCUMENT".equalsIgnoreCase(request.getRequestType())) {
+                try {
+                    JsonNode data = objectMapper.readTree(request.getNewData());
+                    String storageKey = getTextValue(data, "storageKey");
+
+                    if (storageKey != null && !storageKey.isBlank()) {
+                        fileStorageService.delete(storageKey);
+                    }
+                } catch (Exception cleanupException) {
+                    log.error(
+                            "Rejected profile document cleanup failed. requestId={}",
+                            requestId,
+                            cleanupException
+                    );
+                }
+            }
 
         } else {
             throw new RuntimeException(
@@ -323,63 +296,42 @@ public class ProfileChangeRequestService {
             );
         }
 
-        request.setReviewedByPersonId(
-                reviewerPersonId
-        );
-
-        request.setReviewedAt(
-                LocalDateTime.now()
-        );
+        request.setReviewedByPersonId(reviewerPersonId);
+        request.setReviewedAt(UtcDateTime.now());
 
         return repository.save(request);
     }
 
-    private void applyProfileChange(
-            ProfileChangeRequest request
-    ) {
-        String requestType =
-                request.getRequestType()
-                        .trim()
-                        .toUpperCase();
+    private void applyProfileChange(ProfileChangeRequest request) {
+        String requestType = request.getRequestType()
+                .trim()
+                .toUpperCase();
 
-        String operationType =
-                request.getOperationType()
-                        .trim()
-                        .toUpperCase();
+        String operationType = request.getOperationType()
+                .trim()
+                .toUpperCase();
 
         switch (requestType) {
             case "PERSONAL" ->
-                    applyPersonalChange(
-                            request,
-                            operationType
-                    );
+                    applyPersonalChange(request, operationType);
 
             case "ADDRESS" ->
-                    applyAddressChange(
-                            request,
-                            operationType
-                    );
+                    applyAddressChange(request, operationType);
 
             case "EDUCATION" ->
-                    applyEducationChange(
-                            request,
-                            operationType
-                    );
+                    applyEducationChange(request, operationType);
 
             case "EXPERIENCE", "WORK_EXPERIENCE" ->
-                    applyExperienceChange(
-                            request,
-                            operationType
-                    );
+                    applyExperienceChange(request, operationType);
 
             case "VISA" ->
-                    applyVisaChange(
-                            request,
-                            operationType
-                    );
+                    applyVisaChange(request, operationType);
 
             case "DOCUMENT" ->
-                    applyDocumentChange(
+                    applyDocumentChange(request, operationType);
+
+            case "EMERGENCY_CONTACT" ->
+                    applyEmergencyContactChange(
                             request,
                             operationType
                     );
@@ -403,67 +355,52 @@ public class ProfileChangeRequestService {
             );
         }
 
-        Person person =
-                personRepository
-                        .findById(
-                                request.getCandidatePersonId()
+        Person person = personRepository
+                .findById(request.getCandidatePersonId())
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Person not found: " +
+                                        request.getCandidatePersonId()
                         )
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Person not found: " +
-                                                request.getCandidatePersonId()
-                                )
-                        );
+                );
 
         try {
-            JsonNode data =
-                    objectMapper.readTree(
-                            request.getNewData()
-                    );
+            JsonNode data = objectMapper.readTree(request.getNewData());
+
+            validateAllowedFields(data, Set.of("firstName", "middleName", "lastName", "alternateEmail", "alternatePhone"));
 
             if (data.has("firstName")) {
-                JsonNode value =
-                        data.get("firstName");
+                JsonNode value = data.get("firstName");
 
                 if (value.isNull() ||
-                        value.asText()
-                                .trim()
-                                .isBlank()) {
+                        value.asText().trim().isBlank()) {
                     throw new RuntimeException(
                             "First name cannot be blank"
                     );
                 }
 
-                person.setFirstName(
-                        value.asText().trim()
-                );
+                person.setFirstName(value.asText().trim());
             }
 
             if (data.has("middleName")) {
-                JsonNode value =
-                        data.get("middleName");
+                JsonNode value = data.get("middleName");
 
                 person.setMiddleName(
                         value.isNull()
                                 ? null
-                                : value.asText()
-                                .trim()
-                                .isBlank()
+                                : value.asText().trim().isBlank()
                                   ? null
                                   : value.asText().trim()
                 );
             }
 
             if (data.has("lastName")) {
-                JsonNode value =
-                        data.get("lastName");
+                JsonNode value = data.get("lastName");
 
                 person.setLastName(
                         value.isNull()
                                 ? null
-                                : value.asText()
-                                .trim()
-                                .isBlank()
+                                : value.asText().trim().isBlank()
                                   ? null
                                   : value.asText().trim()
                 );
@@ -472,19 +409,14 @@ public class ProfileChangeRequestService {
             personRepository.save(person);
 
             if (data.has("alternateEmail")) {
-                JsonNode value =
-                        data.get("alternateEmail");
+                JsonNode value = data.get("alternateEmail");
 
                 String alternateEmail = null;
 
                 if (value != null &&
                         !value.isNull() &&
-                        !value.asText()
-                                .trim()
-                                .isBlank()) {
-
-                    alternateEmail =
-                            value.asText().trim();
+                        !value.asText().trim().isBlank()) {
+                    alternateEmail = value.asText().trim();
                 }
 
                 saveOrUpdateContact(
@@ -495,19 +427,14 @@ public class ProfileChangeRequestService {
             }
 
             if (data.has("alternatePhone")) {
-                JsonNode value =
-                        data.get("alternatePhone");
+                JsonNode value = data.get("alternatePhone");
 
                 String alternatePhone = null;
 
                 if (value != null &&
                         !value.isNull() &&
-                        !value.asText()
-                                .trim()
-                                .isBlank()) {
-
-                    alternatePhone =
-                            value.asText().trim();
+                        !value.asText().trim().isBlank()) {
+                    alternatePhone = value.asText().trim();
                 }
 
                 saveOrUpdateContact(
@@ -519,7 +446,6 @@ public class ProfileChangeRequestService {
 
         } catch (RuntimeException e) {
             throw e;
-
         } catch (Exception e) {
             throw new RuntimeException(
                     "Unable to apply personal profile change",
@@ -535,9 +461,7 @@ public class ProfileChangeRequestService {
     ) {
         ContactTypeMaster contactType =
                 contactTypeMasterRepository
-                        .findByContactTypeName(
-                                contactTypeName
-                        )
+                        .findByContactTypeName(contactTypeName)
                         .orElseThrow(() ->
                                 new RuntimeException(
                                         contactTypeName +
@@ -564,22 +488,15 @@ public class ProfileChangeRequestService {
         }
 
         if (contact != null) {
-            contact.setContactValue(
-                    contactValue.trim()
-            );
-
+            contact.setContactValue(contactValue.trim());
             personContactRepository.save(contact);
             return;
         }
 
-        PersonContact newContact =
-                new PersonContact();
-
+        PersonContact newContact = new PersonContact();
         newContact.setPerson(person);
         newContact.setContactType(contactType);
-        newContact.setContactValue(
-                contactValue.trim()
-        );
+        newContact.setContactValue(contactValue.trim());
 
         personContactRepository.save(newContact);
     }
@@ -588,18 +505,15 @@ public class ProfileChangeRequestService {
             ProfileChangeRequest request,
             String operationType
     ) {
-        Long personId =
-                request.getCandidatePersonId();
+        Long personId = request.getCandidatePersonId();
 
-        Person person =
-                personRepository
-                        .findById(personId)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Person not found: " +
-                                                personId
-                                )
-                        );
+        Person person = personRepository
+                .findById(personId)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Person not found: " + personId
+                        )
+                );
 
         try {
             if ("ADD".equals(operationType)) {
@@ -621,12 +535,9 @@ public class ProfileChangeRequestService {
 
                 if (dto.getPassingYear() != null &&
                         !dto.getPassingYear().isBlank()) {
-
                     try {
                         passingYear =
-                                Integer.valueOf(
-                                        dto.getPassingYear()
-                                );
+                                Integer.valueOf(dto.getPassingYear());
                     } catch (NumberFormatException e) {
                         throw new RuntimeException(
                                 "Invalid passing year: " +
@@ -638,24 +549,13 @@ public class ProfileChangeRequestService {
                 PersonEducation education =
                         PersonEducation.builder()
                                 .person(person)
-                                .qualification(
-                                        dto.getQualification()
-                                )
-                                .instituteName(
-                                        dto.getInstituteName()
-                                )
-                                .fieldOfStudy(
-                                        dto.getFieldOfStudy()
-                                )
-                                .passingYear(
-                                        passingYear
-                                )
+                                .qualification(dto.getQualification())
+                                .instituteName(dto.getInstituteName())
+                                .fieldOfStudy(dto.getFieldOfStudy())
+                                .passingYear(passingYear)
                                 .build();
 
-                educationRepository.save(
-                        education
-                );
-
+                educationRepository.save(education);
                 return;
             }
 
@@ -669,9 +569,7 @@ public class ProfileChangeRequestService {
 
                 PersonEducation education =
                         educationRepository
-                                .findById(
-                                        request.getTargetId()
-                                )
+                                .findById(request.getTargetId())
                                 .orElseThrow(() ->
                                         new RuntimeException(
                                                 "Education record not found"
@@ -689,37 +587,21 @@ public class ProfileChangeRequestService {
                                 EducationRequest.class
                         );
 
-                education.setQualification(
-                        dto.getQualification()
-                );
-
-                education.setInstituteName(
-                        dto.getInstituteName()
-                );
-
-                education.setFieldOfStudy(
-                        dto.getFieldOfStudy()
-                );
+                education.setQualification(dto.getQualification());
+                education.setInstituteName(dto.getInstituteName());
+                education.setFieldOfStudy(dto.getFieldOfStudy());
 
                 Integer passingYear = null;
 
                 if (dto.getPassingYear() != null &&
                         !dto.getPassingYear().isBlank()) {
-
                     passingYear =
-                            Integer.valueOf(
-                                    dto.getPassingYear()
-                            );
+                            Integer.valueOf(dto.getPassingYear());
                 }
 
-                education.setPassingYear(
-                        passingYear
-                );
+                education.setPassingYear(passingYear);
 
-                educationRepository.save(
-                        education
-                );
-
+                educationRepository.save(education);
                 return;
             }
 
@@ -733,9 +615,7 @@ public class ProfileChangeRequestService {
 
                 PersonEducation education =
                         educationRepository
-                                .findById(
-                                        request.getTargetId()
-                                )
+                                .findById(request.getTargetId())
                                 .orElseThrow(() ->
                                         new RuntimeException(
                                                 "Education record not found"
@@ -747,10 +627,7 @@ public class ProfileChangeRequestService {
                         personId
                 );
 
-                educationRepository.delete(
-                        education
-                );
-
+                educationRepository.delete(education);
                 return;
             }
 
@@ -761,7 +638,6 @@ public class ProfileChangeRequestService {
 
         } catch (RuntimeException e) {
             throw e;
-
         } catch (Exception e) {
             throw new RuntimeException(
                     "Unable to apply education profile change",
@@ -774,18 +650,15 @@ public class ProfileChangeRequestService {
             ProfileChangeRequest request,
             String operationType
     ) {
-        Long personId =
-                request.getCandidatePersonId();
+        Long personId = request.getCandidatePersonId();
 
-        Person person =
-                personRepository
-                        .findById(personId)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Person not found: " +
-                                                personId
-                                )
-                        );
+        Person person = personRepository
+                .findById(personId)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Person not found: " + personId
+                        )
+                );
 
         try {
             if ("ADD".equals(operationType)) {
@@ -799,27 +672,14 @@ public class ProfileChangeRequestService {
                 PersonWorkExperience experience =
                         PersonWorkExperience.builder()
                                 .person(person)
-                                .companyName(
-                                        dto.getCompanyName()
-                                )
-                                .designation(
-                                        dto.getDesignation()
-                                )
-                                .startDate(
-                                        dto.getStartDate()
-                                )
-                                .endDate(
-                                        dto.getEndDate()
-                                )
-                                .currentlyWorking(
-                                        dto.getEndDate() == null
-                                )
+                                .companyName(dto.getCompanyName())
+                                .designation(dto.getDesignation())
+                                .startDate(dto.getStartDate())
+                                .endDate(dto.getEndDate())
+                                .currentlyWorking(dto.getEndDate() == null)
                                 .build();
 
-                experienceRepository.save(
-                        experience
-                );
-
+                experienceRepository.save(experience);
                 return;
             }
 
@@ -833,9 +693,7 @@ public class ProfileChangeRequestService {
 
                 PersonWorkExperience experience =
                         experienceRepository
-                                .findById(
-                                        request.getTargetId()
-                                )
+                                .findById(request.getTargetId())
                                 .orElseThrow(() ->
                                         new RuntimeException(
                                                 "Experience record not found"
@@ -853,30 +711,13 @@ public class ProfileChangeRequestService {
                                 ExperienceRequest.class
                         );
 
-                experience.setCompanyName(
-                        dto.getCompanyName()
-                );
+                experience.setCompanyName(dto.getCompanyName());
+                experience.setDesignation(dto.getDesignation());
+                experience.setStartDate(dto.getStartDate());
+                experience.setEndDate(dto.getEndDate());
+                experience.setCurrentlyWorking(dto.getEndDate() == null);
 
-                experience.setDesignation(
-                        dto.getDesignation()
-                );
-
-                experience.setStartDate(
-                        dto.getStartDate()
-                );
-
-                experience.setEndDate(
-                        dto.getEndDate()
-                );
-
-                experience.setCurrentlyWorking(
-                        dto.getEndDate() == null
-                );
-
-                experienceRepository.save(
-                        experience
-                );
-
+                experienceRepository.save(experience);
                 return;
             }
 
@@ -890,9 +731,7 @@ public class ProfileChangeRequestService {
 
                 PersonWorkExperience experience =
                         experienceRepository
-                                .findById(
-                                        request.getTargetId()
-                                )
+                                .findById(request.getTargetId())
                                 .orElseThrow(() ->
                                         new RuntimeException(
                                                 "Experience record not found"
@@ -904,10 +743,7 @@ public class ProfileChangeRequestService {
                         personId
                 );
 
-                experienceRepository.delete(
-                        experience
-                );
-
+                experienceRepository.delete(experience);
                 return;
             }
 
@@ -918,7 +754,6 @@ public class ProfileChangeRequestService {
 
         } catch (RuntimeException e) {
             throw e;
-
         } catch (Exception e) {
             throw new RuntimeException(
                     "Unable to apply experience profile change",
@@ -931,8 +766,7 @@ public class ProfileChangeRequestService {
             ProfileChangeRequest request,
             String operationType
     ) {
-        Long personId =
-                request.getCandidatePersonId();
+        Long personId = request.getCandidatePersonId();
 
         if (request.getTargetId() == null) {
             throw new RuntimeException(
@@ -943,9 +777,7 @@ public class ProfileChangeRequestService {
 
         PersonVisa visa =
                 visaRepository
-                        .findById(
-                                request.getTargetId()
-                        )
+                        .findById(request.getTargetId())
                         .orElseThrow(() ->
                                 new RuntimeException(
                                         "Visa record not found: " +
@@ -976,9 +808,10 @@ public class ProfileChangeRequestService {
                             request.getNewData()
                     );
 
+            validateAllowedFields(data, Set.of("visaType", "eadType", "otherEadType", "visaExpiryDate"));
+
             if (data.has("visaType")) {
-                JsonNode value =
-                        data.get("visaType");
+                JsonNode value = data.get("visaType");
 
                 visa.setVisaType(
                         value.isNull()
@@ -988,10 +821,19 @@ public class ProfileChangeRequestService {
             }
 
             if (data.has("eadType")) {
-                JsonNode value =
-                        data.get("eadType");
+                JsonNode value = data.get("eadType");
 
                 visa.setEadType(
+                        value.isNull()
+                                ? null
+                                : value.asText().trim()
+                );
+            }
+
+            if (data.has("otherEadType")) {
+                JsonNode value = data.get("otherEadType");
+
+                visa.setOtherEadType(
                         value.isNull()
                                 ? null
                                 : value.asText().trim()
@@ -1003,12 +845,8 @@ public class ProfileChangeRequestService {
                         data.get("visaExpiryDate");
 
                 if (value.isNull() ||
-                        value.asText()
-                                .trim()
-                                .isBlank()) {
-
+                        value.asText().trim().isBlank()) {
                     visa.setVisaExpiryDate(null);
-
                 } else {
                     visa.setVisaExpiryDate(
                             LocalDate.parse(
@@ -1022,10 +860,353 @@ public class ProfileChangeRequestService {
 
         } catch (RuntimeException e) {
             throw e;
-
         } catch (Exception e) {
             throw new RuntimeException(
                     "Unable to apply visa profile change",
+                    e
+            );
+        }
+    }
+
+    // Added by Shweta - 2026-11-04
+    private void applyDocumentChange(
+            ProfileChangeRequest request,
+            String operationType
+    ) {
+        Long personId = request.getCandidatePersonId();
+
+        Person person = personRepository.findById(personId)
+                .orElseThrow(() ->
+                        new RuntimeException("Person not found: " + personId)
+                );
+
+        try {
+            JsonNode data = objectMapper.readTree(request.getNewData());
+
+            if (!"DELETE".equals(operationType)) {
+                validateAllowedFields(
+                        data,
+                        Set.of(
+                                "documentType",
+                                "fileName",
+                                "contentType",
+                                "fileSize",
+                                "storageKey"
+                        )
+                );
+            }
+
+            if ("ADD".equals(operationType)) {
+
+                String documentType = getTextValue(data, "documentType");
+                String storageKey = getTextValue(data, "storageKey");
+
+                if (documentType == null || documentType.isBlank()) {
+                    throw new RuntimeException("Document type is required");
+                }
+
+                if (storageKey == null || storageKey.isBlank()) {
+                    throw new RuntimeException("Document storage key is required");
+                }
+
+                if (!fileStorageService.exists(storageKey)) {
+                    throw new RuntimeException(
+                            "Uploaded document is not available in storage"
+                    );
+                }
+
+                PersonDocument document = PersonDocument.builder()
+                        .person(person)
+                        .documentType(documentType)
+                        .fileName(getTextValue(data, "fileName"))
+                        .contentType(getTextValue(data, "contentType"))
+                        .fileSize(
+                                data.hasNonNull("fileSize")
+                                        ? data.get("fileSize").asLong()
+                                        : null
+                        )
+                        .storageKey(storageKey)
+                        .build();
+
+                documentRepository.save(document);
+                return;
+            }
+
+            if ("UPDATE".equals(operationType)) {
+
+                if (request.getTargetId() == null) {
+                    throw new RuntimeException(
+                            "targetId is required for document update"
+                    );
+                }
+
+                PersonDocument document = documentRepository
+                        .findById(request.getTargetId())
+                        .orElseThrow(() ->
+                                new RuntimeException("Document record not found")
+                        );
+
+                checkOwner(document.getPerson(), personId);
+
+                String oldStorageKey = document.getStorageKey();
+                String newStorageKey = getTextValue(data, "storageKey");
+
+                if (newStorageKey != null && !newStorageKey.isBlank()) {
+
+                    if (!fileStorageService.exists(newStorageKey)) {
+                        throw new RuntimeException(
+                                "Uploaded replacement document is not available"
+                        );
+                    }
+
+                    document.setStorageKey(newStorageKey);
+                }
+
+                if (data.has("documentType")) {
+                    String documentType = getTextValue(data, "documentType");
+
+                    if (documentType == null || documentType.isBlank()) {
+                        throw new RuntimeException(
+                                "Document type cannot be blank"
+                        );
+                    }
+
+                    document.setDocumentType(documentType);
+                }
+
+                if (data.has("fileName")) {
+                    document.setFileName(
+                            getNullableTextValue(data, "fileName")
+                    );
+                }
+
+                if (data.has("contentType")) {
+                    document.setContentType(
+                            getNullableTextValue(data, "contentType")
+                    );
+                }
+
+                if (data.hasNonNull("fileSize")) {
+                    document.setFileSize(data.get("fileSize").asLong());
+                }
+
+                documentRepository.save(document);
+
+                // Delete the previous object only after DB points to the new key.
+                if (newStorageKey != null
+                        && !newStorageKey.isBlank()
+                        && oldStorageKey != null
+                        && !oldStorageKey.isBlank()
+                        && !oldStorageKey.equals(newStorageKey)) {
+                    try {
+                        fileStorageService.delete(oldStorageKey);
+                    } catch (RuntimeException cleanupException) {
+                        log.error(
+                                "Old profile document cleanup failed. key={}",
+                                oldStorageKey,
+                                cleanupException
+                        );
+                    }
+                }
+
+                return;
+            }
+
+            if ("DELETE".equals(operationType)) {
+
+                if (request.getTargetId() == null) {
+                    throw new RuntimeException(
+                            "targetId is required for document delete"
+                    );
+                }
+
+                PersonDocument document = documentRepository
+                        .findById(request.getTargetId())
+                        .orElseThrow(() ->
+                                new RuntimeException("Document record not found")
+                        );
+
+                checkOwner(document.getPerson(), personId);
+
+                String storageKey = document.getStorageKey();
+
+                documentRepository.delete(document);
+
+                if (storageKey != null && !storageKey.isBlank()) {
+                    try {
+                        fileStorageService.delete(storageKey);
+                    } catch (RuntimeException cleanupException) {
+                        log.error(
+                                "Deleted profile document has an S3 cleanup failure. key={}",
+                                storageKey,
+                                cleanupException
+                        );
+                    }
+                }
+
+                return;
+            }
+
+            throw new RuntimeException(
+                    "Unsupported document operation: " + operationType
+            );
+
+        } catch (RuntimeException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new RuntimeException(
+                    "Unable to apply document profile change",
+                    ex
+            );
+        }
+    }
+    private String getTextValue(
+            JsonNode data,
+            String field
+    ) {
+        if (!data.has(field) ||
+                data.get(field).isNull()) {
+            return null;
+        }
+
+        String value = data.get(field).asText();
+
+        if (value == null) {
+            return null;
+        }
+
+        value = value.trim();
+
+        return value.isBlank() ? null : value;
+    }
+
+    private String getNullableTextValue(
+            JsonNode data,
+            String field
+    ) {
+        return getTextValue(data, field);
+    }
+
+    private byte[] decodeFileData(JsonNode data) {
+        String base64File =
+                getTextValue(data, "fileData");
+
+        if (base64File == null) {
+            return null;
+        }
+
+        try {
+            return Base64.getDecoder().decode(base64File);
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException(
+                    "Invalid Base64 document data",
+                    e
+            );
+        }
+    }
+
+    private void applyAddressChange(
+            ProfileChangeRequest request,
+            String operationType
+    ) {
+        if (!"UPDATE".equals(operationType)) {
+            throw new RuntimeException(
+                    "Unsupported address operation: " +
+                            operationType
+            );
+        }
+
+        Long personId =
+                request.getCandidatePersonId();
+
+        try {
+            JsonNode data =
+                    objectMapper.readTree(
+                            request.getNewData()
+                    );
+
+            // Added by Shweta - 2026-10-29
+            if (request.getTargetId() == null) {
+                throw new IllegalArgumentException(
+                        "Address ID is required"
+                );
+            }
+
+            PersonAddress address =
+                    personAddressRepository
+                            .findById(request.getTargetId())
+                            .orElseThrow(() ->
+                                    new IllegalArgumentException(
+                                            "Address record not found"
+                                    ));
+
+            checkOwner(
+                    address.getPerson(),
+                    request.getCandidatePersonId()
+            );
+
+            validateAllowedFields(data, Set.of("addressLine", "city", "state", "country", "zipcode", "addressId"));
+
+            if (data.has("addressLine")) {
+                JsonNode value =
+                        data.get("addressLine");
+
+                address.setAddressLine1(
+                        value.isNull()
+                                ? null
+                                : value.asText().trim()
+                );
+            }
+
+            if (data.has("city")) {
+                JsonNode value = data.get("city");
+
+                address.setCity(
+                        value.isNull()
+                                ? null
+                                : value.asText().trim()
+                );
+            }
+
+            if (data.has("state")) {
+                JsonNode value = data.get("state");
+
+                address.setState(
+                        value.isNull()
+                                ? null
+                                : value.asText().trim()
+                );
+            }
+
+            if (data.has("country")) {
+                JsonNode value = data.get("country");
+
+                String countryName = value.isNull() ? null : value.asText().trim();
+                if (countryName == null || countryName.isBlank()) {
+                    throw new IllegalArgumentException("Address country is required.");
+                }
+                address.setCountryMaster(countryMasterRepository.findByCountryNameIgnoreCase(countryName)
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Country not found in country_master: " + countryName)));
+            }
+
+            if (data.has("zipcode")) {
+                JsonNode value = data.get("zipcode");
+
+                address.setZipcode(
+                        value.isNull()
+                                ? null
+                                : value.asText().trim()
+                );
+            }
+
+            personAddressRepository.save(address);
+
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Unable to apply address profile change",
                     e
             );
         }
@@ -1054,14 +1235,12 @@ public class ProfileChangeRequestService {
 
         if (authentication == null ||
                 !authentication.isAuthenticated()) {
-
             throw new RuntimeException(
                     "Authenticated user not found"
             );
         }
 
-        String username =
-                authentication.getName();
+        String username = authentication.getName();
 
         User user =
                 userRepository
@@ -1082,9 +1261,7 @@ public class ProfileChangeRequestService {
         return user.getPerson().getPersonId();
     }
 
-    public boolean isOwner(
-            Long candidatePersonId
-    ) {
+    public boolean isOwner(Long candidatePersonId) {
         if (candidatePersonId == null) {
             return false;
         }
@@ -1093,39 +1270,95 @@ public class ProfileChangeRequestService {
             return candidatePersonId.equals(
                     getAuthenticatedPersonId()
             );
-
         } catch (RuntimeException e) {
             return false;
         }
     }
 
+
+    // Added by Shweta - 2026-10-29
     private void validateTargetId(
             String requestType,
             String operationType,
             Long targetId
     ) {
-        boolean requiresTarget =
-                switch (requestType) {
+        boolean supportedType = switch (requestType) {
+            case "PERSONAL",
+                 "ADDRESS",
+                 "EDUCATION",
+                 "EXPERIENCE",
+                 "WORK_EXPERIENCE",
+                 "VISA",
+                 "DOCUMENT",
+                 "EMERGENCY_CONTACT" -> true;
+            default -> false;
+        };
 
-                    case "EDUCATION",
-                         "EXPERIENCE",
-                         "WORK_EXPERIENCE",
-                         "DOCUMENT",
-                         "VISA" ->
-
-                            "UPDATE".equals(operationType) ||
-                                    "DELETE".equals(operationType);
-
-                    default -> false;
-                };
-
-        if (requiresTarget &&
-                targetId == null) {
-
+        if (!supportedType) {
             throw new IllegalArgumentException(
-                    "targetId is required for " +
-                            requestType + " " +
-                            operationType
+                    "Unsupported request type: " + requestType
+            );
+        }
+
+        boolean supportedOperation = switch (operationType) {
+            case "ADD", "UPDATE", "DELETE" -> true;
+            default -> false;
+        };
+
+        if (!supportedOperation) {
+            throw new IllegalArgumentException(
+                    "Unsupported operation: " + operationType
+            );
+        }
+
+        // Added by Shweta - 2026-10-29
+        if ("PERSONAL".equals(requestType)) {
+
+            if (!"UPDATE".equals(operationType)
+                    || targetId != null) {
+                throw new IllegalArgumentException(
+                        "PERSONAL requires UPDATE without targetId"
+                );
+            }
+
+            return;
+        }
+
+        if ("ADDRESS".equals(requestType)) {
+
+            if (!"UPDATE".equals(operationType)) {
+                throw new IllegalArgumentException(
+                        "ADDRESS supports UPDATE only"
+                );
+            }
+
+            if (targetId == null) {
+                throw new IllegalArgumentException(
+                        "Address ID is required"
+                );
+            }
+
+            return;
+        }
+
+        if ("EMERGENCY_CONTACT".equals(requestType)
+                && !"UPDATE".equals(operationType)) {
+            throw new IllegalArgumentException("Emergency contact supports UPDATE only");
+        }
+        if ("VISA".equals(requestType) && "ADD".equals(operationType)) {
+            throw new IllegalArgumentException("VISA ADD is not supported");
+        }
+
+        if ("ADD".equals(operationType)) {
+            if (targetId != null) {
+                throw new IllegalArgumentException(
+                        "targetId must be null for ADD"
+                );
+            }
+        } else if (targetId == null) {
+            throw new IllegalArgumentException(
+                    "targetId is required for "
+                            + requestType + " " + operationType
             );
         }
     }
@@ -1142,9 +1375,7 @@ public class ProfileChangeRequestService {
 
         return ProfileChangeRequestDto.builder()
                 .requestId(request.getRequestId())
-                .personId(
-                        request.getCandidatePersonId()
-                )
+                .personId(request.getCandidatePersonId())
                 .firstName(
                         person != null
                                 ? person.getFirstName()
@@ -1160,413 +1391,269 @@ public class ProfileChangeRequestService {
                                 ? person.getLastName()
                                 : null
                 )
-                .requestType(
-                        request.getRequestType()
-                )
-                .operationType(
-                        request.getOperationType()
-                )
-                .targetId(
-                        request.getTargetId()
-                )
-                .newData(
-                        request.getNewData()
-                )
-                .status(
-                        request.getStatus()
-                )
-                .rejectionReason(
-                        request.getRejectionReason()
-                )
+                .requestType(request.getRequestType())
+                .operationType(request.getOperationType())
+                .targetId(request.getTargetId())
+                .newData(request.getNewData())
+                .status(request.getStatus())
+                .rejectionReason(request.getRejectionReason())
                 .build();
     }
 
-    private void applyDocumentChange(
-            ProfileChangeRequest request,
-            String operationType
-    ) {
-
-        Long personId =
-                request.getCandidatePersonId();
-
-        Person person =
-                personRepository
-                        .findById(personId)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Person not found: " +
-                                                personId
-                                )
-                        );
-
-        try {
-
-            // =====================================================
-            // ADD DOCUMENT
-            // =====================================================
-
-            if ("ADD".equals(operationType)) {
-
-                JsonNode data =
-                        objectMapper.readTree(
-                                request.getNewData()
-                        );
-
-                String documentType =
-                        data.has("documentType") &&
-                                !data.get("documentType").isNull()
-                                ? data.get("documentType")
-                                  .asText()
-                                  .trim()
-                                : null;
-
-                if (documentType == null ||
-                        documentType.isBlank()) {
-
-                    throw new RuntimeException(
-                            "Document type is required"
-                    );
-                }
-
-                String documentNumber =
-                        data.has("documentNumber") &&
-                                !data.get("documentNumber").isNull()
-                                ? data.get("documentNumber")
-                                  .asText()
-                                  .trim()
-                                : null;
-
-                String fileName =
-                        data.has("fileName") &&
-                                !data.get("fileName").isNull()
-                                ? data.get("fileName")
-                                  .asText()
-                                  .trim()
-                                : null;
-
-                String contentType =
-                        data.has("contentType") &&
-                                !data.get("contentType").isNull()
-                                ? data.get("contentType")
-                                  .asText()
-                                  .trim()
-                                : null;
-
-                Long fileSize = null;
-
-                if (data.has("fileSize") &&
-                        !data.get("fileSize").isNull()) {
-
-                    fileSize =
-                            data.get("fileSize")
-                                    .asLong();
-                }
-
-                byte[] fileData = null;
-
-                if (data.has("fileData") &&
-                        !data.get("fileData").isNull()) {
-
-                    String base64File =
-                            data.get("fileData").asText();
-
-                    if (!base64File.isBlank()) {
-                        fileData =
-                                java.util.Base64
-                                        .getDecoder()
-                                        .decode(base64File);
-                    }
-                }
-
-                PersonDocument document =
-                        PersonDocument.builder()
-                                .person(person)
-                                .documentType(documentType)
-                                .documentNumber(documentNumber)
-                                .fileName(fileName)
-                                .fileData(fileData)
-                                .contentType(contentType)
-                                .fileSize(fileSize)
-                                .build();
-
-                documentRepository.save(document);
-
-                return;
-            }
-
-            // =====================================================
-            // UPDATE DOCUMENT
-            // =====================================================
-
-            if ("UPDATE".equals(operationType)) {
-
-                if (request.getTargetId() == null) {
-                    throw new RuntimeException(
-                            "targetId is required for document update"
-                    );
-                }
-
-                PersonDocument document =
-                        documentRepository
-                                .findById(
-                                        request.getTargetId()
-                                )
-                                .orElseThrow(() ->
-                                        new RuntimeException(
-                                                "Document record not found"
-                                        )
-                                );
-
-                checkOwner(
-                        document.getPerson(),
-                        personId
-                );
-
-                JsonNode data =
-                        objectMapper.readTree(
-                                request.getNewData()
-                        );
-
-                if (data.has("documentType") &&
-                        !data.get("documentType").isNull()) {
-
-                    document.setDocumentType(
-                            data.get("documentType")
-                                    .asText()
-                                    .trim()
-                    );
-                }
-
-                if (data.has("documentNumber")) {
-
-                    JsonNode value =
-                            data.get("documentNumber");
-
-                    document.setDocumentNumber(
-                            value.isNull()
-                                    ? null
-                                    : value.asText().trim()
-                    );
-                }
-
-                if (data.has("fileName")) {
-
-                    JsonNode value =
-                            data.get("fileName");
-
-                    document.setFileName(
-                            value.isNull()
-                                    ? null
-                                    : value.asText().trim()
-                    );
-                }
-
-                if (data.has("contentType")) {
-
-                    JsonNode value =
-                            data.get("contentType");
-
-                    document.setContentType(
-                            value.isNull()
-                                    ? null
-                                    : value.asText().trim()
-                    );
-                }
-
-                if (data.has("fileSize") &&
-                        !data.get("fileSize").isNull()) {
-
-                    document.setFileSize(
-                            data.get("fileSize").asLong()
-                    );
-                }
-
-                if (data.has("fileData") &&
-                        !data.get("fileData").isNull()) {
-
-                    String base64File =
-                            data.get("fileData").asText();
-
-                    if (!base64File.isBlank()) {
-
-                        document.setFileData(
-                                java.util.Base64
-                                        .getDecoder()
-                                        .decode(base64File)
-                        );
-                    }
-                }
-
-                documentRepository.save(document);
-
-                return;
-            }
-
-            // =====================================================
-            // DELETE DOCUMENT
-            // =====================================================
-
-            if ("DELETE".equals(operationType)) {
-
-                if (request.getTargetId() == null) {
-                    throw new RuntimeException(
-                            "targetId is required for document delete"
-                    );
-                }
-
-                PersonDocument document =
-                        documentRepository
-                                .findById(
-                                        request.getTargetId()
-                                )
-                                .orElseThrow(() ->
-                                        new RuntimeException(
-                                                "Document record not found"
-                                        )
-                                );
-
-                checkOwner(
-                        document.getPerson(),
-                        personId
-                );
-
-                documentRepository.delete(document);
-
-                return;
-            }
-
-            throw new RuntimeException(
-                    "Unsupported document operation: " +
-                            operationType
-            );
-
-        } catch (RuntimeException e) {
-
-            throw e;
-
-        } catch (Exception e) {
-
-            throw new RuntimeException(
-                    "Unable to apply document profile change",
-                    e
-            );
-        }
-    }
-
-    private void applyAddressChange(
+    private void applyEmergencyContactChange(
             ProfileChangeRequest request,
             String operationType
     ) {
 
         if (!"UPDATE".equals(operationType)) {
             throw new RuntimeException(
-                    "Unsupported address operation: " +
-                            operationType
+                    "Unsupported emergency contact operation: "
+                            + operationType
             );
         }
 
-        Long personId =
-                request.getCandidatePersonId();
+        if (request.getTargetId() == null) {
+            throw new RuntimeException(
+                    "Emergency contact ID is required"
+            );
+        }
 
-        Person person =
-                personRepository
-                        .findById(personId)
+        PersonEmergencyContact contact =
+                personEmergencyContactRepository
+                        .findById(request.getTargetId())
                         .orElseThrow(() ->
                                 new RuntimeException(
-                                        "Person not found: " +
-                                                personId
+                                        "Emergency contact not found: "
+                                                + request.getTargetId()
                                 )
                         );
 
+        if (!request.getCandidatePersonId()
+                .equals(contact.getPerson().getPersonId())) {
+
+            throw new RuntimeException(
+                    "You are not authorized to update this emergency contact"
+            );
+        }
+
         try {
 
-            JsonNode data =
-                    objectMapper.readTree(
-                            request.getNewData()
+            PersonEmergencyContactRequest dto =
+                    objectMapper.readValue(
+                            request.getNewData(),
+                            PersonEmergencyContactRequest.class
                     );
 
-            List<PersonAddress> addresses =
-                    personAddressRepository
-                            .findByPersonPersonId(
-                                    personId
-                            );
+            contact.setContactName(
+                    dto.getContactName().trim()
+            );
 
-            PersonAddress address;
+            contact.setRelationship(
+                    dto.getRelationship().trim()
+            );
 
-            if (addresses.isEmpty()) {
-                address = new PersonAddress();
-                address.setPerson(person);
-            } else {
-                address = addresses.get(0);
-            }
+            contact.setPhoneNumber(
+                    dto.getPhoneNumber().trim()
+            );
 
-            if (data.has("addressLine")) {
-                JsonNode value =
-                        data.get("addressLine");
+            contact.setAddressLine1(
+                    dto.getAddressLine1().trim()
+            );
 
-                address.setAddressLine1(
-                        value.isNull()
-                                ? null
-                                : value.asText().trim()
-                );
-            }
+            contact.setAddressLine2(
+                    dto.getAddressLine2() == null
+                            ? null
+                            : dto.getAddressLine2().trim()
+            );
 
-            if (data.has("city")) {
-                JsonNode value =
-                        data.get("city");
+            contact.setCity(
+                    dto.getCity().trim()
+            );
 
-                address.setCity(
-                        value.isNull()
-                                ? null
-                                : value.asText().trim()
-                );
-            }
+            contact.setState(
+                    dto.getState().trim()
+            );
 
-            if (data.has("state")) {
-                JsonNode value =
-                        data.get("state");
+            contact.setCountry(
+                    dto.getCountry().trim()
+            );
 
-                address.setState(
-                        value.isNull()
-                                ? null
-                                : value.asText().trim()
-                );
-            }
+            contact.setZipcode(
+                    dto.getZipcode().trim()
+            );
 
-            if (data.has("country")) {
-                JsonNode value =
-                        data.get("country");
-
-                address.setCountry(
-                        value.isNull()
-                                ? null
-                                : value.asText().trim()
-                );
-            }
-
-            if (data.has("zipcode")) {
-                JsonNode value =
-                        data.get("zipcode");
-
-                address.setZipcode(
-                        value.isNull()
-                                ? null
-                                : value.asText().trim()
-                );
-            }
-
-            personAddressRepository.save(address);
-
-        } catch (RuntimeException e) {
-
-            throw e;
+            personEmergencyContactRepository.save(
+                    contact
+            );
 
         } catch (Exception e) {
 
             throw new RuntimeException(
-                    "Unable to apply address profile change",
+                    "Unable to update emergency contact",
                     e
             );
         }
     }
+
+
+    // Added by Shweta - 2026-10-29
+    private void validateTargetOwnership(
+            Long personId,
+            String requestType,
+            String operationType,
+            Long targetId
+    ) {
+        if (targetId == null) {
+            return;
+        }
+
+        if (!"UPDATE".equals(operationType)
+                && !"DELETE".equals(operationType)) {
+            throw new IllegalArgumentException(
+                    "targetId is only allowed for UPDATE or DELETE"
+            );
+        }
+
+
+
+        switch (requestType) {
+
+            // Added by Shweta - 2026-10-29
+            case "ADDRESS" -> {
+                PersonAddress address = personAddressRepository.findById(targetId)
+                        .orElseThrow(() -> new IllegalArgumentException("Address record not found"));
+                checkOwner(address.getPerson(), personId);
+            }
+
+            case "EDUCATION" -> {
+                PersonEducation education =
+                        educationRepository.findById(targetId)
+                                .orElseThrow(() ->
+                                        new IllegalArgumentException(
+                                                "Education record not found"
+                                        ));
+
+                checkOwner(education.getPerson(), personId);
+            }
+
+            case "EXPERIENCE", "WORK_EXPERIENCE" -> {
+                PersonWorkExperience experience =
+                        experienceRepository.findById(targetId)
+                                .orElseThrow(() ->
+                                        new IllegalArgumentException(
+                                                "Experience record not found"
+                                        ));
+
+                checkOwner(experience.getPerson(), personId);
+            }
+
+            case "VISA" -> {
+                PersonVisa visa =
+                        visaRepository.findById(targetId)
+                                .orElseThrow(() ->
+                                        new IllegalArgumentException(
+                                                "Visa record not found"
+                                        ));
+
+                checkOwner(visa.getPerson(), personId);
+            }
+
+            case "DOCUMENT" -> {
+                PersonDocument document =
+                        documentRepository.findById(targetId)
+                                .orElseThrow(() ->
+                                        new IllegalArgumentException(
+                                                "Document record not found"
+                                        ));
+
+                checkOwner(document.getPerson(), personId);
+            }
+
+            case "EMERGENCY_CONTACT" -> {
+                PersonEmergencyContact contact =
+                        personEmergencyContactRepository
+                                .findById(targetId)
+                                .orElseThrow(() ->
+                                        new IllegalArgumentException(
+                                                "Emergency contact not found"
+                                        ));
+
+                checkOwner(contact.getPerson(), personId);
+            }
+
+            default -> throw new IllegalArgumentException(
+                    "Unsupported target type: " + requestType
+            );
+        }
+    }
+
+    // Added by Shweta - 2026-10-29
+    // StudentProfileResponse contains unrelated sections; save only the requested section.
+    private JsonNode normalizePayload(String type, String operation, JsonNode source) {
+        if (source == null || !source.isObject()) {
+            throw new IllegalArgumentException("Profile change payload must be an object");
+        }
+        if ("DELETE".equals(operation)) {
+            return objectMapper.createObjectNode();
+        }
+        Set<String> fields = switch (type) {
+            case "PERSONAL" -> Set.of("firstName", "middleName", "lastName", "alternateEmail", "alternatePhone");
+            case "ADDRESS" -> Set.of("addressLine", "city", "state", "country", "zipcode", "addressId");
+            case "VISA" -> Set.of("visaType", "eadType", "otherEadType", "visaExpiryDate");
+            case "DOCUMENT" -> Set.of(
+                    "documentType",
+                    "fileName",
+                    "contentType",
+                    "fileSize",
+                    "storageKey"
+            );
+            case "EDUCATION" -> Set.of("qualification", "instituteName", "fieldOfStudy", "passingYear");
+            case "EXPERIENCE", "WORK_EXPERIENCE" -> Set.of("companyName", "designation", "startDate", "endDate");
+            case "EMERGENCY_CONTACT" -> Set.of("contactName", "relationship", "phoneNumber", "addressLine1", "addressLine2", "city", "state", "country", "zipcode");
+            default -> throw new IllegalArgumentException("Unsupported request type: " + type);
+        };
+        // Only StudentProfileResponse is a multi-section response DTO. Other DTOs must be strict.
+        boolean multiSection = source.has("personId") || source.has("applicationStageId")
+                || source.has("educations") || source.has("emergencyContacts");
+        if (!multiSection) validateAllowedFields(source, fields);
+        com.fasterxml.jackson.databind.node.ObjectNode filtered = objectMapper.createObjectNode();
+        for (String field : fields) {
+            if (source.hasNonNull(field)) filtered.set(field, source.get(field));
+        }
+        if (filtered.isEmpty()) {
+            throw new IllegalArgumentException("No supported fields provided for " + type);
+        }
+        return filtered;
+    }
+
+    // Added by Shweta - 2026-10-29
+    private void validateAllowedFields(
+            JsonNode data,
+            Set<String> allowedFields
+    ) {
+        if (data == null || !data.isObject()) {
+            throw new IllegalArgumentException(
+                    "Request data must be a JSON object"
+            );
+        }
+
+        if (data.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Request data cannot be empty"
+            );
+        }
+
+        Iterator<String> fields = data.fieldNames();
+
+        while (fields.hasNext()) {
+            String field = fields.next();
+
+            if (!allowedFields.contains(field)) {
+                throw new IllegalArgumentException(
+                        "Unsupported profile field: " + field
+                );
+            }
+        }
+    }
+
 }

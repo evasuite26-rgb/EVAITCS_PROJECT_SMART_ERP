@@ -28,10 +28,7 @@ public interface ReminderScheduleRepository
     // Today only:
     // 00:00 <= reminderTime < tomorrow 00:00
     //
-    // IMPORTANT:
-    // Even if today's reminder time has passed,
-    // it remains in TODAY.
-    // Frontend will show "Overdue".
+    // Today's overdue reminders also remain here.
     // =====================================================
 
     @Query("""
@@ -50,9 +47,9 @@ public interface ReminderScheduleRepository
 
         LEFT JOIN FETCH l.leadStatus
 
-        WHERE r.isCompleted = false
-          AND r.reminderTime >= :start
+        WHERE r.reminderTime >= :start
           AND r.reminderTime < :end
+          AND (r.isCompleted = false OR r.reminderStatus = com.lms_erp.lead.enums.ReminderStatus.MISSED)
 
         ORDER BY r.reminderTime ASC
     """)
@@ -85,9 +82,9 @@ public interface ReminderScheduleRepository
         LEFT JOIN FETCH l.leadStatus
 
         WHERE e.personId = :employeePersonId
-          AND r.isCompleted = false
           AND r.reminderTime >= :start
           AND r.reminderTime < :end
+          AND (r.isCompleted = false OR r.reminderStatus = com.lms_erp.lead.enums.ReminderStatus.MISSED)
 
         ORDER BY r.reminderTime ASC
     """)
@@ -101,16 +98,17 @@ public interface ReminderScheduleRepository
     // =====================================================
     // PENDING - ADMIN
     //
-    // ONLY TOMORROW ONWARDS
+    // ONLY PREVIOUS DAYS' INCOMPLETE REMINDERS
+    //
+    // Today's reminders remain in Today's Followups.
+    // Future reminders do NOT appear in Pending.
     //
     // Example:
     //
-    // Today 10 Aug
-    //
-    // 10 Aug 10:00 -> TODAY / OVERDUE
-    // 10 Aug 15:00 -> TODAY
-    // 11 Aug 10:00 -> PENDING
-    // 12 Aug 10:00 -> PENDING
+    // 13 Sep 10:00 -> PENDING
+    // 14 Sep 10:00 -> TODAY
+    // 14 Sep 18:00 -> TODAY
+    // 15 Sep 10:00 -> NOT PENDING
     // =====================================================
 
     @Query("""
@@ -129,21 +127,21 @@ public interface ReminderScheduleRepository
 
         LEFT JOIN FETCH l.leadStatus
 
-        WHERE r.isCompleted = false
-          AND r.reminderTime >= :from
+        WHERE r.reminderTime < :todayStart
+          AND (r.isCompleted = false OR r.reminderStatus = com.lms_erp.lead.enums.ReminderStatus.MISSED)
 
         ORDER BY r.reminderTime ASC
     """)
     List<ReminderSchedule> findPendingReminders(
-            @Param("from") LocalDateTime from
+            @Param("todayStart") LocalDateTime todayStart
     );
 
 
     // =====================================================
     // PENDING - COUNSELLOR
     //
-    // ONLY TOMORROW ONWARDS
-    // AND ONLY CURRENT COUNSELLOR
+    // ONLY PREVIOUS DAYS' INCOMPLETE REMINDERS
+    // AND ONLY CURRENT COUNSELLOR.
     // =====================================================
 
     @Query("""
@@ -163,14 +161,14 @@ public interface ReminderScheduleRepository
         LEFT JOIN FETCH l.leadStatus
 
         WHERE e.personId = :employeePersonId
-          AND r.isCompleted = false
-          AND r.reminderTime >= :from
+          AND r.reminderTime < :todayStart
+          AND (r.isCompleted = false OR r.reminderStatus = com.lms_erp.lead.enums.ReminderStatus.MISSED)
 
         ORDER BY r.reminderTime ASC
     """)
     List<ReminderSchedule> findPendingRemindersForEmployee(
             @Param("employeePersonId") Long employeePersonId,
-            @Param("from") LocalDateTime from
+            @Param("todayStart") LocalDateTime todayStart
     );
 
 
@@ -227,7 +225,7 @@ public interface ReminderScheduleRepository
         JOIN FETCH f.employee e
         JOIN FETCH e.person
 
-     LEFT JOIN FETCH l.leadStatus
+        LEFT JOIN FETCH l.leadStatus
 
         WHERE e.personId = :employeePersonId
           AND r.isCompleted = false
@@ -243,35 +241,6 @@ public interface ReminderScheduleRepository
 
     // =====================================================
     // LEAD REMINDERS
-    // =====================================================
-
-//    @Query("""
-//        SELECT DISTINCT r
-//        FROM ReminderSchedule r
-//
-//        JOIN FETCH r.followup f
-//        JOIN FETCH f.lead l
-//        JOIN FETCH l.person p
-//
-//        LEFT JOIN FETCH p.contacts pc
-//        LEFT JOIN FETCH pc.contactType
-//
-//        LEFT JOIN FETCH f.employee e
-//        LEFT JOIN FETCH e.person
-//
-//        LEFT JOIN FETCH l.leadStatus
-//
-//        WHERE l.personId = :personId
-//
-//        ORDER BY r.reminderTime DESC
-//    """)
-//    List<ReminderSchedule> findLeadRemindersWithDetails(
-//            @Param("personId") Long personId
-//    );
-
-
-    // =====================================================
-    // ALL REMINDERS OF LEAD
     // =====================================================
 
     List<ReminderSchedule> findByFollowup_Lead_PersonId(
@@ -324,68 +293,8 @@ public interface ReminderScheduleRepository
 
 
     // =====================================================
-    // ALL PENDING FOR RETRY SCHEDULER
-    //
-    // Used by FollowupRetryScheduler.
-    //
-    // IMPORTANT:
-    // This is NOT the Pending Followups page query.
-    //
-    // Scheduler needs reminders whose time has arrived.
+    // EMPLOYEE - ALL INCOMPLETE REMINDERS
     // =====================================================
-//
-//    @Query("""
-//        SELECT DISTINCT r
-//        FROM ReminderSchedule r
-//
-//        JOIN FETCH r.followup f
-//        JOIN FETCH f.lead l
-//        JOIN FETCH l.person p
-//
-//        LEFT JOIN FETCH p.contacts pc
-//        LEFT JOIN FETCH pc.contactType
-//
-//        LEFT JOIN FETCH f.employee e
-//        LEFT JOIN FETCH e.person
-//
-//        LEFT JOIN FETCH l.leadStatus
-//
-//        WHERE r.isCompleted = false
-//          AND r.reminderTime <= :now
-//
-//        ORDER BY r.reminderTime ASC
-//    """)
-//    List<ReminderSchedule> findAllPendingReminders(
-//            @Param("now") LocalDateTime now
-//    );
-
-    @Query("""
-    SELECT DISTINCT r
-    FROM ReminderSchedule r
-
-    JOIN FETCH r.followup f
-    JOIN FETCH f.lead l
-    JOIN FETCH l.person p
-
-    LEFT JOIN FETCH p.contacts pc
-    LEFT JOIN FETCH pc.contactType
-
-    LEFT JOIN FETCH f.employee e
-    LEFT JOIN FETCH e.person
-
-    LEFT JOIN FETCH l.leadStatus
-
-    WHERE l.personId = :personId
-      AND r.isCompleted = false
-
-    ORDER BY r.reminderTime DESC
-""")
-    List<ReminderSchedule> findLeadRemindersWithDetails(
-            @Param("personId") Long personId
-    );
-// =====================================================
-// EMPLOYEE - ALL INCOMPLETE REMINDERS
-// =====================================================
 
     List<ReminderSchedule>
     findByFollowup_Employee_PersonIdAndIsCompletedFalse(
@@ -393,110 +302,61 @@ public interface ReminderScheduleRepository
     );
 
 
-    @Query("""
-    SELECT DISTINCT r
-    FROM ReminderSchedule r
-
-    JOIN FETCH r.followup f
-    JOIN FETCH f.lead l
-    JOIN FETCH l.person p
-
-    LEFT JOIN FETCH p.contacts pc
-    LEFT JOIN FETCH pc.contactType
-
-    LEFT JOIN FETCH f.employee e
-    LEFT JOIN FETCH e.person
-
-    LEFT JOIN FETCH l.leadStatus
-
-    WHERE r.isCompleted = false
-      AND (
-            r.reminderTime < :todayStart
-            OR r.reminderTime >= :tomorrowStart
-          )
-
-    ORDER BY r.reminderTime ASC
-""")
-    List<ReminderSchedule> findPendingReminders(
-            @Param("todayStart") LocalDateTime todayStart,
-            @Param("tomorrowStart") LocalDateTime tomorrowStart
-    );
-
+    // =====================================================
+    // LEAD REMINDERS WITH DETAILS
+    // =====================================================
 
     @Query("""
-    SELECT DISTINCT r
-    FROM ReminderSchedule r
+        SELECT DISTINCT r
+        FROM ReminderSchedule r
 
-    JOIN FETCH r.followup f
-    JOIN FETCH f.lead l
-    JOIN FETCH l.person p
+        JOIN FETCH r.followup f
+        JOIN FETCH f.lead l
+        JOIN FETCH l.person p
 
-    LEFT JOIN FETCH p.contacts pc
-    LEFT JOIN FETCH pc.contactType
+        LEFT JOIN FETCH p.contacts pc
+        LEFT JOIN FETCH pc.contactType
 
-    JOIN FETCH f.employee e
-    JOIN FETCH e.person
+        LEFT JOIN FETCH f.employee e
+        LEFT JOIN FETCH e.person
 
-    LEFT JOIN FETCH l.leadStatus
+        LEFT JOIN FETCH l.leadStatus
 
-    WHERE e.personId = :employeePersonId
-      AND r.isCompleted = false
-      AND (
-            r.reminderTime < :todayStart
-            OR r.reminderTime >= :tomorrowStart
-          )
+        WHERE l.personId = :personId
+          AND r.isCompleted = false
 
-    ORDER BY r.reminderTime ASC
-""")
-    List<ReminderSchedule> findPendingRemindersForEmployee(
-            @Param("employeePersonId") Long employeePersonId,
-            @Param("todayStart") LocalDateTime todayStart,
-            @Param("tomorrowStart") LocalDateTime tomorrowStart
+        ORDER BY r.reminderTime DESC
+    """)
+    List<ReminderSchedule> findLeadRemindersWithDetails(
+            @Param("personId") Long personId
     );
 
 
     // =====================================================
-// ADMIN 48-HOUR ESCALATION
-//
-// Reminder 48+ hours overdue
-// AND incomplete
-// AND admin notification not already sent
-// =====================================================
+    // ALL INCOMPLETE REMINDERS OF A LEAD
+    // =====================================================
 
-    @Query("""
-    SELECT DISTINCT r
-    FROM ReminderSchedule r
-
-    JOIN FETCH r.followup f
-    JOIN FETCH f.lead l
-    JOIN FETCH l.person p
-
-    LEFT JOIN FETCH p.contacts pc
-    LEFT JOIN FETCH pc.contactType
-
-    JOIN FETCH f.employee e
-    JOIN FETCH e.person
-
-    LEFT JOIN FETCH l.leadStatus
-
-    WHERE r.isCompleted = false
-      AND r.adminEscalationSent = false
-      AND r.reminderTime <= :cutoff
-
-    ORDER BY r.reminderTime ASC
-""")
-    List<ReminderSchedule> findRemindersForAdminEscalation(
-            @Param("cutoff") LocalDateTime cutoff
+    List<ReminderSchedule>
+    findByFollowup_Lead_PersonIdAndIsCompletedFalse(
+            Long personId
     );
 
-// =====================================================
-// ALL INCOMPLETE REMINDERS OF A LEAD
-//
-// Used by ADMIN 48-HOUR ACTIONS.
-//
-// One lead can have multiple reminders because of
-// automatic retry.
-// =====================================================
+
+    @Query("""
+        SELECT DISTINCT r
+        FROM ReminderSchedule r
+
+        JOIN FETCH r.followup f
+        JOIN FETCH f.lead l
+
+        WHERE l.personId = :personId
+          AND r.isCompleted = false
+    """)
+    List<ReminderSchedule> findIncompleteRemindersByLead(
+            @Param("personId") Long personId
+    );
+
+
     // =====================================================
     // FIND REMINDERS OF A FOLLOW-UP
     // =====================================================
@@ -507,132 +367,148 @@ public interface ReminderScheduleRepository
 
 
     // =====================================================
-    // FIND ACTIVE / INCOMPLETE REMINDERS
+    // PENDING CALLBACKS DUE
+    //
+    // Callback requested tha aur callback time aa gaya.
+    // Isko normal retry se separately process karenge.
     // =====================================================
 
-    List<ReminderSchedule>
-    findByFollowup_Lead_PersonIdAndIsCompletedFalse(
-            Long personId
-    );
     @Query("""
-    SELECT DISTINCT r
-    FROM ReminderSchedule r
-    JOIN FETCH r.followup f
-    JOIN FETCH f.lead l
-    WHERE l.personId = :personId
-      AND r.isCompleted = false
-""")
-    List<ReminderSchedule> findIncompleteRemindersByLead(
-            @Param("personId") Long personId
-    );
+        SELECT DISTINCT f
+        FROM LeadFollowup f
 
+        JOIN FETCH f.lead l
+        JOIN FETCH l.person p
 
-    // =====================================================
-// PENDING CALLBACKS DUE
-//
-// Callback requested tha aur callback time aa gaya.
-// Isko normal retry se separately process karenge.
-// =====================================================
+        JOIN FETCH f.employee e
+        JOIN FETCH e.person
 
-    @Query("""
-    SELECT DISTINCT f
-    FROM LeadFollowup f
-    JOIN FETCH f.lead l
-    JOIN FETCH l.person p
-    JOIN FETCH f.employee e
-    JOIN FETCH e.person
+        LEFT JOIN FETCH l.leadStatus
 
-    LEFT JOIN FETCH l.leadStatus
+        WHERE f.followupStatus = :status
+          AND f.actionResult = 'CALLBACK_REQUESTED'
+          AND f.callbackScheduledAt IS NOT NULL
+          AND f.callbackScheduledAt <= :now
 
-    WHERE f.followupStatus = :status
-      AND f.actionResult = 'CALLBACK_REQUESTED'
-      AND f.callbackScheduledAt IS NOT NULL
-      AND f.callbackScheduledAt <= :now
-
-    ORDER BY f.callbackScheduledAt ASC
-""")
+        ORDER BY f.callbackScheduledAt ASC
+    """)
     List<LeadFollowup> findPendingCallbacksDue(
             @Param("status") FollowupStatus status,
             @Param("now") LocalDateTime now
     );
 
+
     // =====================================================
-// ALL PENDING REMINDERS FOR RETRY SCHEDULER
-//
-// Used by FollowupRetryScheduler.
-//
-// Conditions:
-// 1. Reminder incomplete
-// 2. Reminder time reached
-// 3. Follow-up itself is still PENDING
-// 4. Callback follow-ups are excluded
-// =====================================================
+    // ALL PENDING FOR RETRY SCHEDULER
+    //
+    // IMPORTANT:
+    // This is NOT the Pending Followups page query.
+    //
+    // Scheduler only processes:
+    // - incomplete reminders
+    // - status PENDING
+    // - reminder time reached/passed
+    //
+    // Once an old reminder becomes MISSED,
+    // scheduler will NOT process it again.
+    // =====================================================
 
     @Query("""
-    SELECT DISTINCT r
-    FROM ReminderSchedule r
+        SELECT DISTINCT r
+        FROM ReminderSchedule r
 
-    JOIN FETCH r.followup f
-    JOIN FETCH f.lead l
-    JOIN FETCH l.person p
+        JOIN FETCH r.followup f
+        JOIN FETCH f.lead l
+        JOIN FETCH l.person p
 
-    LEFT JOIN FETCH p.contacts pc
-    LEFT JOIN FETCH pc.contactType
+        LEFT JOIN FETCH p.contacts pc
+        LEFT JOIN FETCH pc.contactType
 
-    LEFT JOIN FETCH f.employee e
-    LEFT JOIN FETCH e.person
+        LEFT JOIN FETCH f.employee e
+        LEFT JOIN FETCH e.person
 
-    LEFT JOIN FETCH l.leadStatus
+        LEFT JOIN FETCH l.leadStatus
 
-    WHERE r.isCompleted = false
-      AND f.followupStatus = :status
-      AND r.reminderTime <= :now
-      AND (
-            f.actionResult IS NULL
-            OR f.actionResult <> 'CALLBACK_REQUESTED'
-          )
+        WHERE r.isCompleted = false
+          AND r.reminderStatus = com.lms_erp.lead.enums.ReminderStatus.PENDING
+          AND f.followupStatus = :status
+          AND r.reminderTime <= :now
+          AND (
+                f.actionResult IS NULL
+                OR f.actionResult <> 'CALLBACK_REQUESTED'
+              )
 
-    ORDER BY r.reminderTime ASC
-""")
+        ORDER BY r.reminderTime ASC
+    """)
     List<ReminderSchedule> findAllPendingReminders(
             @Param("status") FollowupStatus status,
             @Param("now") LocalDateTime now
     );
 
+
     // =====================================================
-// FIND REMINDERS WITHIN NEXT 5 MINUTES
-// =====================================================
-//
-// Used for:
-// - SMS_REPLIED scheduled follow-up
-// - Normal scheduled follow-up
-// - Any future follow-up reminder
-//
-// Example:
-//
-// Current time  : 14:55
-// Follow-up     : 15:00
-//
-// This reminder will be returned.
-//
-// =====================================================
+    // REMINDERS WITHIN NEXT FIVE MINUTES
+    // =====================================================
 
     @Query("""
-    SELECT DISTINCT r
-    FROM ReminderSchedule r
-    JOIN FETCH r.followup f
-    JOIN FETCH f.lead l
-    JOIN FETCH f.employee e
-    WHERE r.isCompleted = false
-      AND r.fiveMinuteNotificationSent = false
-      AND r.reminderTime > :now
-      AND r.reminderTime <= :fiveMinutesLater
-    ORDER BY r.reminderTime ASC
-""")
+        SELECT DISTINCT r
+        FROM ReminderSchedule r
+
+        JOIN FETCH r.followup f
+        JOIN FETCH f.lead l
+        JOIN FETCH f.employee e
+
+        WHERE r.isCompleted = false
+          AND r.fiveMinuteNotificationSent = false
+          AND r.reminderTime > :now
+          AND r.reminderTime <= :fiveMinutesLater
+
+        ORDER BY r.reminderTime ASC
+    """)
     List<ReminderSchedule> findRemindersWithinFiveMinutes(
             @Param("now") LocalDateTime now,
-
-            @Param("fiveMinutesLater")
-            LocalDateTime fiveMinutesLater
+            @Param("fiveMinutesLater") LocalDateTime fiveMinutesLater
     );
+
+
+    // =====================================================
+    // ADMIN 48-HOUR ESCALATION
+    //
+    // Reminder 48+ hours overdue
+    // AND incomplete
+    // AND admin notification not already sent.
+    // =====================================================
+
+    // Added by Srishti Nigam - 26 Nov 2026 - The retry scheduler closes an overdue reminder as MISSED
+    // (isCompleted = true) within a minute, so the old "isCompleted = false" condition never
+    // matched and the 48-hour admin escalation never fired. MISSED reminders are included now.
+    @Query("""
+        SELECT DISTINCT r
+        FROM ReminderSchedule r
+
+        JOIN FETCH r.followup f
+        JOIN FETCH f.lead l
+        JOIN FETCH l.person p
+
+        LEFT JOIN FETCH p.contacts pc
+        LEFT JOIN FETCH pc.contactType
+
+        JOIN FETCH f.employee e
+        JOIN FETCH e.person
+
+        LEFT JOIN FETCH l.leadStatus
+
+        WHERE (
+                r.isCompleted = false
+                OR r.reminderStatus = com.lms_erp.lead.enums.ReminderStatus.MISSED
+              )
+          AND r.adminEscalationSent = false
+          AND r.reminderTime <= :cutoff
+
+        ORDER BY r.reminderTime ASC
+    """)
+    List<ReminderSchedule> findRemindersForAdminEscalation(
+            @Param("cutoff") LocalDateTime cutoff
+    );
+
 }

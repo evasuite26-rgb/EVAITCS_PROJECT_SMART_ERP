@@ -1,7 +1,7 @@
 import React from "react";
 import "../styles/student.css";
 import NotificationBell from "../../lead/components/NotificationBell";
-
+import { formatUtcDate } from "../../shared/utils/formatDate";
 export default function StudentNavbar({
     name,
     applicationNo,
@@ -26,12 +26,13 @@ export default function StudentNavbar({
     };
 
     // Current Date
-    const currentDate = new Date().toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        year: "numeric"
-    });
+   // Added by Shweta - 2026-11-02
+const currentDate = formatUtcDate(new Date().toISOString(), {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric"
+});
 
     return (
         <header className="student-navbar">

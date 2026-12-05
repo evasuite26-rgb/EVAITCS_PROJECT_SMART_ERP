@@ -65,4 +65,14 @@ public class StudentApplication {
 
     @Column(name = "updated_at", insertable = false, updatable = false)
     private LocalDateTime updatedAt;
+
+    // Added by Shweta
+// Records the actual final application submission timestamp.
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt;
+
+    // Added by Shweta
+// Stores the IP address from which the application was submitted.
+    @Column(name = "submitted_ip", length = 45)
+    private String submittedIp;
 }

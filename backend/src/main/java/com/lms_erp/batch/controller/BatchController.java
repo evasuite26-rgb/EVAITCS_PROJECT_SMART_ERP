@@ -4,11 +4,13 @@ import com.lms_erp.batch.dto.*;
 import com.lms_erp.batch.service.BatchService;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -83,7 +85,8 @@ public class BatchController {
     // ==========================================================
     // GET ALL BATCHES
     // ==========================================================
-    @PreAuthorize("hasAnyRole('ADMIN','TRAINER')")
+    // Added by Srishti Nigam - 26 Nov 2026 - COUNSELLOR_TEAM_LEAD needs the batch list to enroll a student
+    @PreAuthorize("hasAnyRole('ADMIN','TRAINER','COUNSELLOR_TEAM_LEAD')")
     @GetMapping
     public ResponseEntity<List<BatchResponse>> getAllBatches() {
         return ResponseEntity.ok(
@@ -111,7 +114,8 @@ public class BatchController {
     // ==========================================================
     // GET BATCH DETAILS
     // ==========================================================
-    @PreAuthorize("hasAnyRole('ADMIN','TRAINER')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','TRAINER','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     @GetMapping("/{batchId}")
     public ResponseEntity<BatchDetailsResponse> getBatchDetails(
             @PathVariable Long batchId
@@ -164,6 +168,78 @@ public class BatchController {
 
         return ResponseEntity.ok(
                 batchService.getAvailableTrainersForEdit(batchId)
+        );
+    }
+
+    // ==========================================================
+// GET AVAILABLE TRAINERS BY DATE
+// ==========================================================
+// Used by Create Batch.
+//
+// Frontend sends:
+//
+// GET /api/batches/trainers/available-by-date
+//     ?startDate=2026-10-01
+//     &endDate=2026-12-01
+//
+// Backend returns only trainers who are free during
+// the requested batch period.
+//
+// This prevents the frontend from showing a trainer
+// who is already assigned to another overlapping batch.
+// ==========================================================
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/trainers/available-by-date")
+    public ResponseEntity<?> getAvailableTrainersByDate(
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate startDate,
+
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate endDate
+    ) {
+
+        // ------------------------------------------------------
+        // Validate start date
+        // ------------------------------------------------------
+
+        if (startDate == null) {
+            throw new IllegalArgumentException(
+                    "Start date is required"
+            );
+        }
+
+        // ------------------------------------------------------
+        // Validate end date
+        // ------------------------------------------------------
+
+        if (endDate == null) {
+            throw new IllegalArgumentException(
+                    "End date is required"
+            );
+        }
+
+        // ------------------------------------------------------
+        // End date cannot be before start date
+        // ------------------------------------------------------
+
+        if (endDate.isBefore(startDate)) {
+            throw new IllegalArgumentException(
+                    "End date cannot be before start date"
+            );
+        }
+
+        // ------------------------------------------------------
+        // Get trainers available during this period
+        // ------------------------------------------------------
+
+        return ResponseEntity.ok(
+                batchService.getAvailableTrainersByDate(
+                        startDate,
+                        endDate
+                )
         );
     }
 }

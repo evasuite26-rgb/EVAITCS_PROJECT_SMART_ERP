@@ -470,7 +470,7 @@ function LeadForm({
             {/* PHONE */}
             {/* ================================= */}
 
-            <div className="form-group">
+            <div className="form-group1">
 
                 <label>
                     Phone{" "}
@@ -479,7 +479,7 @@ function LeadForm({
                     </span>
                 </label>
 
-                <div className="phone-group">
+                <div className="phone-group1">
 
                     <select
                         name="countryCode"

@@ -19,7 +19,8 @@ public class LeadConversionController {
     // =====================================================
 
     @PutMapping("/{leadId}/convert")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<Lead> convertLead(
             @PathVariable Long leadId
     ) {
@@ -34,7 +35,8 @@ public class LeadConversionController {
     // =====================================================
 
     @PutMapping("/{leadId}/insert")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<Lead> insertLead(
             @PathVariable Long leadId
     ) {

@@ -3,7 +3,9 @@ package com.lms_erp.person.service.impl;
 import com.lms_erp.person.dto.PersonAddressDto;
 import com.lms_erp.person.entity.Person;
 import com.lms_erp.person.entity.PersonAddress;
+import com.lms_erp.person.entity.CountryMaster;
 import com.lms_erp.person.repository.AddressTypeMasterRepository;
+import com.lms_erp.person.repository.CountryMasterRepository;
 import com.lms_erp.person.repository.PersonAddressRepository;
 import com.lms_erp.person.repository.PersonRepository;
 import com.lms_erp.person.service.PersonAddressService;
@@ -31,6 +33,8 @@ public class PersonAddressServiceImpl
     private final PersonAddressRepository personAddressRepository;
 
     private final AddressTypeMasterRepository addressTypeRepository;
+
+    private final CountryMasterRepository countryMasterRepository;
 
     private final UserRepository userRepository;
 
@@ -91,9 +95,7 @@ public class PersonAddressServiceImpl
                 dto.getState()
         );
 
-        address.setCountry(
-                dto.getCountry()
-        );
+        address.setCountryMaster(resolveAddressCountry(dto.getCountry()));
 
         address.setZipcode(
                 dto.getZipCode()
@@ -194,9 +196,7 @@ public class PersonAddressServiceImpl
                 dto.getState()
         );
 
-        address.setCountry(
-                dto.getCountry()
-        );
+        address.setCountryMaster(resolveAddressCountry(dto.getCountry()));
 
         address.setZipcode(
                 dto.getZipCode()
@@ -277,7 +277,14 @@ public class PersonAddressServiceImpl
                                         .equals("ROLE_ADMIN")
                                         ||
                                         authority.getAuthority()
+                                                .equals("ROLE_MANAGEMENT")
+                                        ||
+                                        authority.getAuthority()
                                                 .equals("ROLE_COUNSELLOR")
+                                        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+                                        ||
+                                        authority.getAuthority()
+                                                .equals("ROLE_COUNSELLOR_TEAM_LEAD")
                         );
 
 
@@ -337,7 +344,14 @@ public class PersonAddressServiceImpl
                                         .equals("ROLE_ADMIN")
                                         ||
                                         authority.getAuthority()
+                                                .equals("ROLE_MANAGEMENT")
+                                        ||
+                                        authority.getAuthority()
                                                 .equals("ROLE_COUNSELLOR")
+                                        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD handled same as COUNSELLOR
+                                        ||
+                                        authority.getAuthority()
+                                                .equals("ROLE_COUNSELLOR_TEAM_LEAD")
                         );
 
 
@@ -433,5 +447,14 @@ public class PersonAddressServiceImpl
 
 
         return dto;
+    }
+
+    private CountryMaster resolveAddressCountry(String countryName) {
+        if (countryName == null || countryName.isBlank()) {
+            throw new IllegalArgumentException("Address country is required.");
+        }
+        return countryMasterRepository.findByCountryNameIgnoreCase(countryName.trim())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Country not found in country_master: " + countryName));
     }
 }

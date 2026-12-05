@@ -1,6 +1,7 @@
 package com.lms_erp.security.exception;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.config.properties.SecurityConfigProperties;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -57,7 +58,7 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
             AuthenticationException authException) {
 
         Map<String, Object> errorDetails = new HashMap<>();
-        errorDetails.put("timestamp", LocalDateTime.now().toString());
+        errorDetails.put("timestamp", UtcDateTime.now().toString());
         errorDetails.put("status", HttpStatus.UNAUTHORIZED.value());
         errorDetails.put("error", "Unauthorized");
 

@@ -12,13 +12,13 @@ import EmployeeDocumentsPage from "../pages/EmployeeDocumentsPage";
 
 import DepartmentsPage from "../pages/DepartmentsPage";
 import DesignationsPage from "../pages/DesignationsPage";
-// import EmploymentTypesPage from "../pages/EmploymentTypesPage";
+
 import EmployeeStatusesPage from "../pages/EmployeeStatusesPage";
 
 import LeaveTypesPage from "../pages/LeaveTypesPage";
 
 import HolidaysPage from "../pages/HolidaysPage";
-import ShiftsPage from "../pages/ShiftsPage";
+
 import LocationsPage from "../pages/LocationsPage";
 import WorkModesPage from "../pages/WorkModesPage";
 
@@ -70,10 +70,7 @@ const AdminEmployeeRoutes = (
       element={<DesignationsPage />}
     />
 
-    {/*<Route*/}
-    {/*  path="employment-types"*/}
-    {/*  element={<EmploymentTypesPage />}*/}
-    {/*/>*/}
+
 
     <Route
       path="employee-statuses"
@@ -85,10 +82,7 @@ const AdminEmployeeRoutes = (
       element={<LeaveTypesPage />}
     />
 
-    <Route
-      path="shifts"
-      element={<ShiftsPage />}
-    />
+
 
     <Route
       path="locations"

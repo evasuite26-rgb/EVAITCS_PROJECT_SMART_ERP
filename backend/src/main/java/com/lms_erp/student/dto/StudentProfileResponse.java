@@ -1,5 +1,7 @@
 package com.lms_erp.student.dto;
 
+import com.lms_erp.person.dto.PersonDocumentDto;
+import com.lms_erp.person.dto.PersonEmergencyContactResponse;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -8,19 +10,22 @@ import java.util.List;
 @Data
 public class StudentProfileResponse {
 
-    // ==========================================
-    // PERSON
-    // ==========================================
-
     private Long personId;
+
+    // Added by Shweta - 2026-10-29
+    private Long addressId;
 
     private String firstName;
     private String middleName;
     private String lastName;
 
-    // ==========================================
-    // CONTACT
-    // ==========================================
+    private Long genderId;
+    private String gender;
+
+    private Long nationalityId;
+    private String nationality;
+
+    private Integer birthYear;
 
     private String email;
     private String alternateEmail;
@@ -31,10 +36,6 @@ public class StudentProfileResponse {
     private String alternateCountryCode;
     private String alternatePhone;
 
-    // ==========================================
-    // APPLICATION
-    // ==========================================
-
     private Long applicationStageId;
     private String applicationStage;
 
@@ -43,45 +44,22 @@ public class StudentProfileResponse {
 
     private String recheckReason;
 
-    // ==========================================
-    // ADDRESS
-    // ==========================================
-
     private String addressLine;
-
     private String city;
     private String state;
     private String country;
-
     private String zipcode;
 
-    // ==========================================
-    // VISA
-    // ==========================================
-
     private String visaType;
-
     private String eadType;
-
+    private String otherEadType;
     private LocalDate visaExpiryDate;
 
-    // ==========================================
-    // DOCUMENTS
-    // ==========================================
-
-    private String resume;
-    private String transcript;
-    private String idProof;
-
-    // ==========================================
-    // EDUCATION
-    // ==========================================
+    private List<PersonDocumentDto> documents;
 
     private List<EducationRequest> educations;
 
-    // ==========================================
-    // EXPERIENCE
-    // ==========================================
-
     private List<ExperienceRequest> experiences;
+
+    private List<PersonEmergencyContactResponse> emergencyContacts;
 }

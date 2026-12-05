@@ -9,6 +9,8 @@ import PageTitle from "../../shared/components/PageTitle";
 import { getCounsellors } from "../../user/service/userService";
 
 import "../styles/lead.css";
+// Added by Srishti Nigam - 24 Nov 2026 - isCounsellorRole helper (COUNSELLOR_TEAM_LEAD)
+import { isCounsellorRole } from "../../shared/utils/constants";
 
 
 function AddLeadPage() {
@@ -128,7 +130,8 @@ function AddLeadPage() {
       // automatically assign to logged-in counsellor.
       // =================================================
 
-      if (role === "COUNSELLOR") {
+      // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+      if (isCounsellorRole(role)) {
 
         const currentPersonId =
             localStorage.getItem("personId");

@@ -1,40 +1,29 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
 
 export default function ProgramTable({ programs, onDeleteProgram }) {
     const navigate = useNavigate();
     const [activeDropdown, setActiveDropdown] = useState(null);
     const dropdownRef = useRef(null);
 
-    // Close dropdown if clicked outside
     useEffect(() => {
-        function handleClickOutside(event) {
+        const close = (event) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
                 setActiveDropdown(null);
             }
-        }
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        };
+        document.addEventListener("mousedown", close);
+        return () => document.removeEventListener("mousedown", close);
     }, []);
 
-    const toggleDropdown = (programId, e) => {
-        e.stopPropagation();
-        setActiveDropdown(activeDropdown === programId ? null : programId);
-    };
-
-    const handleDelete = (programId) => {
+    const handleDelete = (id) => {
         setActiveDropdown(null);
-        if (window.confirm( "Are you sure you want to deactivate this program?")) {
-            if (onDeleteProgram) {
-                onDeleteProgram(programId);
-            } else {
-                console.log(`Delete program with ID: ${programId}`);
-            }
+        if (window.confirm("Are you sure you want to deactivate this program?")) {
+            onDeleteProgram?.(id);
         }
     };
 
-    if (!programs || programs.length === 0) {
+    if (!programs?.length) {
         return (
             <div className="table-empty">
                 <h3>No Programs Found</h3>
@@ -49,104 +38,67 @@ export default function ProgramTable({ programs, onDeleteProgram }) {
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>Program Name</th>
-                        <th>Program Code</th>
+                        <th>Program</th>
+                        <th>Code</th>
                         <th>Duration</th>
                         <th>Status</th>
-                        <th style={{ textAlign: "center", paddingRight: "32px" }}>Actions</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody ref={dropdownRef}>
-                    {programs.map((program) => (
+                    {programs.map(program => (
                         <tr key={program.programId}>
                             <td className="td-id">#{program.programId}</td>
                             <td className="td-name">{program.programName}</td>
+                            <td><span className="code-badge">{program.programCode}</span></td>
+                            <td className="td-duration">
+                                {program.durationValue ?? program.durationMonths} {program.durationType || "MONTH"}
+                            </td>
                             <td>
-                                <span className="code-badge">
-                                    {program.programCode}
+                                <span className={program.isActive ? "status-active" : "status-inactive"}>
+                                    {program.isActive ? "Active" : "Inactive"}
                                 </span>
                             </td>
-                            <td className="td-duration">
-                                {program.durationValue || program.durationMonths} {program.durationType || "Months"}
-                            </td>
-                            <td>
-                                {program.isActive ? (
-                                    <span className="status-active">Active</span>
-                                ) : (
-                                    <span className="status-inactive">Inactive</span>
-                                )}
-                            </td>
-                            
-                            {/* PROFESSIONAL ACTIONS CELL */}
                             <td className="action-cell">
+                                <button
+                                    className="curriculum-btn"
+                                    onClick={() => navigate(`/admin/programs/${program.programId}/curriculums`)}
+                                >
+                                    Curriculum
+                                </button>
                                 <button
                                     className="launch-batch-btn"
                                     disabled={!program.isActive}
-                                    style={{ opacity: program.isActive ? 1 : 0.4, cursor: program.isActive ? "pointer" : "not-allowed" }}
                                     onClick={() => navigate(`/admin/batches/create?programId=${program.programId}`)}
                                 >
                                     Launch Batch
                                 </button>
-
                                 <div className="action-dropdown-wrapper">
-                                   <button
-    className={`action-menu-btn ${
-        activeDropdown === program.programId
-            ? "active"
-            : ""
-    }`}
-    disabled={!program.isActive}
-    style={{
-        opacity: program.isActive ? 1 : 0.4,
-        cursor: program.isActive
-            ? "pointer"
-            : "not-allowed"
-    }}
-    onClick={(e) => toggleDropdown(program.programId, e)}
->
-    ⋮
-</button>
-
+                                    <button
+                                        className="action-menu-btn"
+                                        disabled={!program.isActive}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setActiveDropdown(activeDropdown === program.programId ? null : program.programId);
+                                        }}
+                                    >
+                                        ⋮
+                                    </button>
                                     {activeDropdown === program.programId && (
                                         <div className="dropdown-content-menu">
+                                            <button onClick={() => navigate(`/admin/programs/edit/${program.programId}`)}>
+                                                Edit Program
+                                            </button>
                                             <button
-    className="edit-dropdown-item"
-    disabled={!program.isActive}
-    style={{
-        opacity: program.isActive ? 1 : 0.5,
-        cursor: program.isActive
-            ? "pointer"
-            : "not-allowed"
-    }}
-    onClick={() =>
-        navigate(
-            `/admin/programs/edit/${program.programId}`
-        )
-    }
->
-    Edit Program
-</button>
-
-<button
-    className="delete-dropdown-item"
-    disabled={!program.isActive}
-    style={{
-        opacity: program.isActive ? 1 : 0.5,
-        cursor: program.isActive
-            ? "pointer"
-            : "not-allowed"
-    }}
-    onClick={() =>
-        handleDelete(program.programId)
-    }
->
-    Deactivate Program
-</button>
+                                                className="delete-dropdown-item"
+                                                onClick={() => handleDelete(program.programId)}
+                                            >
+                                                Deactivate Program
+                                            </button>
                                         </div>
                                     )}
                                 </div>
                             </td>
-
                         </tr>
                     ))}
                 </tbody>

@@ -9,12 +9,11 @@ public class PersonDocumentDto {
 
     private String documentType;
 
-    private String documentNumber;
 
     private String fileName;
 
     private String contentType;
 
     private Long fileSize;
-
+    private String fileUrl;
 }

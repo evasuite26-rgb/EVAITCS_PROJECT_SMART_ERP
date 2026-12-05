@@ -24,15 +24,19 @@ import com.lms_erp.student.dto.EducationRequest;
 import com.lms_erp.student.dto.ExperienceRequest;
 import com.lms_erp.student.dto.StudentApplicationResponse;
 import com.lms_erp.student.entity.StudentApplication;
+import com.lms_erp.student.enums.MeetingType;
 import com.lms_erp.student.invitation.ApplicationInvitationTokenRepository;
 import com.lms_erp.student.repository.StudentApplicationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.lms_erp.student.entity.Meeting;
+import com.lms_erp.student.enums.MeetingStatus;
+import com.lms_erp.student.repository.MeetingRepository;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -48,6 +52,8 @@ public class AdminStudentApplicationService {
     private final PersonContactRepository personContactRepository;
     private final PersonEmergencyContactRepository personEmergencyContactRepository;
     private final ApplicationInvitationTokenRepository invitationTokenRepository;
+    private final MeetingRepository meetingRepository;
+    private final MeetingService meetingService;
 
     @Transactional(readOnly = true)
     public StudentApplicationResponse getStudentProfile(Long personId) {
@@ -98,7 +104,6 @@ public class AdminStudentApplicationService {
         List<PersonAddressDto> addressList =
                 new ArrayList<>();
 
-        String houseNumber = null;
         String addressLine = null;
         String city = null;
         String state = null;
@@ -117,14 +122,14 @@ public class AdminStudentApplicationService {
             dto.setAddressTypeId(
                     address.getAddressType() != null
                             ? address.getAddressType()
-                              .getAddressTypeId()
+                            .getAddressTypeId()
                             : null
             );
 
             dto.setAddressTypeName(
                     address.getAddressType() != null
                             ? address.getAddressType()
-                              .getAddressTypeName()
+                            .getAddressTypeName()
                             : null
             );
 
@@ -155,9 +160,6 @@ public class AdminStudentApplicationService {
             addressList.add(dto);
 
             if (addressLine == null) {
-
-                houseNumber =
-                        address.getAddressLine2();
 
                 addressLine =
                         address.getAddressLine1();
@@ -205,6 +207,8 @@ public class AdminStudentApplicationService {
             dto.setEadType(
                     visa.getEadType()
             );
+
+            dto.setOtherEadType( visa.getOtherEadType() );
 
             dto.setVisaExpiryDate(
                     visa.getVisaExpiryDate()
@@ -296,21 +300,22 @@ public class AdminStudentApplicationService {
 
             experienceList.add(dto);
         }
+// =====================================================
+// GENERIC DOCUMENTS
+// =====================================================
 
         List<PersonDocument> documentEntities =
                 personDocumentRepository
-                        .findByPersonPersonId(
-                                actualPersonId
-                        );
+                        .findByPersonPersonId(actualPersonId);
 
         List<PersonDocumentDto> documentList =
                 new ArrayList<>();
 
-        String resume = null;
-        String transcript = null;
-        String idProof = null;
-
         for (PersonDocument document : documentEntities) {
+
+            if (document == null) {
+                continue;
+            }
 
             PersonDocumentDto dto =
                     new PersonDocumentDto();
@@ -321,10 +326,6 @@ public class AdminStudentApplicationService {
 
             dto.setDocumentType(
                     document.getDocumentType()
-            );
-
-            dto.setDocumentNumber(
-                    document.getDocumentNumber()
             );
 
             dto.setFileName(
@@ -339,46 +340,14 @@ public class AdminStudentApplicationService {
                     document.getFileSize()
             );
 
-            documentList.add(dto);
-
-            String documentPath =
+            // Generic document file URL
+            dto.setFileUrl(
                     "/api/person-documents/"
                             + document.getPersonDocumentId()
-                            + "/file";
+                            + "/file"
+            );
 
-            String documentType =
-                    document.getDocumentType();
-
-            if (documentType != null) {
-
-                String normalizedType =
-                        documentType
-                                .trim()
-                                .toUpperCase();
-
-                if (
-                        normalizedType.contains("RESUME")
-                                || normalizedType.contains("CV")
-                ) {
-
-                    resume = documentPath;
-
-                } else if (
-                        normalizedType.contains("TRANSCRIPT")
-                                || normalizedType.contains("ACADEMIC")
-                ) {
-
-                    transcript = documentPath;
-
-                } else if (
-                        normalizedType.contains("ID")
-                                || normalizedType.contains("PASSPORT")
-                                || normalizedType.contains("DRIVER")
-                ) {
-
-                    idProof = documentPath;
-                }
-            }
+            documentList.add(dto);
         }
 
         List<PersonEmergencyContact>
@@ -471,15 +440,27 @@ public class AdminStudentApplicationService {
 
         Long genderId = null;
 
+        String gender = null;
+
         if (person.getGender() != null) {
 
             genderId =
                     person
                             .getGender()
                             .getGenderId();
+            gender =
+                    person
+                            .getGender()
+                            .getGenderName();
         }
 
+        // =====================================================
+// NATIONALITY
+// =====================================================
+
         Long nationalityId = null;
+
+        String nationality = null;
 
         if (person.getNationality() != null) {
 
@@ -487,6 +468,11 @@ public class AdminStudentApplicationService {
                     person
                             .getNationality()
                             .getNationalityId();
+
+            nationality =
+                    person
+                            .getNationality()
+                            .getNationalityName();
         }
 
         Integer birthYear = null;
@@ -511,6 +497,42 @@ public class AdminStudentApplicationService {
                         "ALTERNATE_PHONE"
                 );
 
+        boolean technicalAssessmentCompleted =
+                meetingService.isTechnicalAssessmentCompleted(
+                        application.getPersonId()
+                );
+
+        boolean counsellorCommunicationCompleted =
+                meetingService.isCounsellorCommunicationCompleted(
+                        application.getPersonId()
+                );
+
+        boolean finalReviewCommunicationCompleted =
+                meetingService.isFinalReviewCommunicationCompleted(
+                        application.getPersonId()
+                );
+
+        Meeting scheduledMeeting =
+                meetingRepository
+                        .findFirstByStudentPersonIdAndStatusOrderByScheduledAtAsc(
+                                actualPersonId,
+                                MeetingStatus.SCHEDULED
+                        )
+                        .orElse(null);
+
+        Optional<Meeting> technicalMeeting =
+                meetingRepository
+                        .findFirstByStudentPersonIdAndMeetingTypeOrderByScheduledAtDesc(
+                                actualPersonId,
+                                MeetingType.TECHNICAL_SCREEN
+                        );
+
+        Optional<Meeting> finalReviewMeeting =
+                meetingRepository
+                        .findFirstByStudentPersonIdAndMeetingTypeOrderByScheduledAtDesc(
+                                actualPersonId,
+                                MeetingType.FINAL_REVIEW
+                        );
         return StudentApplicationResponse.builder()
 
                 .personId(
@@ -533,8 +555,16 @@ public class AdminStudentApplicationService {
                         genderId
                 )
 
+                .gender(
+                        gender
+                )
+
                 .nationalityId(
                         nationalityId
+                )
+
+                .nationality(
+                        nationality
                 )
 
                 .birthYear(
@@ -589,6 +619,60 @@ public class AdminStudentApplicationService {
                         applicationStage
                 )
 
+                .meetingScheduled(
+                        scheduledMeeting != null
+                )
+
+
+
+                .meetingId(
+                        scheduledMeeting != null
+                                ? scheduledMeeting.getMeetingId()
+                                : null
+                )
+
+                .meetingStatus(
+                        scheduledMeeting != null
+                                ? scheduledMeeting.getStatus()
+                                : null
+                )
+
+                .technicalMeetingId(
+                        technicalMeeting
+                                .map(Meeting::getMeetingId)
+                                .orElse(null)
+                )
+                .technicalMeetingStatus(
+                        technicalMeeting
+                                .map(Meeting::getStatus)
+                                .orElse(null)
+                )
+                .finalReviewMeetingId(
+                        finalReviewMeeting
+                                .map(Meeting::getMeetingId)
+                                .orElse(null)
+                )
+                .finalReviewMeetingStatus(
+                        finalReviewMeeting
+                                .map(Meeting::getStatus)
+                                .orElse(null)
+                )
+                .employeeConversionApproved(
+                        meetingService.isEmployeeConversionApproved(
+                                application.getPersonId()
+                        )
+                )
+
+                .technicalAssessmentCompleted(
+                        technicalAssessmentCompleted
+                )
+                .counsellorCommunicationCompleted(
+                        counsellorCommunicationCompleted
+                )
+                .finalReviewCommunicationCompleted(
+                        finalReviewCommunicationCompleted
+                )
+
                 .appliedDate(
                         application.getAppliedDate()
                 )
@@ -605,9 +689,6 @@ public class AdminStudentApplicationService {
                         application.getCurrentStep()
                 )
 
-                .houseNumber(
-                        houseNumber
-                )
 
                 .addressLine(
                         addressLine
@@ -647,18 +728,6 @@ public class AdminStudentApplicationService {
 
                 .visas(
                         visaList
-                )
-
-                .resume(
-                        resume
-                )
-
-                .transcript(
-                        transcript
-                )
-
-                .idProof(
-                        idProof
                 )
 
                 .documents(
@@ -751,8 +820,8 @@ public class AdminStudentApplicationService {
             dto.setApplicationStage(
                     application.getApplicationStage() != null
                             ? application
-                              .getApplicationStage()
-                              .getApplicationStageName()
+                            .getApplicationStage()
+                            .getApplicationStageName()
                             : null
             );
 

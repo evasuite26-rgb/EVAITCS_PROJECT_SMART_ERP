@@ -1,21 +1,32 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { getDashboardStats } from "../services/dashboardService";
 import PageTitle from "../../shared/components/PageTitle";
+import {
+  getUnreadNotifications
+} from "../services/notificationService";
+
+import NotificationSummary
+  from "../components/NotificationSummary";
 import "../styles/dashboard.css";
 
 function DashboardPage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
+  const [notifications, setNotifications] = useState([]);
+  const navigate = useNavigate();
   const role = localStorage.getItem("role");
+
 
   // =====================================================
   // LOAD DASHBOARD
   // =====================================================
   useEffect(() => {
     fetchDashboard();
+    fetchDashboardNotifications(); // added by shweta
   }, []);
+
 
   const fetchDashboard = async () => {
     try {
@@ -29,6 +40,33 @@ function DashboardPage() {
       setError("Failed to load dashboard");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Added by Shweta - Dashboard notification activity API
+// Loads recent unread notifications for the logged-in user.
+  const fetchDashboardNotifications = async () => {
+    try {
+
+      const response = await getUnreadNotifications();
+
+      const notificationList =
+          Array.isArray(response)
+              ? response
+              : response?.content ??
+              response?.notifications ??
+              [];
+
+      setNotifications(notificationList.slice(0, 3));
+
+    } catch (error) {
+
+      console.error(
+          "Dashboard notification fetch error:",
+          error
+      );
+
+      setNotifications([]);
     }
   };
 
@@ -61,9 +99,11 @@ function DashboardPage() {
   // =====================================================
   // ADMIN DASHBOARD
   // =====================================================
-  if (role === "ADMIN") {
+  if ( role === "ADMIN" ||
+      role === "MANAGEMENT") {
     return (
         <div className="dashboard-page">
+
 
 
           {/* LEAD MANAGEMENT */}
@@ -136,6 +176,7 @@ function DashboardPage() {
   // =====================================================
   return (
       <div className="dashboard-page">
+
 
 
         {/* LEAD MANAGEMENT */}

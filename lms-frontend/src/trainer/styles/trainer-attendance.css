@@ -1,0 +1,96 @@
+.attendance-page { color: #172033; }
+.attendance-header, .attendance-roster-header, .attendance-history-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:22px; }
+.attendance-header h1, .attendance-roster-header h2 { margin:0 0 6px; font-size:26px; }
+.attendance-header p, .attendance-roster-header p { margin:0; color:#64748b; }
+.attendance-cutoff { padding:10px 14px; border-radius:999px; background:#ecfdf5; color:#047857; font-weight:700; font-size:13px; white-space:nowrap; }
+.attendance-cutoff.is-locked { background:#fff1f2; color:#be123c; }
+.attendance-batch-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:18px; }
+.attendance-batch-card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:22px; box-shadow:0 5px 18px rgba(15,23,42,.04); }
+.attendance-batch-code { color:#7c3aed; font-size:12px; font-weight:800; letter-spacing:.06em; }
+.attendance-batch-card h2 { margin:10px 0 6px; font-size:20px; }
+.attendance-batch-card p { color:#64748b; margin:0 0 18px; }
+.attendance-date-range { font-size:13px; color:#64748b; margin-bottom:18px; }
+.attendance-primary,.attendance-secondary,.attendance-back,.attendance-history-button { border:0; border-radius:9px; padding:10px 14px; font-weight:700; cursor:pointer; }
+.attendance-primary { background:#6d28d9; color:#fff; width:100%; }
+.attendance-secondary { background:#f1f5f9; color:#334155; }
+.attendance-back { background:transparent; color:#6d28d9; padding:4px 0 10px; }
+.attendance-alert { border-radius:10px; padding:12px 15px; margin:0 0 16px; font-size:14px; }
+.attendance-alert.error { background:#fff1f2; color:#9f1239; }
+.attendance-alert.success { background:#ecfdf5; color:#065f46; }
+.attendance-alert.warning { background:#fffbeb; color:#92400e; }
+.attendance-empty { background:#fff; border:1px dashed #cbd5e1; padding:28px; border-radius:14px; text-align:center; color:#64748b; }
+.attendance-roster { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:22px; }
+.attendance-table-wrap { width:100%; overflow:auto; }
+.attendance-table { width:100%; border-collapse:collapse; min-width:760px; }
+.attendance-table th,.attendance-table td { text-align:left; padding:14px 12px; border-bottom:1px solid #e2e8f0; vertical-align:middle; }
+.attendance-table th { font-size:12px; text-transform:uppercase; color:#64748b; letter-spacing:.04em; background:#f8fafc; }
+.attendance-table td strong { display:block; }
+.attendance-table td small { display:block; color:#64748b; margin-top:4px; font-size:12px; }
+.attendance-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.attendance-actions button { border:1px solid #cbd5e1; border-radius:8px; background:#fff; padding:7px 10px; cursor:pointer; color:#334155; font-weight:650; }
+.attendance-actions button:disabled { opacity:.45; cursor:not-allowed; }
+.attendance-actions .attendance-present.selected,.attendance-present.selected { background:#dcfce7; border-color:#86efac; color:#166534; }
+.attendance-actions .attendance-absent.selected,.attendance-absent.selected { background:#ffe4e6; border-color:#fda4af; color:#9f1239; }
+.attendance-notice-actions { margin-top:7px; }
+.attendance-notice-actions button.selected { background:#ede9fe; border-color:#c4b5fd; color:#5b21b6; }
+.attendance-status { display:inline-block; border-radius:999px; padding:5px 9px; font-size:12px; font-weight:800; }
+.attendance-status.present { background:#dcfce7; color:#166534; }
+.attendance-status.absent { background:#ffe4e6; color:#9f1239; }
+.attendance-not-marked { color:#94a3b8; font-size:13px; }
+.attendance-history-button { background:#f5f3ff; color:#6d28d9; }
+.attendance-history-panel { margin-top:24px; border-top:1px solid #e2e8f0; padding-top:20px; }
+.attendance-history-heading h3 { margin:0; font-size:18px; }
+@media(max-width:700px) { .attendance-header,.attendance-roster-header { align-items:flex-start; flex-direction:column; } .attendance-roster { padding:14px; } }
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.attendance-batch-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+}
+
+.attendance-table-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 900px) {
+  .attendance-header,
+  .attendance-roster-header,
+  .attendance-history-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .attendance-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .attendance-page {
+    padding: 14px 10px;
+  }
+
+  .attendance-batch-card {
+    padding: 16px;
+  }
+
+  .attendance-cutoff {
+    white-space: normal;
+  }
+
+  .attendance-primary,
+  .attendance-secondary,
+  .attendance-back,
+  .attendance-history-button {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .attendance-table th,
+  .attendance-table td {
+    padding: 10px 8px;
+  }
+}

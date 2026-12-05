@@ -21,21 +21,11 @@ import java.util.List;
 @Setter
 public class StudentApplicationRequest {
 
-
-// =====================================================
-// APPLICATION
-// =====================================================
-
     private Long candidateId;
 
     private Long personId;
 
     private Integer currentStep;
-
-
-// =====================================================
-// PERSON BASIC INFORMATION
-// =====================================================
 
     private String firstName;
 
@@ -49,13 +39,6 @@ public class StudentApplicationRequest {
 
     private Long nationalityId;
 
-    private Boolean isMarried;
-
-
-// =====================================================
-// COMMON PERSON STRUCTURES
-// =====================================================
-
     private List<PersonContactDto> contacts;
 
     private List<PersonAddressDto> addresses;
@@ -68,14 +51,11 @@ public class StudentApplicationRequest {
 
     private List<PersonDocumentDto> documents;
 
+    private List<Integer> documentFileIndexes;
+
     private List<MultipartFile> documentFiles;
 
     private List<PersonEmergencyContactRequest> emergencyContacts;
-
-
-// =====================================================
-// LEGACY CONTACT FIELDS
-// =====================================================
 
     private String email;
 
@@ -89,13 +69,6 @@ public class StudentApplicationRequest {
 
     private String alternatePhone;
 
-
-// =====================================================
-// LEGACY ADDRESS
-// =====================================================
-
-    private String houseNumber;
-
     private String addressLine;
 
     private String addressLine2;
@@ -108,11 +81,6 @@ public class StudentApplicationRequest {
 
     @JsonAlias({"zipcode","zipCode"}) private String zipCode;
 
-
-// =====================================================
-// LEGACY VISA
-// =====================================================
-
     private String visaType;
 
     private String eadType;
@@ -120,17 +88,4 @@ public class StudentApplicationRequest {
     private String otherEadType;
 
     private String visaExpiryDate;
-
-
-// =====================================================
-// OLD DOCUMENT COMPATIBILITY
-// =====================================================
-
-    private MultipartFile resume;
-
-    private MultipartFile transcript;
-
-    private MultipartFile idProof;
-
-
 }

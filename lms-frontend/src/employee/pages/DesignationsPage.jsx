@@ -1,455 +1,234 @@
-import React, {
-    useEffect,
-    useState
-} from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
-import designationService
-from "../services/designationService";
-
-import roleService
-from "../services/roleService";
-
-import PageTitle
-from "../../shared/components/PageTitle";
-import "../styles/employee.css";
+import designationService from "../services/designationService";
+import roleService from "../services/roleService";
+import departmentService from "../services/departmentService";
+import organizationalLevelService from "../services/organizationalLevelService";
+import PageTitle from "../../shared/components/PageTitle";
 import { useToast } from "../../shared/components/ToastContext";
+import "../styles/employee.css";
+
+const EMPTY_FORM = {
+    designationName: "",
+    organizationalLevelId: "",
+    roleId: "",
+    departmentId: "",
+};
+
+const getErrorMessage = (error) => {
+    const data = error?.response?.data;
+    if (typeof data === "string") return data;
+    return data?.message || data?.error || error?.message || "Operation failed. Please try again.";
+};
+
 function DesignationsPage() {
     const { showToast } = useToast();
-    const [designations,
-        setDesignations] =
-        useState([]);
-
-    const [roles,
-        setRoles] =
-        useState([]);
-
-    const [editingId,
-        setEditingId] =
-        useState(null);
-
-    const [formData,
-        setFormData] =
-        useState({
-
-            designationName: "",
-
-            designationLevel: "",
-
-            roleId: ""
-        });
+    const [designations, setDesignations] = useState([]);
+    const [roles, setRoles] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [levels, setLevels] = useState([]);
+    const [editingId, setEditingId] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [formData, setFormData] = useState(EMPTY_FORM);
 
     useEffect(() => {
-
-        fetchDesignations();
-
-        fetchRoles();
-
+        loadPageData();
+        // Initial page load only.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const fetchDesignations =
-        async () => {
+    const loadPageData = async () => {
+        setLoading(true);
+        try {
+            const [designationResponse, roleResponse, departmentResponse, levelResponse] = await Promise.all([
+                designationService.getAllDesignations(),
+                roleService.getAllRoles(),
+                departmentService.getAllDepartments(),
+                organizationalLevelService.getActiveLevels(),
+            ]);
+            setDesignations(Array.isArray(designationResponse.data) ? designationResponse.data : []);
+            setRoles(Array.isArray(roleResponse.data) ? roleResponse.data : []);
+            setDepartments(Array.isArray(departmentResponse.data) ? departmentResponse.data : []);
+            setLevels(Array.isArray(levelResponse.data) ? levelResponse.data : []);
+        } catch (error) {
+            console.error("Failed to load designation management data", error);
+            showToast(getErrorMessage(error), "error");
+        } finally {
+            setLoading(false);
+        }
+    };
 
-            try {
+    const selectedDepartment = useMemo(
+        () => departments.find((department) => String(department.departmentId) === String(formData.departmentId)),
+        [departments, formData.departmentId]
+    );
 
-                const response =
-                    await designationService
-                        .getAllDesignations();
+    const handleChange = (event) => {
+        const { name, value } = event.target;
+        setFormData((current) => ({ ...current, [name]: value }));
+    };
 
-                setDesignations(
-                    response.data
-                );
+    const resetForm = () => {
+        setFormData(EMPTY_FORM);
+        setEditingId(null);
+    };
 
-            } catch (error) {
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        if (!formData.departmentId || !formData.organizationalLevelId || !formData.roleId) {
+            showToast("Select a department, organizational level and system role.", "error");
+            return;
+        }
 
-                console.error(error);
+        const payload = {
+            designationName: formData.designationName.trim(),
+            organizationalLevelId: Number(formData.organizationalLevelId),
+            departmentId: Number(formData.departmentId),
+            roleId: Number(formData.roleId),
+        };
+
+        setSaving(true);
+        try {
+            if (editingId) {
+                await designationService.updateDesignation(editingId, payload);
+                showToast("Designation updated successfully.", "success");
+            } else {
+                await designationService.createDesignation(payload);
+                showToast("Designation created successfully.", "success");
             }
-        };
+            resetForm();
+            await loadPageData();
+        } catch (error) {
+            console.error("Failed to save designation", error);
+            showToast(getErrorMessage(error), "error");
+        } finally {
+            setSaving(false);
+        }
+    };
 
-    const fetchRoles =
-        async () => {
+    const handleEdit = (designation) => {
+        setEditingId(designation.designationId);
+        setFormData({
+            designationName: designation.designationName || "",
+            organizationalLevelId: designation.organizationalLevelId
+                ? String(designation.organizationalLevelId)
+                : String(levels.find((level) => level.levelCode === designation.designationLevel)?.organizationalLevelId || ""),
+            roleId: designation.roleId ? String(designation.roleId) : "",
+            departmentId: designation.departmentId ? String(designation.departmentId) : "",
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
-            try {
-
-                const response =
-                    await roleService
-                        .getAllRoles();
-
-                setRoles(
-                    response.data
-                );
-
-            } catch (error) {
-
-                console.error(error);
-            }
-        };
-
-    const handleChange =
-        (e) => {
-
-            setFormData({
-
-                ...formData,
-
-                [e.target.name]:
-                    e.target.value
-            });
-        };
-
-    const handleSubmit =
-        async (e) => {
-
-            e.preventDefault();
-
-            try {
-
-                if (editingId) {
-
-                    await designationService
-                        .updateDesignation(
-                            editingId,
-                            formData
-                        );
-
-                    showToast(
-                        "Designation Updated Successfully",
-                        "success"
-                    );
-
-                } else {
-
-                    await designationService
-                        .createDesignation(
-                            formData
-                        );
-
-                    showToast(
-                        "Designation Created Successfully",
-                        "success"
-                    );
-                }
-
-                setFormData({
-
-                    designationName: "",
-
-                    designationLevel: "",
-
-                    roleId: ""
-                });
-
-                setEditingId(null);
-
-                fetchDesignations();
-
-            } catch (error) {
-
-                console.error(error);
-
-                showToast(
-                    "Operation Failed",
-                    "error"
-                );
-            }
-        };
-
-    const handleDelete =
-        async (
-            designationId
-        ) => {
-
-            const confirmDelete =
-                window.confirm(
-                    "Delete this designation?"
-                );
-
-            if (!confirmDelete) {
-                return;
-            }
-
-            try {
-
-                await designationService
-                    .deleteDesignation(
-                        designationId
-                    );
-
-                showToast(
-                    "Designation Deleted Successfully",
-                    "success"
-                );
-
-                fetchDesignations();
-
-            } catch (error) {
-
-                console.error(error);
-                showToast(
-                    "Failed To Delete Designation",
-                    "error"
-                );
-            }
-        };
-
-    const handleEdit =
-        (
-            designation
-        ) => {
-
-            setEditingId(
-                designation.designationId
-            );
-
-            setFormData({
-
-                designationName:
-                    designation.designationName,
-
-                designationLevel:
-                    designation.designationLevel || "",
-
-                roleId:
-                    designation.roleId || ""
-            });
-        };
-
-    const handleView =
-        (
-            designation
-        ) => {
-
-            showToast(
-                `Designation ID: ${designation.designationId}
-
-Designation Name: ${designation.designationName}
-
-Designation Level: ${designation.designationLevel || "N/A"}
-
-Role: ${designation.roleName || "N/A"}`,
-                "info"
-            );
-        };
+    const handleDelete = async (designationId) => {
+        if (!window.confirm("Delete this designation? Employees already assigned to it may prevent deletion.")) return;
+        try {
+            await designationService.deleteDesignation(designationId);
+            showToast("Designation deleted successfully.", "success");
+            await loadPageData();
+            if (editingId === designationId) resetForm();
+        } catch (error) {
+            console.error("Failed to delete designation", error);
+            showToast(getErrorMessage(error), "error");
+        }
+    };
 
     return (
-
         <div className="designations-page">
-
             <div className="page-header">
-
-                <PageTitle
-                    title="Designations"
-                />
-
+                <PageTitle title="Designations" />
             </div>
 
-            <form
-                className="master-form"
-                onSubmit={
-                    handleSubmit
-                }
-            >
-
+            <form className="master-form" onSubmit={handleSubmit}>
                 <input
                     type="text"
                     name="designationName"
                     placeholder="Designation Name"
-                    value={
-                        formData.designationName
-                    }
-                    onChange={
-                        handleChange
-                    }
+                    value={formData.designationName}
+                    onChange={handleChange}
+                    maxLength={100}
                     required
                 />
 
-                <input
-                    type="text"
-                    name="designationLevel"
-                    placeholder="Designation Level"
-                    value={
-                        formData.designationLevel
-                    }
-                    onChange={
-                        handleChange
-                    }
-                />
-
-                <select
-                    name="roleId"
-                    value={
-                        formData.roleId
-                    }
-                    onChange={
-                        handleChange
-                    }
-                    required
-                >
-
-                    <option value="">
-                        Select Role
-                    </option>
-
-                    {
-                        roles.map(
-                            (role) => (
-
-                                <option
-                                    key={
-                                        role.roleId
-                                    }
-                                    value={
-                                        role.roleId
-                                    }
-                                >
-                                    {
-                                        role.roleName
-                                    }
-                                </option>
-                            )
-                        )
-                    }
-
+                <select name="departmentId" value={formData.departmentId} onChange={handleChange} required>
+                    <option value="">Select Department</option>
+                    {departments.map((department) => (
+                        <option key={department.departmentId} value={department.departmentId}>
+                            {department.departmentName}
+                        </option>
+                    ))}
                 </select>
 
-                <button
-                    type="submit"
-                >
+                <select name="organizationalLevelId" value={formData.organizationalLevelId} onChange={handleChange} required>
+                    <option value="">Select Organizational Level</option>
+                    {levels.map((level) => (
+                        <option key={level.organizationalLevelId} value={level.organizationalLevelId}>
+                            {level.levelCode} - {level.levelName}
+                        </option>
+                    ))}
+                </select>
 
-                    {
-                        editingId
-                            ? "Update Designation"
-                            : "Add Designation"
-                    }
+                <select name="roleId" value={formData.roleId} onChange={handleChange} required>
+                    <option value="">Select System Role</option>
+                    {roles.map((role) => (
+                        <option key={role.roleId} value={role.roleId}>{role.roleName}</option>
+                    ))}
+                </select>
 
-                </button>
+                {selectedDepartment && (
+                    <small className="form-help-text">
+                        This designation will belong to {selectedDepartment.departmentName}.
+                    </small>
+                )}
 
+                <div className="form-actions">
+                    <button type="submit" disabled={saving || loading}>
+                        {saving ? "Saving..." : editingId ? "Update Designation" : "Add Designation"}
+                    </button>
+                    {editingId && (
+                        <button type="button" className="secondary-button" onClick={resetForm} disabled={saving}>
+                            Cancel Edit
+                        </button>
+                    )}
+                </div>
             </form>
 
-            <table className="employee-table">
-
-                <thead>
-
-                    <tr>
-
-                        <th>ID</th>
-
-                        <th>
-                            Designation Name
-                        </th>
-
-                        <th>
-                            Designation Level
-                        </th>
-
-                        <th>
-                            Role
-                        </th>
-
-                        <th>
-                            Actions
-                        </th>
-
-                    </tr>
-
-                </thead>
-
-                <tbody>
-
-                    {
-                        designations.length === 0
-
-                            ? (
-
-                                <tr>
-
-                                    <td colSpan="5">
-
-                                        No Designations Found
-
-                                    </td>
-
-                                </tr>
-
-                            )
-
-                            : (
-
-                                designations.map(
-
-                                    (
-                                        designation
-                                    ) => (
-
-                                        <tr
-                                            key={
-                                                designation.designationId
-                                            }
-                                        >
-
-                                            <td>
-                                                {
-                                                    designation.designationId
-                                                }
-                                            </td>
-
-                                            <td>
-                                                {
-                                                    designation.designationName
-                                                }
-                                            </td>
-
-                                            <td>
-                                                {
-                                                    designation.designationLevel
-                                                }
-                                            </td>
-
-                                            <td>
-                                                {
-                                                    designation.roleName
-                                                }
-                                            </td>
-
-                                            <td>
-
-
-
-                                                {" "}
-
-                                                <button
-                                                    onClick={() =>
-                                                        handleEdit(
-                                                            designation
-                                                        )
-                                                    }
-                                                >
-                                                    Edit
-                                                </button>
-
-                                                {" "}
-
-                                                <button
-                                                    onClick={() =>
-                                                        handleDelete(
-                                                            designation.designationId
-                                                        )
-                                                    }
-                                                >
-                                                    Delete
-                                                </button>
-
-                                            </td>
-
-                                        </tr>
-                                    )
-                                )
-                            )
-                    }
-
-                </tbody>
-
-            </table>
-
+            <div className="table-responsive">
+                <table className="employee-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Designation</th>
+                            <th>Department</th>
+                            <th>Organizational Level</th>
+                            <th>System Role</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {loading ? (
+                            <tr><td colSpan="6">Loading designations...</td></tr>
+                        ) : designations.length === 0 ? (
+                            <tr><td colSpan="6">No designations found.</td></tr>
+                        ) : designations.map((designation) => (
+                            <tr key={designation.designationId}>
+                                <td>{designation.designationId}</td>
+                                <td>{designation.designationName}</td>
+                                <td>{designation.departmentName || "Not assigned"}</td>
+                                <td>
+                                    {designation.organizationalLevelCode || designation.designationLevel || "Not assigned"}
+                                    {designation.organizationalLevelName ? ` - ${designation.organizationalLevelName}` : ""}
+                                </td>
+                                <td>{designation.roleName || "Not assigned"}</td>
+                                <td>
+                                    <button type="button" onClick={() => handleEdit(designation)}>Edit</button>
+                                    <button type="button" onClick={() => handleDelete(designation.designationId)}>Delete</button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 }

@@ -1,0 +1,165 @@
+/* =========================================================
+   TRAINER SELF SERVICE LAYOUT
+   Only for:
+   /trainer/profile
+   /trainer/change-password
+   /trainer/leaves
+   /trainer/apply-leave
+   /trainer/holidays
+   ========================================================= */
+
+.trainer-self-service-layout {
+    width: 100%;
+    min-height: 100vh;
+
+    display: flex;
+
+    background: #f8fafc;
+
+    overflow: hidden;
+}
+
+
+/* =========================================================
+   MAIN AREA
+   ========================================================= */
+
+.trainer-self-service-main {
+    flex: 1;
+
+    min-width: 0;
+    height: 100vh;
+
+    display: flex;
+    flex-direction: column;
+
+    margin-left: 260px;
+
+    transition: margin-left 0.25s ease;
+}
+
+
+/* =========================================================
+   SIDEBAR OPEN
+   ========================================================= */
+
+.trainer-self-service-layout
+.sidebar.open
+~ .trainer-self-service-main {
+    margin-left: 260px;
+}
+
+
+/* =========================================================
+   SIDEBAR CLOSED
+   ========================================================= */
+
+.trainer-self-service-layout
+.sidebar.closed
+~ .trainer-self-service-main {
+    margin-left: 0;
+}
+
+
+/* =========================================================
+   NAVBAR
+   ========================================================= */
+
+.trainer-self-service-main > .navbar {
+    position: relative !important;
+
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+
+    width: 100% !important;
+
+    height: 70px;
+
+    flex-shrink: 0;
+
+    z-index: 10;
+}
+
+
+/* =========================================================
+   PAGE CONTENT
+   ========================================================= */
+
+.trainer-self-service-content {
+    flex: 1;
+
+    min-width: 0;
+    min-height: 0;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    box-sizing: border-box;
+
+    padding: 32px;
+}
+
+
+/* =========================================================
+   SELF SERVICE PAGE
+   ========================================================= */
+
+.trainer-self-service-content > * {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+    .trainer-self-service-main {
+        margin-left: 0;
+    }
+
+    .trainer-self-service-layout
+    .sidebar.open
+    ~ .trainer-self-service-main {
+        margin-left: 0;
+    }
+
+    .trainer-self-service-content {
+        padding: 24px 20px;
+    }
+}
+
+
+@media (max-width: 600px) {
+
+    .trainer-self-service-content {
+        padding: 20px 14px;
+    }
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+@media (max-width: 1200px) {
+    .trainer-self-service-content {
+        padding: 26px 22px;
+    }
+}
+
+@media (max-width: 768px) {
+    .trainer-self-service-main > .navbar {
+        height: auto;
+        min-height: 60px;
+    }
+}
+
+@media (max-width: 480px) {
+    .trainer-self-service-content {
+        padding: 14px 10px;
+    }
+}

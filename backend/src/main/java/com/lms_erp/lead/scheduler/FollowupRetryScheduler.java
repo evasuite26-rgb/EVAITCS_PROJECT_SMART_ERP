@@ -1,5 +1,7 @@
 package com.lms_erp.lead.scheduler;
 
+import com.lms_erp.common.UtcDateTime;
+import com.lms_erp.lead.enums.ReminderStatus;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.lead.entity.*;
 import com.lms_erp.lead.enums.FollowupStatus;
@@ -7,6 +9,7 @@ import com.lms_erp.lead.enums.NotificationType;
 import com.lms_erp.lead.repository.*;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-@Transactional
+
 @Component
 @RequiredArgsConstructor
 public class FollowupRetryScheduler {
@@ -25,13 +28,42 @@ public class FollowupRetryScheduler {
     private final LeadStatusMasterRepository leadStatusMasterRepository;
     private final NotificationRepository notificationRepository;
 
+
     // =====================================================
-    // RUN EVERY 10 MINUTES
+    // AUTO RETRY SWITCH
+    //
+    // BUSINESS RULE:
+    //
+    // A MISSED follow-up must NEVER create a new follow-up,
+    // a new reminder or a new time by itself.
+    //
+    // Missed reminder ka sirf ek hi kaam hai:
+    //
+    //      MISSED  ->  Pending page
+    //
+    // New follow-up sirf tab banega jab counsellor khud
+    // manually next follow-up action leta hai
+    // (FollowupService handles that flow).
+    //
+    // Default = false (no automatic retry).
+    //
+    // Purani auto-retry chain wapas chahiye ho to
+    // application.properties mein:
+    //
+    //      lead.followup.auto-retry.enabled=true
     // =====================================================
+
+    @Value("${lead.followup.auto-retry.enabled:false}")
+    private boolean autoRetryEnabled;
+
+    // =====================================================
+    // RUN EVERY 1 MINUTE (testing)
+    // =====================================================
+    @Scheduled(fixedRate = 60000)
 //
 //    @Scheduled(fixedRate = 600000)
 
-    @Scheduled(fixedRate = 1800000)
+//    @Scheduled(fixedRate = 1800000)
     public void processMissedFollowups() {
 
         System.out.println(
@@ -39,7 +71,7 @@ public class FollowupRetryScheduler {
         );
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
 
         // =================================================
@@ -245,14 +277,31 @@ public class FollowupRetryScheduler {
         // Retry creation is done BEFORE changing old callback.
         // =====================================================
 
-        System.out.println(
-                "Creating automatic retry..."
-        );
+        if (autoRetryEnabled) {
 
-        createAutomaticRetry(
-                callback,
-                lead
-        );
+            System.out.println(
+                    "Creating automatic retry..."
+            );
+
+            createAutomaticRetry(
+                    callback,
+                    lead
+            );
+
+        } else {
+
+            System.out.println(
+                    "AUTO RETRY DISABLED | "
+                            + "Missed callback will only move to Pending. "
+                            + "Followup = "
+                            + callback.getFollowupId()
+            );
+
+            clearStaleNextFollowupDate(
+                    lead,
+                    callback.getCallbackScheduledAt()
+            );
+        }
 
 
         // =====================================================
@@ -296,10 +345,12 @@ public class FollowupRetryScheduler {
         for (ReminderSchedule reminder :
                 callbackReminders) {
 
+            // Keep the reminder in history as MISSED, but close it so the
+            // retry scheduler can never process it again.
             reminder.setIsCompleted(true);
 
             reminder.setReminderStatus(
-                    "COMPLETED"
+                    ReminderStatus.MISSED
             );
 
             reminder.setSentAt(now);
@@ -490,17 +541,135 @@ public class FollowupRetryScheduler {
 
         // =================================================
         // CREATE AUTOMATIC RETRY
+        //
+        // IMPORTANT:
+        //
+        // Ye sirf tab chalega jab auto-retry explicitly
+        // enable kiya gaya ho.
+        //
+        // Default behaviour:
+        //
+        //      NO new follow-up
+        //      NO new reminder
+        //      NO new time
+        //      NO new nextFollowupDate
+        //
+        // Old reminder simply MISSED -> Pending page.
         // =================================================
 
-        createAutomaticRetry(
-                currentFollowup,
-                lead
+        if (autoRetryEnabled) {
+
+            createAutomaticRetry(
+                    currentFollowup,
+                    lead
+            );
+
+        } else {
+
+            System.out.println(
+                    "AUTO RETRY DISABLED | "
+                            + "Missed follow-up will only move to Pending. "
+                            + "Lead = "
+                            + lead.getPersonId()
+                            + " | Reminder = "
+                            + reminder.getReminderId()
+            );
+
+            clearStaleNextFollowupDate(
+                    lead,
+                    reminder.getReminderTime()
+            );
+        }
+
+        // -------------------------------------------------
+        // CLOSE THE OLD REMINDER AS MISSED
+        // -------------------------------------------------
+        // isCompleted=true prevents the old reminder from being picked
+        // again by the retry scheduler. reminderStatus=MISSED keeps it
+        // available for Today's/Pending history and counting.
+        reminder.setIsCompleted(true);
+        reminder.setReminderStatus(ReminderStatus.MISSED);
+        reminder.setSentAt(UtcDateTime.now());
+
+        reminderRepository.save(reminder);
+
+        // -------------------------------------------------
+        // CLOSE THE OLD FOLLOW-UP CYCLE
+        // -------------------------------------------------
+        currentFollowup.setFollowupStatus(FollowupStatus.COMPLETED);
+        currentFollowup.setActionResult("NO_RESPONSE");
+        currentFollowup.setActionPerformedAt(UtcDateTime.now());
+        currentFollowup.setCompletedAt(UtcDateTime.now());
+        currentFollowup.setNextFollowupAt(null);
+
+        followupRepository.save(currentFollowup);
+    }
+
+
+    // =====================================================
+    // CLEAR STALE NEXT FOLLOW-UP DATE
+    // =====================================================
+    //
+    // Jab ek follow-up miss ho jata hai to lead par koi
+    // planned next action nahi bacha.
+    //
+    // Isliye lead.nextFollowupDate ko null karna zaroori hai,
+    // warna Today's card par ek phantom time dikhta rehta hai
+    // (ReminderService nextFollowupAt isi column se leta hai).
+    //
+    // SAFETY:
+    //
+    // Agar counsellor ne is lead par pehle se koi FUTURE
+    // follow-up manually bana rakha hai, to use touch nahi
+    // karenge. Sirf past/missed wala time clear hoga.
+    // =====================================================
+
+    private void clearStaleNextFollowupDate(
+            Lead lead,
+            LocalDateTime missedTime
+    ) {
+
+        if (lead == null) {
+            return;
+        }
+
+        LocalDateTime leadNext =
+                lead.getNextFollowupDate();
+
+        if (leadNext == null) {
+            return;
+        }
+
+        LocalDateTime now =
+                UtcDateTime.now();
+
+        // Future manual follow-up -> keep it.
+        if (leadNext.isAfter(now)) {
+            return;
+        }
+
+        // Past/missed time -> clear it.
+        lead.setNextFollowupDate(null);
+
+        leadRepository.save(lead);
+
+        System.out.println(
+                "Stale nextFollowupDate cleared | Lead = "
+                        + lead.getPersonId()
+                        + " | Missed time = "
+                        + missedTime
         );
     }
 
 
     // =====================================================
     // CREATE AUTOMATIC RETRY
+    //
+    // NOTE:
+    //
+    // Ye method ab sirf autoRetryEnabled=true hone par
+    // call hota hai. Code intentionally hataya nahi gaya
+    // taki purana behaviour ek property se wapas aa sake.
     // =====================================================
 
     private void createAutomaticRetry(
@@ -530,7 +699,26 @@ public class FollowupRetryScheduler {
 
         if (nextReminder == null) {
 
-            lead.setIsArchived(true);
+            // Added by Srishti Nigam - 25 Nov 2026 - After the last retry (2 weeks) the lead
+            // is no longer archived and forgotten. It moves to the Re-engagement section
+            // (NOT_INTERESTED + re-engagement date = 6 months from now). After 6 months
+            // ReEngagementScheduler brings it back to My Leads with the same counsellor.
+            LeadStatusMaster notInterestedStatus =
+                    leadStatusMasterRepository
+                            .findByStatusName("NOT_INTERESTED")
+                            .orElseThrow(() ->
+                                    new RuntimeException(
+                                            "Lead Status not found: NOT_INTERESTED"
+                                    )
+                            );
+
+            lead.setIsArchived(false);
+
+            lead.setLeadStatus(notInterestedStatus);
+
+            lead.setReEngagementDate(
+                    UtcDateTime.now().plusMonths(6)
+            );
 
             lead.setNextFollowupDate(null);
 
@@ -541,7 +729,7 @@ public class FollowupRetryScheduler {
 
             System.out.println(
                     "Maximum retries reached. "
-                            + "Lead archived : "
+                            + "Lead moved to Re-engagement (returns after 6 months) : "
                             + lead.getPersonId()
             );
 
@@ -657,7 +845,7 @@ public class FollowupRetryScheduler {
                         )
 
                         .reminderStatus(
-                                "PENDING"
+                                ReminderStatus.PENDING
                         )
 
                         .isCompleted(
@@ -714,88 +902,48 @@ public class FollowupRetryScheduler {
     ) {
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
 
+        // Added by Srishti Nigam - 26 Nov 2026 - Follow-up / reminder retry cycle:
+        // 4 hr, 8 hr, 16 hr, 24 hr, 36 hr, 48 hr, 1 week, 2 weeks.
+        // After the 2 week retry the lead goes to Re-engagement (see createAutomaticRetry).
         return switch (retryCount) {
 
-            // =============================================
-            // FIRST RETRY
-            // =============================================
-
+            // FIRST RETRY (immediate nudge, unchanged)
             case 0 ->
-                    now.plusHours(1);
+                    now.plusMinutes(1);
 
-
-            // =============================================
-            // SECOND RETRY
-            // =============================================
-
+            // Case 1 : 4 hours
             case 1 ->
                     now.plusHours(4);
 
-
-            // =============================================
-            // THIRD RETRY
-            // =============================================
-
+            // Case 2 : 8 hours
             case 2 ->
                     now.plusHours(8);
 
-
-            // =============================================
-            // FOURTH RETRY
-            // =============================================
-
+            // Case 3 : 16 hours
             case 3 ->
                     now.plusHours(16);
 
-
-            // =============================================
-            // FIFTH RETRY
-            // =============================================
-
+            // Case 4 : 24 hours
             case 4 ->
                     now.plusHours(24);
 
-
-            // =============================================
-            // SIXTH RETRY
-            // =============================================
-
+            // Case 5 : 36 hours
             case 5 ->
                     now.plusHours(36);
 
-
-            // =============================================
-            // SEVENTH RETRY
-            // =============================================
-
+            // Case 6 : 48 hours
             case 6 ->
                     now.plusHours(48);
 
-
-            // =============================================
-            // EIGHTH RETRY
-            // =============================================
-
+            // Case 7 : 1 week
             case 7 ->
-                    now.plusHours(56);
-
-
-            // =============================================
-            // NINTH RETRY
-            // =============================================
-
-            case 8 ->
                     now.plusWeeks(1);
 
-
-            // =============================================
-            // TENTH RETRY
-            // =============================================
-
-            case 9 ->
+            // Case 8 : 2 weeks
+            case 8 ->
                     now.plusWeeks(2);
 
 

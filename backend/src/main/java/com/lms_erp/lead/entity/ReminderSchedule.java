@@ -1,6 +1,7 @@
 package com.lms_erp.lead.entity;
 
 import jakarta.persistence.*;
+import com.lms_erp.lead.enums.ReminderStatus;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -55,11 +56,13 @@ public class ReminderSchedule {
 
 
     @Builder.Default
+    @Enumerated(EnumType.STRING)
     @Column(
             name = "reminder_status",
-            nullable = false
+            nullable = false,
+            length = 20
     )
-    private String reminderStatus = "PENDING";
+    private ReminderStatus reminderStatus = ReminderStatus.PENDING;
 
 
     @Column(name = "sent_at")

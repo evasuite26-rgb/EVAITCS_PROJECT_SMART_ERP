@@ -1,3 +1,4 @@
+
 package com.lms_erp.employee.repository;
 
 import com.lms_erp.employee.entity.EmployeeLeaveRequest;
@@ -40,6 +41,26 @@ public interface EmployeeLeaveRepository
     // =====================================
 
     long countByLeaveStatus_StatusName(String statusName);
+
+    // =====================================
+    // APPROVED LEAVE OVERLAPPING A PERIOD
+    // (assessment scheduling leave exception)
+    // =====================================
+
+    @Query("""
+       SELECT lr
+       FROM EmployeeLeaveRequest lr
+       WHERE lr.employee.personId = :personId
+         AND UPPER(lr.leaveStatus.statusName) = 'APPROVED'
+         AND lr.startDate <= :periodEnd
+         AND lr.endDate >= :periodStart
+       ORDER BY lr.startDate ASC
+       """)
+    List<EmployeeLeaveRequest> findApprovedOverlapping(
+            @Param("personId") Long personId,
+            @Param("periodStart") java.time.LocalDate periodStart,
+            @Param("periodEnd") java.time.LocalDate periodEnd
+    );
 
     long countByEmployeePersonId(Long personId);
 

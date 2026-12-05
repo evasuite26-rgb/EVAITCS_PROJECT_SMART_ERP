@@ -1,8 +1,10 @@
 package com.lms_erp.student.controller;
 
+import com.lms_erp.exception.HttpException;
 import com.lms_erp.security.CurrentUserService;
 import com.lms_erp.student.dto.*;
 import com.lms_erp.student.service.StudentApplicationService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -12,12 +14,13 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/student")
 @RequiredArgsConstructor
-
 public class StudentApplicationController {
 
     private final StudentApplicationService studentApplicationService;
     private final CurrentUserService currentUserService;
-    @PreAuthorize("hasAnyRole('COUNSELLOR','ADMIN')")
+
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD','ADMIN')")
     @PostMapping(
             value = "/application",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
@@ -31,13 +34,17 @@ public class StudentApplicationController {
         return ResponseEntity.ok(response);
     }
 
-    @PreAuthorize("hasAnyRole('COUNSELLOR','ADMIN','STUDENT')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD','ADMIN','STUDENT')")
     @PostMapping(
             value = "/profile/save",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public ResponseEntity<?> saveProfile(@ModelAttribute StudentApplicationRequest request) {
+    public ResponseEntity<?> saveProfile(
+            @ModelAttribute StudentApplicationRequest request) {
+
         studentApplicationService.saveStudentProfile(request);
+
         return ResponseEntity.ok("Profile Saved");
     }
 
@@ -46,33 +53,59 @@ public class StudentApplicationController {
             value = "/application/update",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public ResponseEntity<?> updateApplication(@ModelAttribute StudentApplicationRequest request) {
-        studentApplicationService.updateApplication(request);
-        return ResponseEntity.ok("Application Updated Successfully");
+    public ResponseEntity<StudentApplicationResponse> updateApplication(
+            @ModelAttribute StudentApplicationRequest request) {
+
+        return ResponseEntity.ok(
+                studentApplicationService.updateApplication(request)
+        );
     }
 
     @PreAuthorize("hasAnyRole('STUDENT','LEAD')")
     @GetMapping("/application")
     public ResponseEntity<StudentApplicationResponse> getApplication() {
 
-        String email = currentUserService.getCurrentUserPrimaryEmail();
+        String email =
+                currentUserService.getCurrentUserPrimaryEmail();
 
         return ResponseEntity.ok(
                 studentApplicationService.getStudentProfile(email)
         );
     }
 
-
+    // Student must explicitly accept the Privacy Policy before final submission.
     @PreAuthorize("hasRole('LEAD')")
     @PutMapping("/final-submit")
-    public ResponseEntity<?> finalSubmitApplication() {
+    public ResponseEntity<?> finalSubmitApplication(
+            @RequestBody CandidatePrivacyConsentRequest consentRequest,
+            HttpServletRequest request
+    ) {
+
+        if (consentRequest == null ||
+                !Boolean.TRUE.equals(consentRequest.getAccepted())) {
+
+            throw HttpException.badRequest(
+                    "Please accept the Privacy Policy before submitting your application."
+            );
+        }
 
         String email = currentUserService.getCurrentUserPrimaryEmail();
 
-        studentApplicationService.finalSubmit(email);
+        // Use the address seen by the application server.
+        String clientIp = request.getRemoteAddr();
+
+        // Capture the browser/client information for the audit record.
+        String userAgent = request.getHeader("User-Agent");
+
+        studentApplicationService.finalSubmit(
+                email,
+                clientIp,
+                userAgent,
+                consentRequest.getAccepted()
+        );
 
         return ResponseEntity.ok(
-                "Application submitted and locked successfully!"
+                "Application submitted successfully!"
         );
     }
 
@@ -81,27 +114,29 @@ public class StudentApplicationController {
     public ResponseEntity<StudentApplicationStageResponse>
     getApplicationStage() {
 
-        String email = currentUserService.getCurrentUserPrimaryEmail();
+        String email =
+                currentUserService.getCurrentUserPrimaryEmail();
 
         return ResponseEntity.ok(
                 studentApplicationService.getApplicationStage(email)
         );
-
     }
 
     @PreAuthorize("hasAnyRole('STUDENT','LEAD')")
     @PutMapping("/application-stage")
     public ResponseEntity<?> updateApplicationStage(
-            @RequestBody UpdateApplicationStageRequest request
-    ) {
+            @RequestBody UpdateApplicationStageRequest request) {
 
-        String email = currentUserService.getCurrentUserPrimaryEmail();
+        String email =
+                currentUserService.getCurrentUserPrimaryEmail();
 
         studentApplicationService.updateApplicationStage(
                 email,
                 request.getApplicationStageId()
         );
 
-        return ResponseEntity.ok("Application stage updated successfully.");
+        return ResponseEntity.ok(
+                "Application stage updated successfully."
+        );
     }
 }

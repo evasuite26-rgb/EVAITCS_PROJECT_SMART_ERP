@@ -25,6 +25,10 @@ public class BatchDetailsResponse {
 
     private String trainerEmail;
 
+    private Long counsellorPersonId;
+
+    private String counsellorName;
+
     private Long batchStatusId;
 
     private String batchStatusName;

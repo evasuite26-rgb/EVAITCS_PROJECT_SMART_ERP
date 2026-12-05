@@ -1,5 +1,6 @@
 package com.lms_erp.lead.scheduler;
 
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.lead.entity.LeadNotification;
@@ -18,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-@Transactional
+
 @Component
 @RequiredArgsConstructor
 public class ReminderScheduler {
@@ -31,23 +32,12 @@ public class ReminderScheduler {
 
     private final EmployeeRepository employeeRepository;
 
+    // Added by Srishti Nigam - 26 Nov 2026 - used to confirm the follow-up owner is still the lead's active counsellor
+    private final com.lms_erp.lead.repository.LeadAssignmentRepository leadAssignmentRepository;
 
-    // =====================================================
-    // NORMAL FOLLOW-UP NOTIFICATION
-    //
-    // Runs every 10 seconds.
-    //
-    // When reminder time arrives:
-    //
-    // 1. Reminder must not be completed
-    // 2. Notification must not already be sent
-    //
-    // Then counsellor receives notification.
-    // =====================================================
-//
 //    @Scheduled(fixedRate = 1800000)
 
-    @Scheduled(fixedRate = 1800000)
+
     public void processPendingReminders() {
 
         System.out.println(
@@ -57,7 +47,7 @@ public class ReminderScheduler {
         List<ReminderSchedule> reminders =
                 reminderRepository
                         .findPendingNotificationReminders(
-                                LocalDateTime.now()
+                                UtcDateTime.now()
                         );
 
         System.out.println(
@@ -72,36 +62,18 @@ public class ReminderScheduler {
                 if (reminder == null) {
                     continue;
                 }
-
-
-                // =========================================
-                // COMPLETED REMINDER
-                // =========================================
-
                 if (Boolean.TRUE.equals(
                         reminder.getIsCompleted()
                 )) {
 
                     continue;
                 }
-
-
-                // =========================================
-                // ALREADY NOTIFIED
-                // =========================================
-
                 if (Boolean.TRUE.equals(
                         reminder.getNotificationSent()
                 )) {
 
                     continue;
                 }
-
-
-                // =========================================
-                // FOLLOW-UP VALIDATION
-                // =========================================
-
                 if (reminder.getFollowup() == null) {
                     continue;
                 }
@@ -119,11 +91,6 @@ public class ReminderScheduler {
                         "Creating notification for Reminder : "
                                 + reminder.getReminderId()
                 );
-
-
-                // =========================================
-                // CREATE COUNSELLOR NOTIFICATION
-                // =========================================
 
                 LeadNotification notification =
                         new LeadNotification();
@@ -169,17 +136,11 @@ public class ReminderScheduler {
                 notificationRepository.save(
                         notification
                 );
-
-
-                // =========================================
-                // MARK NORMAL NOTIFICATION AS SENT
-                // =========================================
-
                 reminder.setNotificationSent(true);
 
 
                 reminder.setSentAt(
-                        LocalDateTime.now()
+                        UtcDateTime.now()
                 );
 
 
@@ -211,50 +172,8 @@ public class ReminderScheduler {
     }
 
 
-    // =====================================================
-    // 48-HOUR ADMIN ESCALATION
-    //
-    // IMPORTANT:
-    //
-    // 48 hours are calculated from reminderTime.
-    //
-    // NOT from:
-    // - lead creation
-    // - follow-up creation
-    // - assignment date
-    //
-    // Flow:
-    //
-    // Reminder created
-    //        ↓
-    // Reminder time
-    //        ↓
-    // 48 hours
-    //        ↓
-    // Check counsellor action
-    //        ↓
-    // Action exists → STOP
-    //        ↓
-    // No action → ADMIN notification
-    //
-    // adminEscalationSent belongs to THIS reminder.
-    //
-    // Therefore:
-    //
-    // Reminder #101
-    //      ↓
-    // escalation
-    //
-    // Admin resets/reassigns
-    //      ↓
-    // Reminder #102
-    //      ↓
-    // adminEscalationSent = false
-    //      ↓
-    // new 48-hour cycle
-    //
-    // =====================================================
 
+    @Transactional
     @Scheduled(fixedRate = 60000)
     public void processAdminEscalations() {
 
@@ -264,7 +183,7 @@ public class ReminderScheduler {
 
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
 
         // =================================================
@@ -409,6 +328,53 @@ public class ReminderScheduler {
 
 
                 // =========================================
+                // Added by Srishti Nigam - 26 Nov 2026
+                //
+                // SKIP (and close) escalation when it is no longer valid:
+                //  1. lead is archived / CONVERTED / NOT_INTERESTED / CLOSED
+                //  2. lead was reassigned - the follow-up owner is no longer
+                //     the active counsellor (works for COUNSELLOR and
+                //     COUNSELLOR_TEAM_LEAD, no role check is needed)
+                //  3. an unresolved escalation for this lead already exists
+                //     (avoids duplicate admin notifications from retry chain)
+                // =========================================
+                String escalationLeadStatus =
+                        lead.getLeadStatus() != null
+                                && lead.getLeadStatus().getStatusName() != null
+                                ? lead.getLeadStatus().getStatusName()
+                                : "";
+
+                boolean leadClosed =
+                        Boolean.TRUE.equals(lead.getIsArchived())
+                                || "CONVERTED".equalsIgnoreCase(escalationLeadStatus)
+                                || "NOT_INTERESTED".equalsIgnoreCase(escalationLeadStatus)
+                                || "CLOSED".equalsIgnoreCase(escalationLeadStatus);
+
+                boolean stillAssignedToOwner =
+                        leadAssignmentRepository
+                                .existsByLead_PersonIdAndEmployee_PersonIdAndIsActiveTrue(
+                                        personId,
+                                        employeePersonId
+                                );
+
+                boolean openEscalationExists =
+                        !notificationRepository
+                                .findByLead_PersonIdAndNotificationTypeAndIsReadFalse(
+                                        personId,
+                                        NotificationType.FOLLOWUP_ESCALATED
+                                )
+                                .isEmpty();
+
+                if (leadClosed || !stillAssignedToOwner || openEscalationExists) {
+
+                    reminder.setAdminEscalationSent(true);
+
+                    reminderRepository.save(reminder);
+
+                    continue;
+                }
+
+                // =========================================
                 // CHECK COUNSELLOR ACTION
                 //
                 // Only action AFTER reminderTime counts.
@@ -429,6 +395,11 @@ public class ReminderScheduler {
 
 
                 if (employeeTookAction) {
+
+                    // Added by Srishti Nigam - 26 Nov 2026 - handled, so stop re-checking this reminder every minute
+                    reminder.setAdminEscalationSent(true);
+
+                    reminderRepository.save(reminder);
 
                     System.out.println(
                             "Counsellor already acted. "
@@ -618,12 +589,12 @@ public class ReminderScheduler {
 // Existing normal reminder notification
 //
 // =====================================================
-
+    @Transactional
     @Scheduled(fixedRate = 10000)
     public void processFiveMinuteNotifications() {
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
         LocalDateTime fiveMinutesLater =
                 now.plusMinutes(5);
@@ -718,22 +689,10 @@ public class ReminderScheduler {
                 if (employee == null) {
                     continue;
                 }
-
-
-                // =============================================
-                // LEAD
-                // =============================================
-
                 var lead =
                         reminder
                                 .getFollowup()
                                 .getLead();
-
-
-                // =============================================
-                // CREATE NOTIFICATION
-                // =============================================
-
                 LeadNotification notification =
                         new LeadNotification();
 

@@ -21,7 +21,9 @@ public interface UserRoleRepository extends JpaRepository<UserRole, Long> {
     // =====================================================
 
     List<UserRole> findByRole_RoleName(String roleName);
+    List<UserRole> findByRole_RoleNameIn(java.util.Collection<String> roleNames);
 void deleteByUserUserId(Long userId);
     Optional<UserRole> findByUser(User user);
 
 }
+// Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD included in counsellor list

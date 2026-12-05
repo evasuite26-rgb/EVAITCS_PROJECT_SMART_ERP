@@ -252,6 +252,7 @@
 .section-icon.theme-teal { background: #e0f2fe; color: #0284c7; }
 .section-icon.theme-purple { background: #f3e8ff; color: #9333ea; }
 .section-icon.theme-orange { background: #ffedd5; color: #ea580c; }
+.section-icon.theme-red { background: #ffe4e6; color: #e11d48; }
 
 .section-title-content {
     display: flex;
@@ -298,6 +299,7 @@
 .section-badge.theme-teal { background: #e0f2fe; color: #0284c7; }
 .section-badge.theme-purple { background: #f3e8ff; color: #9333ea; }
 .section-badge.theme-orange { background: #ffedd5; color: #ea580c; }
+.section-badge.theme-red { background: #ffe4e6; color: #e11d48; }
 
 /* ACTION BUTTON - FIXED WIDTH FOR UNIFORM RIGHT ALIGNMENT */
 .section-action-btn {

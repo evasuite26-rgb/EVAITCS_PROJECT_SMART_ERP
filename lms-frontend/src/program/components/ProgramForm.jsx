@@ -416,9 +416,7 @@ export default function ProgramForm() {
                             style={selectStyle}
                         >
 
-                            <option value="DAY">
-                                Days
-                            </option>
+
 
                             <option value="WEEK">
                                 Weeks

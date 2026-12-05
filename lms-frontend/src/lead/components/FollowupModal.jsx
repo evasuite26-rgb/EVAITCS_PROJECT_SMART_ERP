@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import "../styles/lead.css";
 import "../../shared/styles/sidebar.css";
+import { useToast } from "../../shared/components/ToastContext";
 
 
 function FollowupModal({
@@ -13,18 +14,12 @@ function FollowupModal({
     // STATE
     // =====================================
 
-    const [note,
-        setNote] =
-        useState("");
+    const [note, setNote] = useState("");
 
-
-    const [actionType,
-        setActionType] =
+    const [actionType, setActionType] =
         useState("CALL");
 
-
-    const [actionResult,
-        setActionResult] =
+    const [actionResult, setActionResult] =
         useState("CONNECTED");
 
 
@@ -32,13 +27,10 @@ function FollowupModal({
     // CALL CALLBACK DATE / TIME
     // =====================================
 
-    const [callbackDate,
-        setCallbackDate] =
+    const [callbackDate, setCallbackDate] =
         useState("");
 
-
-    const [callbackTime,
-        setCallbackTime] =
+    const [callbackTime, setCallbackTime] =
         useState("");
 
 
@@ -46,43 +38,47 @@ function FollowupModal({
     // SMS REPLY FOLLOW-UP DATE / TIME
     // =====================================
 
-    const [smsFollowupDate,
-        setSmsFollowupDate] =
+    const [smsFollowupDate, setSmsFollowupDate] =
+        useState("");
+
+    const [smsFollowupTime, setSmsFollowupTime] =
         useState("");
 
 
-    const [smsFollowupTime,
-        setSmsFollowupTime] =
-        useState("");
+    // =====================================
+    // TOAST
+    // =====================================
 
-// =====================================
-// AUTO NOTE FOR CALL NO RESPONSE
-// =====================================
+    const { showToast } = useToast();
+
+
+    // =====================================
+    // AUTO NOTE FOR CALL NO RESPONSE
+    // =====================================
 
     const NO_RESPONSE_NOTE =
         "Candidate did not pick the call.";
 
+
     useEffect(() => {
 
-        // Only for CALL + NO_RESPONSE
         if (
             actionType === "CALL" &&
             actionResult === "NO_RESPONSE"
         ) {
 
-            // Auto-fill only when note is empty
-            // or contains the previous auto-generated note
             if (
                 !note.trim() ||
                 note.trim() === NO_RESPONSE_NOTE
             ) {
 
                 setNote(NO_RESPONSE_NOTE);
-
             }
         }
 
     }, [actionType, actionResult]);
+
+
     // =====================================
     // TODAY
     // =====================================
@@ -92,6 +88,9 @@ function FollowupModal({
             .toISOString()
             .split("T")[0];
 
+            const getUtcNowInputValue = () => {
+    return new Date().toISOString().slice(0, 16);
+};
 
     // =====================================
     // SAVE
@@ -99,23 +98,24 @@ function FollowupModal({
 
     const handleSave = () => {
 
-        // ---------------------------------
+        // =====================================
         // NOTE VALIDATION
-        // ---------------------------------
+        // =====================================
 
         if (!note.trim()) {
 
-            alert(
-                "Please enter a follow-up note."
+            showToast(
+                "Please enter a follow-up note.",
+                "error"
             );
 
             return;
         }
 
 
-        // =================================
+        // =====================================
         // CALL CALLBACK VALIDATION
-        // =================================
+        // =====================================
 
         if (
             actionType === "CALL" &&
@@ -124,8 +124,9 @@ function FollowupModal({
 
             if (!callbackDate) {
 
-                alert(
-                    "Please select callback date."
+                showToast(
+                    "Please select callback date.",
+                    "error"
                 );
 
                 return;
@@ -134,8 +135,9 @@ function FollowupModal({
 
             if (!callbackTime) {
 
-                alert(
-                    "Please select callback time."
+                showToast(
+                    "Please select callback time.",
+                    "error"
                 );
 
                 return;
@@ -143,9 +145,9 @@ function FollowupModal({
         }
 
 
-        // =================================
+        // =====================================
         // SMS REPLIED VALIDATION
-        // =================================
+        // =====================================
 
         if (
             actionType === "SMS" &&
@@ -154,8 +156,9 @@ function FollowupModal({
 
             if (!smsFollowupDate) {
 
-                alert(
-                    "Please select follow-up date."
+                showToast(
+                    "Please select follow-up date.",
+                    "error"
                 );
 
                 return;
@@ -164,8 +167,9 @@ function FollowupModal({
 
             if (!smsFollowupTime) {
 
-                alert(
-                    "Please select follow-up time."
+                showToast(
+                    "Please select follow-up time.",
+                    "error"
                 );
 
                 return;
@@ -173,16 +177,16 @@ function FollowupModal({
         }
 
 
-        // =================================
-        // SCHEDULED DATE/TIME
-        // =================================
+        // =====================================
+        // SCHEDULED DATE / TIME
+        // =====================================
 
         let scheduledAt = null;
 
 
-        // ---------------------------------
+        // =====================================
         // CALL CALLBACK
-        // ---------------------------------
+        // =====================================
 
         if (
             actionType === "CALL" &&
@@ -196,9 +200,9 @@ function FollowupModal({
         }
 
 
-        // ---------------------------------
+        // =====================================
         // SMS REPLIED
-        // ---------------------------------
+        // =====================================
 
         if (
             actionType === "SMS" &&
@@ -210,9 +214,22 @@ function FollowupModal({
             scheduledAt =
                 `${smsFollowupDate}T${smsFollowupTime}`;
         }
-// =================================
-// FOLLOW-UP DATA
-// =================================
+
+// Added by Shweta - 2026-11-02
+if (
+    scheduledAt &&
+    scheduledAt <= getUtcNowInputValue()
+) {
+    showToast(
+        "Please select a future date and time in UTC.",
+        "error"
+    );
+
+    return;
+}
+        // =====================================
+        // FOLLOW-UP DATA
+        // =====================================
 
         const followupData = {
 
@@ -223,12 +240,14 @@ function FollowupModal({
 
             actionResult,
 
+
             // CALL → CALLBACK_REQUESTED
             callbackScheduledAt:
                 actionType === "CALL" &&
                 actionResult === "CALLBACK_REQUESTED"
                     ? scheduledAt
                     : null,
+
 
             // SMS → SMS_REPLIED
             nextFollowupAt:
@@ -239,9 +258,9 @@ function FollowupModal({
         };
 
 
-// =================================
-// DEBUG
-// =================================
+        // =====================================
+        // DEBUG
+        // =====================================
 
         console.log(
             "FOLLOWUP MODAL DATA =",
@@ -249,14 +268,15 @@ function FollowupModal({
         );
 
 
-// =================================
-// SUBMIT TO PARENT
-// =================================
+        // =====================================
+        // SUBMIT TO PARENT
+        // =====================================
 
         onSubmit(
             followupData
         );
-    }
+    };
+
 
     // =====================================
     // ACTION TYPE CHANGE
@@ -271,9 +291,9 @@ function FollowupModal({
         setActionType(type);
 
 
-        // ---------------------------------
+        // =====================================
         // DEFAULT RESULT
-        // ---------------------------------
+        // =====================================
 
         if (type === "CALL") {
 
@@ -295,17 +315,17 @@ function FollowupModal({
         }
 
 
-        // ---------------------------------
+        // =====================================
         // RESET CALL SCHEDULE
-        // ---------------------------------
+        // =====================================
 
         setCallbackDate("");
         setCallbackTime("");
 
 
-        // ---------------------------------
+        // =====================================
         // RESET SMS SCHEDULE
-        // ---------------------------------
+        // =====================================
 
         setSmsFollowupDate("");
         setSmsFollowupTime("");
@@ -325,9 +345,9 @@ function FollowupModal({
         setActionResult(result);
 
 
-        // ---------------------------------
+        // =====================================
         // CALLBACK RESULT
-        // ---------------------------------
+        // =====================================
 
         if (
             result !== "CALLBACK_REQUESTED"
@@ -338,9 +358,9 @@ function FollowupModal({
         }
 
 
-        // ---------------------------------
+        // =====================================
         // SMS REPLIED
-        // ---------------------------------
+        // =====================================
 
         if (
             result !== "SMS_REPLIED"
@@ -362,7 +382,6 @@ function FollowupModal({
 
             <div className="modal-box">
 
-
                 <h2>
                     Add Followup
                 </h2>
@@ -373,19 +392,14 @@ function FollowupModal({
                 ===================================== */}
 
                 <textarea
-
                     value={note}
-
                     placeholder="Please enter a follow-up note..."
-
                     required
-
                     onChange={(e) =>
                         setNote(
                             e.target.value
                         )
                     }
-
                 />
 
 
@@ -394,13 +408,10 @@ function FollowupModal({
                 ===================================== */}
 
                 <select
-
                     value={actionType}
-
                     onChange={
                         handleActionTypeChange
                     }
-
                 >
 
                     <option value="CALL">
@@ -423,13 +434,10 @@ function FollowupModal({
                 ===================================== */}
 
                 <select
-
                     value={actionResult}
-
                     onChange={
                         handleActionResultChange
                     }
-
                 >
 
                     {/* =================================
@@ -537,7 +545,7 @@ function FollowupModal({
 
                 {/* =================================================
                     CALL CALLBACK DATE & TIME
-                    ================================================= */}
+                ================================================= */}
 
                 {
                     actionType === "CALL" &&
@@ -551,23 +559,14 @@ function FollowupModal({
                             </label>
 
                             <input
-
                                 type="date"
-
-                                value={
-                                    callbackDate
-                                }
-
-                                min={
-                                    today
-                                }
-
+                                value={callbackDate}
+                                min={today}
                                 onChange={(e) =>
                                     setCallbackDate(
                                         e.target.value
                                     )
                                 }
-
                             />
 
 
@@ -576,19 +575,13 @@ function FollowupModal({
                             </label>
 
                             <input
-
                                 type="time"
-
-                                value={
-                                    callbackTime
-                                }
-
+                                value={callbackTime}
                                 onChange={(e) =>
                                     setCallbackTime(
                                         e.target.value
                                     )
                                 }
-
                             />
 
                         </div>
@@ -599,7 +592,7 @@ function FollowupModal({
 
                 {/* =================================================
                     SMS REPLIED FOLLOW-UP DATE & TIME
-                    ================================================= */}
+                ================================================= */}
 
                 {
                     actionType === "SMS" &&
@@ -613,23 +606,14 @@ function FollowupModal({
                             </label>
 
                             <input
-
                                 type="date"
-
-                                value={
-                                    smsFollowupDate
-                                }
-
-                                min={
-                                    today
-                                }
-
+                                value={smsFollowupDate}
+                                min={today}
                                 onChange={(e) =>
                                     setSmsFollowupDate(
                                         e.target.value
                                     )
                                 }
-
                             />
 
 
@@ -638,19 +622,13 @@ function FollowupModal({
                             </label>
 
                             <input
-
                                 type="time"
-
-                                value={
-                                    smsFollowupTime
-                                }
-
+                                value={smsFollowupTime}
                                 onChange={(e) =>
                                     setSmsFollowupTime(
                                         e.target.value
                                     )
                                 }
-
                             />
 
                         </div>
@@ -665,45 +643,28 @@ function FollowupModal({
 
                 <div className="modal-actions">
 
-
                     <button
-
                         type="button"
-
                         className="secondary-btn"
-
-                        onClick={
-                            onClose
-                        }
-
+                        onClick={onClose}
                     >
                         Cancel
-
                     </button>
 
 
                     <button
-
                         type="button"
-
                         className="primary-btn"
-
-                        onClick={
-                            handleSave
-                        }
-
+                        onClick={handleSave}
                     >
                         Save Followup
-
                     </button>
-
 
                 </div>
 
             </div>
 
         </div>
-
     );
 }
 

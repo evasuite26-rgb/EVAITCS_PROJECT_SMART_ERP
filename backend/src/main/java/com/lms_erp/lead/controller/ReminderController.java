@@ -23,7 +23,7 @@
 //    // =====================================================
 //
 //    @GetMapping("/today/my")
-//    @PreAuthorize("hasRole('COUNSELLOR')")
+//    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
 //    public ResponseEntity<List<ReminderResponse>>
 //    getTodayReminders() {
 //
@@ -53,7 +53,7 @@
 //    // =====================================================
 //
 //    @GetMapping("/pending")
-//    @PreAuthorize("hasRole('COUNSELLOR')")
+//    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
 //    public ResponseEntity<List<ReminderResponse>>
 //    getPendingFollowups() {
 //
@@ -182,7 +182,8 @@ public class ReminderController {
     // =====================================================
 
     @GetMapping("/today/my")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<ReminderResponse>>
     getTodayReminders() {
 
@@ -214,7 +215,8 @@ public class ReminderController {
     // =====================================================
 
     @GetMapping("/pending")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<ReminderResponse>>
     getPendingFollowups() {
 
@@ -246,7 +248,8 @@ public class ReminderController {
     // =====================================================
 
     @GetMapping("/overdue")
-    @PreAuthorize("hasRole('COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<ReminderResponse>>
     getOverdueReminders() {
 
@@ -276,7 +279,8 @@ public class ReminderController {
     // =====================================================
 
     @PutMapping("/{id}/complete")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<String>
     completeReminder(
             @PathVariable Long id
@@ -295,7 +299,8 @@ public class ReminderController {
     // =====================================================
 
     @GetMapping("/lead/{leadId}")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<List<ReminderResponse>>
     getLeadReminders(
             @PathVariable Long leadId
@@ -323,7 +328,8 @@ public class ReminderController {
     // =====================================================
 
     @GetMapping("/notifications")
-    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<NotificationPageResponse>
     getNotificationPage() {
 

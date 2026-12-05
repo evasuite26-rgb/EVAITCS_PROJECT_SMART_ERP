@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-
+import {
+    parseUtcDateTime,
+    formatUtcDateTime
+} from "../../shared/utils/formatDate";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { getLeadById } from "../services/leadService";
 import {
@@ -131,10 +134,10 @@ function LeadDetailPage() {
                 reminder.reminderTime
         )
         .sort(
-            (a, b) =>
-                new Date(a.reminderTime) -
-                new Date(b.reminderTime)
-        );
+    (a, b) =>
+        (parseUtcDateTime(a.reminderTime)?.getTime() ?? 0) -
+        (parseUtcDateTime(b.reminderTime)?.getTime() ?? 0)
+);
 
     return pending?.[0]?.reminderTime || null;
   };
@@ -683,7 +686,7 @@ function LeadDetailPage() {
             <label>Next Followup</label>
             <p>
               {getNextFollowupTime()
-                  ? new Date(getNextFollowupTime()).toLocaleString()
+                  ? formatUtcDateTime(getNextFollowupTime())
                   : "No Followup Scheduled"}
             </p>
           </div>
@@ -691,7 +694,7 @@ function LeadDetailPage() {
           <div className="info-card">
             <label>Created At</label>
             <p>
-              {lead.createdAt ? new Date(lead.createdAt).toLocaleString() : "-"}
+              {lead.createdAt ? formatUtcDateTime(lead.createdAt) : "-"}
             </p>
           </div>
 
@@ -738,13 +741,13 @@ function LeadDetailPage() {
 
                   <td>
                     {item.scheduledAt
-                        ? new Date(item.scheduledAt).toLocaleString()
+                        ? formatUtcDateTime(item.scheduledAt)
                         : "-"}
                   </td>
 
                   <td>
                     {item.nextFollowupAt
-                        ? new Date(item.nextFollowupAt).toLocaleString()
+                        ? formatUtcDateTime(item.nextFollowupAt)
                         : "-"}
                   </td>
 
@@ -784,7 +787,7 @@ function LeadDetailPage() {
 
                   <td>
                     {activity.communicationTime
-                        ? new Date(activity.communicationTime).toLocaleString()
+                        ? formatUtcDateTime(activity.communicationTime)
                         : "-"}
                   </td>
                 </tr>
@@ -814,7 +817,7 @@ function LeadDetailPage() {
 
                         <td>
                           {history.changedAt
-                              ? new Date(history.changedAt).toLocaleString()
+                              ? formatUtcDateTime(history.changedAt)
                               : "-"}
                         </td>
                       </tr>
@@ -845,7 +848,7 @@ function LeadDetailPage() {
 
                         <td>
                           {item.assignedAt
-                              ? new Date(item.assignedAt).toLocaleString()
+                              ? formatUtcDateTime(item.assignedAt)
                               : "-"}
                         </td>
 
@@ -874,7 +877,7 @@ function LeadDetailPage() {
                 <tr key={reminder.reminderId}>
                   <td>
                     {reminder.reminderTime
-                        ? new Date(reminder.reminderTime).toLocaleString()
+                        ? formatUtcDateTime(reminder.reminderTime)
                         : "-"}
                   </td>
                   <td>{reminder.reminderType}</td>

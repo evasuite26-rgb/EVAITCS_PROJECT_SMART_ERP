@@ -4,13 +4,11 @@ import com.lms_erp.student.dto.ProfileChangeRequestDto;
 import com.lms_erp.student.dto.ProfileChangeReviewDto;
 import com.lms_erp.student.entity.ProfileChangeRequest;
 import com.lms_erp.student.service.ProfileChangeRequestService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -24,107 +22,84 @@ public class ProfileChangeRequestController {
 
     private final ProfileChangeRequestService service;
 
-
-    // =========================================================
-    // GET CANDIDATE PENDING REQUESTS
-    // =========================================================
-
     @GetMapping("/candidate/{candidatePersonId}")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
     @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR') or " +
+            "hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD') or " +
                     "((hasRole('LEAD') or hasRole('STUDENT')) " +
                     "and @profileChangeRequestService.isOwner(#candidatePersonId))"
     )
-    public ResponseEntity<List<ProfileChangeRequestDto>>
-    getCandidateRequests(
+    public ResponseEntity<List<ProfileChangeRequestDto>> getCandidateRequests(
             @PathVariable Long candidatePersonId
     ) {
-
         return ResponseEntity.ok(
-                service.getCandidateRequests(
-                        candidatePersonId
-                )
+                service.getCandidateRequests(candidatePersonId)
         );
     }
 
-
-    // =========================================================
-    // GET ALL PENDING REQUESTS
-    // ADMIN / COUNSELLOR
-    // =========================================================
-
     @GetMapping("/pending")
-    @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR')"
-    )
-    public ResponseEntity<List<ProfileChangeRequestDto>>
-    getPendingRequests() {
-
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
+    public ResponseEntity<List<ProfileChangeRequestDto>> getPendingRequests() {
         return ResponseEntity.ok(
                 service.getPendingRequests()
         );
     }
 
-
-    // =========================================================
-    // REVIEW REQUEST
-    // =========================================================
-
     @PutMapping("/{requestId}/review")
-    @PreAuthorize(
-            "hasAnyRole('ADMIN', 'COUNSELLOR')"
-    )
-    public ResponseEntity<ProfileChangeRequestDto>
-    reviewRequest(
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
+    public ResponseEntity<ProfileChangeRequestDto> reviewRequest(
             @PathVariable Long requestId,
             @RequestBody ProfileChangeReviewDto dto
     ) {
-
         ProfileChangeRequest result =
-                service.reviewRequest(
-                        requestId,
-                        dto
-                );
+                service.reviewRequest(requestId, dto);
 
         return ResponseEntity.ok(
                 service.toDto(result)
         );
     }
 
+    // Added by Shweta - 2026-11-04
     @GetMapping("/{requestId}/document")
-    @PreAuthorize("hasAnyRole('ADMIN', 'COUNSELLOR')")
+    // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+    @PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
     public ResponseEntity<Resource> getPendingRequestDocument(
             @PathVariable Long requestId
     ) {
-
         ProfileChangeRequestService.PendingDocumentResponse response =
                 service.getPendingRequestDocument(requestId);
 
         MediaType mediaType;
 
         try {
-            mediaType =
-                    MediaType.parseMediaType(
-                            response.contentType()
-                    );
-        } catch (Exception e) {
-            mediaType =
-                    MediaType.APPLICATION_OCTET_STREAM;
+            mediaType = MediaType.parseMediaType(
+                    response.contentType()
+            );
+        } catch (Exception ex) {
+            mediaType = MediaType.APPLICATION_OCTET_STREAM;
         }
 
-        return ResponseEntity.ok()
+        ResponseEntity.BodyBuilder builder = ResponseEntity.ok()
                 .contentType(mediaType)
-                .contentLength(response.fileData().length)
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" +
-                                response.fileName() +
-                                "\""
+                        org.springframework.http.ContentDisposition
+                                .inline()
+                                .filename(
+                                        response.fileName(),
+                                        java.nio.charset.StandardCharsets.UTF_8
+                                )
+                                .build()
+                                .toString()
                 )
-                .body(
-                        new ByteArrayResource(
-                                response.fileData()
-                        )
-                );
+                .header("X-Content-Type-Options", "nosniff");
+
+        if (response.fileSize() != null && response.fileSize() >= 0) {
+            builder.contentLength(response.fileSize());
+        }
+
+        return builder.body(response.resource());
     }
 }

@@ -14,35 +14,20 @@ import java.util.List;
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
 public class EmployeeDashboardController {
-
     private final EmployeeDashboardService employeeDashboardService;
-
-    // =====================================================
-    // DASHBOARD STATS
-    // =====================================================
-
+ // DASHBOARD STATS
     @GetMapping("/statistics")
     public EmployeeDashboardResponse getDashboardStatistics() {
 
         return employeeDashboardService.getDashboardStatistics();
-    }
-
-    // =====================================================
-    // DEPARTMENT WISE STATS
-    // =====================================================
-
+    }// DEPARTMENT WISE STATS
     @GetMapping("/department-stats")
     public List<EmployeeStatisticsResponse>
     getDepartmentWiseEmployeeStats() {
 
         return employeeDashboardService
                 .getDepartmentWiseEmployeeStats();
-    }
-
-    // =====================================================
-    // EMPLOYEE STATUS STATS
-    // =====================================================
-
+    } // EMPLOYEE STATUS STATS
     @GetMapping("/status-stats")
     public List<EmployeeStatisticsResponse>
     getEmployeeStatusStats() {

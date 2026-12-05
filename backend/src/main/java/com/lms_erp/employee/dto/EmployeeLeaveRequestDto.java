@@ -13,7 +13,6 @@ import java.time.LocalDate;
 @Builder
 public class EmployeeLeaveRequestDto {
 
-    @NotNull(message = "Employee is required")
     private Long personId;
 
     @NotNull(message = "Leave type is required")

@@ -1,6 +1,8 @@
 
-        package com.lms_erp.lead.service;
+package com.lms_erp.lead.service;
 
+import com.lms_erp.common.UtcDateTime;
+import com.lms_erp.lead.enums.ReminderStatus;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.lead.dto.FollowupRequest;
@@ -47,7 +49,6 @@ public class FollowupService {
     private final LeadStatusMasterRepository leadStatusMasterRepository;
     private final LeadActivityRepository leadActivityRepository;
     private final ReminderScheduleRepository reminderRepository;
-    private final LeadScoreService leadScoreService;
     private final CurrentUserService currentUserService;
 
 // =====================================================
@@ -92,7 +93,7 @@ public class FollowupService {
         // =====================================================
 
         LocalDateTime now =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
 
         // =====================================================
@@ -402,7 +403,7 @@ public class FollowupService {
                             )
 
                             .reminderStatus(
-                                    "PENDING"
+                                    ReminderStatus.PENDING
                             )
 
                             .isCompleted(
@@ -482,7 +483,7 @@ public class FollowupService {
                             )
 
                             .reminderStatus(
-                                    "PENDING"
+                                    ReminderStatus.PENDING
                             )
 
                             .isCompleted(
@@ -558,7 +559,7 @@ public class FollowupService {
                                 )
 
                                 .reminderStatus(
-                                        "PENDING"
+                                        ReminderStatus.PENDING
                                 )
 
                                 .isCompleted(
@@ -732,18 +733,6 @@ public class FollowupService {
         );
 
 
-        // =====================================================
-        // UPDATE SCORE
-        // =====================================================
-
-        leadScoreService.updateScore(
-                lead.getPersonId(),
-                0,
-                0,
-                10,
-                0,
-                0
-        );
     }
 // =====================================================
 // HANDLE NOT INTERESTED
@@ -881,7 +870,7 @@ public class FollowupService {
         return followupRepository.findPendingFollowups(
                 employee.getPersonId(),
                 FollowupStatus.PENDING,
-                LocalDateTime.now()
+                UtcDateTime.now()
         );
     }
 
@@ -912,56 +901,102 @@ public class FollowupService {
         leadStatusHistoryRepository.save(history);
     }
 
-// =====================================================
+    // =====================================================
 // CALCULATE NEXT REMINDER
 // =====================================================
-
     private LocalDateTime calculateNextReminder(
-            int retryCount) {
+            int retryCount
+    ) {
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now =
+                UtcDateTime.now();
+
 
         return switch (retryCount) {
 
-            // First retry
+            // =============================================
+            // FIRST RETRY
+            // =============================================
             case 0 ->
-                    now.plusHours(1);
+                    now.plusMinutes(1);
 
-            // Second retry
+
+            // =============================================
+            // SECOND RETRY
+            // =============================================
+
             case 1 ->
-                    now.plusHours(2);
+                    now.plusMinutes(4);
 
-            // Third retry
+            // =============================================
+            // THIRD RETRY
+            // =============================================
+
             case 2 ->
-                    now.plusHours(4);
+                    now.plusMinutes(8);
 
-            // Fourth retry
+
+
+            // =============================================
+            // FOURTH RETRY
+            // =============================================
+
             case 3 ->
-                    now.plusHours(8);
+                    now.plusMinutes(16);
 
-            // Fifth retry
+
+            // =============================================
+            // FIFTH RETRY
+            // =============================================
+
             case 4 ->
-                    now.plusHours(16);
-
-            // Sixth retry
-            case 5 ->
                     now.plusHours(24);
 
-            // Seventh retry
-            case 6 ->
+
+            // =============================================
+            // SIXTH RETRY
+            // =============================================
+
+            case 5 ->
                     now.plusHours(36);
-            case 7 ->
+
+
+            // =============================================
+            // SEVENTH RETRY
+            // =============================================
+
+            case 6 ->
                     now.plusHours(48);
 
-            // Eighth retry
+
+            // =============================================
+            // EIGHTH RETRY
+            // =============================================
+
+            case 7 ->
+                    now.plusHours(56);
+
+
+            // =============================================
+            // NINTH RETRY
+            // =============================================
+
             case 8 ->
                     now.plusWeeks(1);
 
-            // Ninth retry
+
+            // =============================================
+            // TENTH RETRY
+            // =============================================
+
             case 9 ->
                     now.plusWeeks(2);
 
-            // Retry chain finished
+
+            // =============================================
+            // RETRY CHAIN FINISHED
+            // =============================================
+
             default ->
                     null;
         };
@@ -1218,7 +1253,7 @@ public class FollowupService {
         // =====================================================
 
         LocalDateTime actionPerformedAt =
-                LocalDateTime.now();
+                UtcDateTime.now();
 
         LocalDateTime followupTime =
                 actionPerformedAt.plusDays(2);
@@ -1240,7 +1275,7 @@ public class FollowupService {
                         .remarks(remarks)
 
                         // Follow-up created/scheduled now
-                        .scheduledAt(LocalDateTime.now())
+                        .scheduledAt(UtcDateTime.now())
 
                         // Actual action has NOT been performed yet
                         .actionPerformedAt(null)

@@ -58,14 +58,10 @@ public class Contract {
     @Builder.Default
     private ContractStatus status = ContractStatus.ACTIVE;
 
-    @Lob
-    @Column(
-            name = "file_data",
-            nullable = false,
-            columnDefinition = "LONGBLOB"
-    )
-    private byte[] fileData;
 
+
+    @Column(name = "storage_key", length = 512)
+    private String storageKey;
     @Column(
             name = "content_type",
             nullable = false,

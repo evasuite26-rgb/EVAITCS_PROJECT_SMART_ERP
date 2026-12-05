@@ -1,0 +1,737 @@
+/* ==========================================================================
+   STUDENT ASSESSMENT MODAL  (single source of truth)
+
+   Used by:
+     - external-trainer/pages/TrainerAssessmentsPage.jsx
+     - trainer/components/TrainerCurriculumSection.jsx
+
+   WHY THIS FILE EXISTS
+   The classes .student-assessment-* / .trainer-student-assessment-* are also
+   declared in assessmentScheduling.css, AssessmentResultsPage.css and
+   studentAssessmentResults.css. CRA bundles every imported CSS globally, so
+   those files leaked into this modal (nested comment border, 700px / 1020px
+   min-widths, 4-column grid, ...).
+
+   Every selector below is prefixed with
+       body .trainer-student-assessment-modal-overlay
+   so it out-ranks the leaked rules regardless of CSS import order, and it
+   cannot affect the other pages (they use different overlays).
+   ========================================================================== */
+
+/* ---------- Overlay + panel ------------------------------------------------ */
+body .trainer-student-assessment-modal-overlay {
+    padding: 20px !important;
+    background: rgba(15, 23, 42, 0.55) !important;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-student-assessment-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: min(1180px, 100%) !important;
+    max-height: min(92vh, 920px) !important;
+    margin: 0 !important;
+    padding: 24px 28px 22px;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #10b981;
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+}
+
+/* ---------- Header --------------------------------------------------------- */
+body .trainer-student-assessment-modal-overlay .trainer-student-assessment-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex: 0 0 auto;
+}
+
+body .trainer-student-assessment-modal-overlay .assessment-panel-eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #10b981;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-student-assessment-header h2 {
+    margin: 4px 0 2px;
+    font-size: 22px;
+    line-height: 1.25;
+    color: #0f172a;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-student-assessment-header p {
+    margin: 0;
+    font-size: 14px;
+    color: #475569;
+}
+
+body .trainer-student-assessment-modal-overlay .assessment-close-btn {
+    flex: 0 0 auto;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #334155;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    cursor: pointer;
+}
+
+body .trainer-student-assessment-modal-overlay .assessment-close-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+body .trainer-student-assessment-modal-overlay .assessment-close-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+body .trainer-student-assessment-modal-overlay .assessment-result-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: #334155;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-error-inline,
+body .trainer-student-assessment-modal-overlay .trainer-assessment-error {
+    flex: 0 0 auto;
+}
+
+/* ---------- Scroll area (only this part scrolls) --------------------------- */
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-table-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-picker {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* ---------- Table / rows ---------------------------------------------------
+   Column widths: Topic | Performance (never wraps, never clips) | Comment.
+   Fallback = fixed performance track; modern browsers use subgrid so the
+   header and every row share EXACTLY the same column widths.               */
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-table {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-row {
+    display: grid;
+    grid-template-columns: minmax(130px, 0.8fr) 450px minmax(260px, 1.6fr);
+    align-items: center;
+    column-gap: 24px;
+    row-gap: 12px;
+    padding: 16px 20px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    box-sizing: border-box;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-row > * {
+    min-width: 0;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-row:last-child {
+    border-bottom: 0;
+}
+
+@supports (grid-template-columns: subgrid) {
+    body .trainer-student-assessment-modal-overlay .student-assessment-topic-table {
+        display: grid;
+        grid-template-columns: minmax(130px, 0.8fr) max-content minmax(260px, 1.6fr);
+        column-gap: 24px;
+    }
+
+    body .trainer-student-assessment-modal-overlay .student-assessment-topic-row {
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+    }
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #0f172a;
+    background: #f8fafc;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+/* red required-star on the COMMENT column header */
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-header > span:last-child::after {
+    content: " *";
+    color: #dc2626;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-name strong {
+    display: block;
+    font-size: 14px;
+    line-height: 1.35;
+    color: #0f172a;
+    overflow-wrap: anywhere;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-name small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* ---------- Performance pills --------------------------------------------- */
+body .trainer-student-assessment-modal-overlay .student-assessment-performance {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label span {
+    white-space: nowrap;
+}
+
+/* ---------- Comment field (ONE box only: the textarea) -------------------- */
+body .trainer-student-assessment-modal-overlay .student-assessment-comment {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    box-sizing: border-box;
+}
+
+/* Column header already says "Comment *", keep the inner label for screen
+   readers only on desktop. It is shown again in the stacked/mobile layout. */
+body .trainer-student-assessment-modal-overlay .student-assessment-comment-field > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-comment-field b {
+    color: #dc2626;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-comment textarea {
+    display: block;
+    width: 100%;
+    height: 84px;
+    min-height: 84px;
+    max-height: 200px;
+    margin: 0;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    resize: vertical;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #0f172a;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-comment textarea::placeholder {
+    font-size: 14px;
+    color: #94a3b8;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-comment textarea:focus {
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-comment textarea:disabled {
+    resize: none;
+    opacity: 1;
+    cursor: default;
+    color: #334155;
+    -webkit-text-fill-color: #334155;
+    background: #f8fafc;
+}
+
+/* ---------- Footer / submit ------------------------------------------------ */
+body .trainer-student-assessment-modal-overlay .student-assessment-submit-row {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    margin: 0;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-submit {
+    padding: 11px 26px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #ffffff;
+    background: #10b981;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-submit:hover:not(:disabled) {
+    background: #059669;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ==========================================================================
+   COLOURFUL HEADER + RESULT CHIPS
+   ========================================================================== */
+body .trainer-student-assessment-modal-overlay .trainer-student-assessment-header {
+    margin: -24px -28px 0;
+    padding: 22px 28px 18px;
+    background: linear-gradient(120deg, #ecfdf5 0%, #f0f9ff 55%, #eef2ff 100%);
+    border-bottom: 1px solid #d1fae5;
+}
+
+body .trainer-student-assessment-modal-overlay .assessment-panel-eyebrow {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #d1fae5;
+    color: #047857;
+}
+
+/* level -> colour tokens (used by every [data-level] chip) */
+body .trainer-student-assessment-modal-overlay [data-level] { --lv: #475569; --lv-bg: #f1f5f9; --lv-bd: #cbd5e1; }
+body .trainer-student-assessment-modal-overlay [data-level="fail"],
+body .trainer-student-assessment-modal-overlay [data-level="poor"] { --lv: #b91c1c; --lv-bg: #fee2e2; --lv-bd: #fecaca; }
+body .trainer-student-assessment-modal-overlay [data-level="beginner"] { --lv: #c2410c; --lv-bg: #ffedd5; --lv-bd: #fed7aa; }
+body .trainer-student-assessment-modal-overlay [data-level="intermediate"] { --lv: #1d4ed8; --lv-bg: #dbeafe; --lv-bd: #bfdbfe; }
+body .trainer-student-assessment-modal-overlay [data-level="advanced"] { --lv: #15803d; --lv-bg: #dcfce7; --lv-bd: #bbf7d0; }
+
+body .trainer-student-assessment-modal-overlay .assessment-result-summary {
+    gap: 8px 10px;
+    margin-top: 14px;
+    align-items: center;
+}
+
+body .trainer-student-assessment-modal-overlay .assessment-result-summary strong,
+body .trainer-student-assessment-modal-overlay .assessment-result-summary span {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+body .trainer-student-assessment-modal-overlay .assessment-result-summary strong {
+    color: #166534;
+    background: #dcfce7;
+    border: 1px solid #bbf7d0;
+}
+
+body .trainer-student-assessment-modal-overlay .assessment-result-summary span {
+    color: var(--lv);
+    background: var(--lv-bg);
+    border: 1px solid var(--lv-bd);
+}
+
+/* ==========================================================================
+   PERFORMANCE PILLS - selected option is filled with its own colour
+   ========================================================================== */
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label {
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label.performance-fail:has(input:checked) {
+    color: #ffffff !important; border-color: #dc2626 !important; background: #dc2626 !important;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+}
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label.performance-beginner:has(input:checked) {
+    color: #ffffff !important; border-color: #ea580c !important; background: #ea580c !important;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
+}
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label.performance-intermediate:has(input:checked) {
+    color: #ffffff !important; border-color: #2563eb !important; background: #2563eb !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label.performance-advanced:has(input:checked) {
+    color: #ffffff !important; border-color: #16a34a !important; background: #16a34a !important;
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+}
+
+/* white ring + white dot inside a filled pill */
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label:has(input:checked) input[type="radio"] {
+    background: transparent !important;
+    border-color: #ffffff !important;
+    opacity: 1;
+}
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label:has(input:checked) input[type="radio"]::before {
+    background: #ffffff !important;
+}
+
+/* read-only (completed) view: fade everything that was NOT chosen */
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label:has(input:disabled:not(:checked)) {
+    opacity: 0.4;
+    cursor: default;
+}
+body .trainer-student-assessment-modal-overlay .student-assessment-performance label:has(input:disabled) {
+    cursor: default;
+}
+
+/* row accent follows the chosen level */
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-row:has(.performance-fail input:checked) {
+    background: linear-gradient(90deg, #fef2f2 0%, #ffffff 45%);
+    box-shadow: inset 4px 0 0 #dc2626;
+}
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-row:has(.performance-beginner input:checked) {
+    background: linear-gradient(90deg, #fff7ed 0%, #ffffff 45%);
+    box-shadow: inset 4px 0 0 #ea580c;
+}
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-row:has(.performance-intermediate input:checked) {
+    background: linear-gradient(90deg, #eff6ff 0%, #ffffff 45%);
+    box-shadow: inset 4px 0 0 #2563eb;
+}
+body .trainer-student-assessment-modal-overlay .student-assessment-topic-row:has(.performance-advanced input:checked) {
+    background: linear-gradient(90deg, #f0fdf4 0%, #ffffff 45%);
+    box-shadow: inset 4px 0 0 #16a34a;
+}
+
+/* ==========================================================================
+   "SELECT STUDENT" LIST  (TrainerCurriculumSection)
+   ========================================================================== */
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-picker {
+    padding: 0;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-picker-title {
+    margin: 0 0 14px;
+    padding-left: 10px;
+    border-left: 4px solid #10b981;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #0f172a;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-list {
+    gap: 12px;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 20px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row:has(.trainer-assessment-result-item) {
+    padding-left: 24px;
+    box-shadow: inset 4px 0 0 #10b981, 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row > div:first-child {
+    flex: 1 1 220px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row > div:first-child strong {
+    font-size: 15px;
+    color: #0f172a;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row > div:first-child span {
+    font-size: 13px;
+    color: #64748b;
+    overflow-wrap: anywhere;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row > .trainer-assessment-result-actions {
+    flex: 0 1 auto !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    min-width: 0;
+}
+
+/* one result = [badge] [level + score chip] [button] */
+body .trainer-student-assessment-modal-overlay .trainer-assessment-result-item {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px 7px 12px;
+    border: 1px solid #bbf7d0;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-result-item.is-external {
+    border-color: #c7d2fe;
+    background: linear-gradient(135deg, #eef2ff 0%, #ffffff 100%);
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-result-item .trainer-assessment-completed {
+    padding: 5px 11px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-result-item.is-external .trainer-assessment-completed {
+    color: #4338ca !important;
+    background: #e0e7ff;
+    border-color: #c7d2fe;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-result-item strong {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--lv);
+    background: var(--lv-bg);
+    border: 1px solid var(--lv-bd);
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-assess-btn {
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 9px;
+    border: 0;
+    color: #ffffff;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-assess-btn:hover {
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-result-item.is-external .trainer-assessment-assess-btn {
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.28);
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-assessment-result-item.is-external .trainer-assessment-assess-btn:hover {
+    background: linear-gradient(135deg, #4f46e5, #4338ca);
+}
+
+/* ==========================================================================
+   RESPONSIVE  (must stay at the end of the file)
+   ========================================================================== */
+
+/* Narrow desktop / tablet: stack Topic -> Performance -> Comment per row */
+@media (max-width: 1024px) {
+    body .trainer-student-assessment-modal-overlay .student-assessment-topic-table {
+        display: flex;
+        flex-direction: column;
+    }
+
+    body .trainer-student-assessment-modal-overlay .student-assessment-topic-row {
+        grid-column: auto;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch;
+        row-gap: 10px;
+        padding: 16px;
+    }
+
+    body .trainer-student-assessment-modal-overlay .student-assessment-topic-header {
+        display: none;
+    }
+
+    body .trainer-student-assessment-modal-overlay .student-assessment-performance {
+        flex-wrap: wrap;
+    }
+
+    body .trainer-student-assessment-modal-overlay .student-assessment-comment-field > span {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+        font-size: 13px;
+        font-weight: 700;
+        color: #334155;
+    }
+}
+
+/* Phones */
+@media (max-width: 640px) {
+    body .trainer-student-assessment-modal-overlay {
+        padding: 8px !important;
+    }
+
+    body .trainer-student-assessment-modal-overlay .trainer-student-assessment-panel {
+        max-height: 96vh !important;
+        padding: 16px;
+        gap: 12px;
+        border-radius: 12px;
+    }
+
+    body .trainer-student-assessment-modal-overlay .trainer-student-assessment-header {
+        margin: -16px -16px 0;
+        padding: 16px;
+    }
+
+    body .trainer-student-assessment-modal-overlay .trainer-student-assessment-header h2 {
+        font-size: 18px;
+    }
+
+    body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row > .trainer-assessment-result-actions {
+        justify-content: flex-start !important;
+        width: 100%;
+    }
+
+    body .trainer-student-assessment-modal-overlay .trainer-assessment-result-item {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    body .trainer-student-assessment-modal-overlay .student-assessment-submit {
+        width: 100%;
+    }
+}
+
+/* Select-student rows: old leaked rule stacks the row in a column below 700px,
+   so the 220px flex-basis would turn into a 220px HEIGHT. Reset it. */
+@media (max-width: 700px) {
+    body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+
+    body .trainer-student-assessment-modal-overlay .trainer-assessment-student-row > div:first-child {
+        flex: 0 0 auto;
+    }
+}
+
+
+/* ========================================================================== */
+/* Added by Srishti Nigam - 27 Nov 2026                                        */
+/* RESPONSIVE STUDENT ASSESSMENT MODAL (all screen sizes) and Cambria font     */
+/* ========================================================================== */
+body .trainer-student-assessment-modal-overlay {
+    overflow-y: auto;
+}
+
+body .trainer-student-assessment-modal-overlay .trainer-student-assessment-panel {
+    max-height: min(92vh, 920px) !important;
+    max-height: min(92dvh, 920px) !important;
+}
+
+@media (min-width: 1600px) {
+    body .trainer-student-assessment-modal-overlay .trainer-student-assessment-panel {
+        width: min(1320px, 100%) !important;
+    }
+}
+
+@media (max-width: 768px) {
+    body .trainer-student-assessment-modal-overlay .trainer-student-assessment-header {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 380px) {
+    body .trainer-student-assessment-modal-overlay .trainer-student-assessment-panel {
+        padding: 12px;
+    }
+
+    body .trainer-student-assessment-modal-overlay .trainer-student-assessment-header h2 {
+        font-size: 16px;
+    }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+    body .trainer-student-assessment-modal-overlay .trainer-student-assessment-panel {
+        max-height: 98vh !important;
+        max-height: 98dvh !important;
+    }
+}

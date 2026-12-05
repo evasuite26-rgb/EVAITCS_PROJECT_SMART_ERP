@@ -2,92 +2,72 @@ import React, { useState } from "react";
 import api from "../../../api/axios";
 
 function AddressSection({
-                            formData,
-                            handleAddressChange,
-                            handleSameAsPermanent,
-                            starStyle,
-                            isUpdate = false,
-                        }) {
-    // =====================================================
-    // ADDRESSES
-    // =====================================================
+    formData,
+    handleAddressChange,
+    handleSameAsPermanent,
+    starStyle,
+    isUpdate = false,
+    errors = {},
+}) {
+    const currentAddress = formData?.addresses?.[0] || {};
+    const permanentAddress = formData?.addresses?.[1] || {};
 
-    const permanentAddress =
-        formData?.addresses?.[0] || {};
-
-    const currentAddress =
-        formData?.addresses?.[1] || {};
-
-    // =====================================================
-    // SEARCH STATE
-    // =====================================================
-
-    const [searchingIndex, setSearchingIndex] =
-        useState(null);
-
-    const [searchText, setSearchText] =
-        useState({
-            0: "",
-            1: "",
-        });
-
-    const [searchResults, setSearchResults] =
-        useState({
-            0: [],
-            1: [],
-        });
-
-    // =====================================================
-    // SAFE VALUE
-    // =====================================================
+    const [searchingIndex, setSearchingIndex] = useState(null);
+    const [searchText, setSearchText] = useState({ 0: "", 1: "" });
+    const [searchResults, setSearchResults] = useState({ 0: [], 1: [] });
 
     const getValue = (address, field) => {
         return address?.[field] ?? "";
     };
 
-    // =====================================================
-    // SEARCH LOCATION
-    // =====================================================
+    const getAddressError = (index, field) => {
+        const key = `addresses.${index}.${field}`;
+        return errors?.[key] || "";
+    };
+
+    const errorInputStyle = (error) => {
+        if (!error) {
+            return {};
+        }
+
+        return {
+            border: "1px solid #dc3545",
+            boxShadow: "0 0 0 3px rgba(220,53,69,0.10)",
+        };
+    };
+
+    const errorMessageStyle = {
+        color: "#dc3545",
+        fontSize: "12px",
+        marginTop: "5px",
+        display: "block",
+    };
 
     const handleLocationSearch = async (index) => {
-        const text =
-            searchText[index]?.trim() || "";
+        const text = searchText[index]?.trim() || "";
 
         if (!text) {
-            alert(
-                "Please enter an address to search."
-            );
+            alert("Please enter an address to search.");
             return;
         }
 
         if (text.length < 3) {
-            alert(
-                "Please enter at least 3 characters."
-            );
+            alert("Please enter at least 3 characters.");
             return;
         }
 
         try {
             setSearchingIndex(index);
 
-            const response = await api.get(
-                "/api/locations/search",
-                {
-                    params: {
-                        text,
-                    },
-                }
-            );
+            const response = await api.get("/api/locations/search", {
+                params: { text },
+            });
 
-            console.log(
-                "Geoapify location search response:",
-                response.data
-            );
+            console.log("Geoapify location search response:", response.data);
 
-            const results =
-                Array.isArray(response.data)
-                    ? response.data
-                    : [];
+            const results = Array.isArray(response.data)
+                ? response.data
+                : [];
 
             if (results.length === 0) {
                 setSearchResults((prev) => ({
@@ -95,10 +75,7 @@ function AddressSection({
                     [index]: [],
                 }));
 
-                alert(
-                    "No address found."
-                );
-
+                alert("No address found.");
                 return;
             }
 
@@ -107,20 +84,7 @@ function AddressSection({
                 [index]: results,
             }));
         } catch (error) {
-            console.error(
-                "Location search failed:",
-                error
-            );
-
-            console.error(
-                "Status:",
-                error?.response?.status
-            );
-
-            console.error(
-                "Response:",
-                error?.response?.data
-            );
+            console.error("Location search failed:", error);
 
             alert(
                 error?.response?.data?.message ||
@@ -131,14 +95,7 @@ function AddressSection({
         }
     };
 
-    // =====================================================
-    // SEARCH TEXT CHANGE
-    // =====================================================
-
-    const handleSearchTextChange = (
-        index,
-        value
-    ) => {
+    const handleSearchTextChange = (index, value) => {
         setSearchText((prev) => ({
             ...prev,
             [index]: value,
@@ -150,22 +107,8 @@ function AddressSection({
         }));
     };
 
-    // =====================================================
-    // SELECT LOCATION
-    // =====================================================
-
-    const handleLocationSelect = (
-        index,
-        location
-    ) => {
-        console.log(
-            "Selected Geoapify location:",
-            location
-        );
-
-        // =================================================
-        // ADDRESS LINE 1
-        // =================================================
+    const handleLocationSelect = (index, location) => {
+        console.log("Selected Geoapify location:", location);
 
         handleAddressChange(
             index,
@@ -173,9 +116,11 @@ function AddressSection({
             location?.addressLine1 || ""
         );
 
-        // =================================================
-        // COUNTRY
-        // =================================================
+        handleAddressChange(
+            index,
+            "addressLine2",
+            location?.addressLine2 || ""
+        );
 
         handleAddressChange(
             index,
@@ -183,19 +128,11 @@ function AddressSection({
             location?.country || ""
         );
 
-        // =================================================
-        // STATE
-        // =================================================
-
         handleAddressChange(
             index,
             "state",
             location?.state || ""
         );
-
-        // =================================================
-        // CITY
-        // =================================================
 
         handleAddressChange(
             index,
@@ -203,34 +140,22 @@ function AddressSection({
             location?.city || ""
         );
 
-        // =================================================
-        // ZIPCODE
-        //
-        // IMPORTANT:
-        // Form uses `zipcode`
-        // =================================================
+        const postalCode =
+            location?.zipcode ??
+            location?.zipCode ??
+            "";
 
         handleAddressChange(
             index,
             "zipcode",
-            location?.zipcode ??
-            location?.zipCode ??
-            ""
+            postalCode
         );
-
-        // =================================================
-        // FORMATTED ADDRESS
-        // =================================================
 
         handleAddressChange(
             index,
             "formattedAddress",
             location?.formatted || ""
         );
-
-        // =================================================
-        // LATITUDE
-        // =================================================
 
         if (
             location?.latitude !== undefined &&
@@ -243,10 +168,6 @@ function AddressSection({
             );
         }
 
-        // =================================================
-        // LONGITUDE
-        // =================================================
-
         if (
             location?.longitude !== undefined &&
             location?.longitude !== null
@@ -258,10 +179,6 @@ function AddressSection({
             );
         }
 
-        // =================================================
-        // SEARCH BOX
-        // =================================================
-
         setSearchText((prev) => ({
             ...prev,
             [index]:
@@ -270,23 +187,14 @@ function AddressSection({
                 "",
         }));
 
-        // =================================================
-        // CLOSE RESULTS
-        // =================================================
-
         setSearchResults((prev) => ({
             ...prev,
             [index]: [],
         }));
     };
 
-    // =====================================================
-    // RENDER SEARCH RESULTS
-    // =====================================================
-
     const renderSearchResults = (index) => {
-        const results =
-            searchResults[index] || [];
+        const results = searchResults[index] || [];
 
         if (results.length === 0) {
             return null;
@@ -301,122 +209,86 @@ function AddressSection({
                     right: 0,
                     zIndex: 1000,
                     background: "#ffffff",
-                    border:
-                        "1px solid #d9dfe8",
+                    border: "1px solid #d9dfe8",
                     borderRadius: "8px",
                     marginTop: "5px",
-                    boxShadow:
-                        "0 6px 18px rgba(0,0,0,0.12)",
+                    boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
                     maxHeight: "300px",
                     overflowY: "auto",
                 }}
             >
-                {results.map(
-                    (location, resultIndex) => (
+                {results.map((location, resultIndex) => (
+                    <div
+                        key={
+                            location?.placeId ||
+                            location?.id ||
+                            resultIndex
+                        }
+                        onClick={() =>
+                            handleLocationSelect(index, location)
+                        }
+                        style={{
+                            padding: "12px 15px",
+                            cursor: "pointer",
+                            borderBottom: "1px solid #eeeeee",
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor =
+                                "#f5f8ff";
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor =
+                                "#ffffff";
+                        }}
+                    >
                         <div
-                            key={
-                                location?.placeId ||
-                                location?.id ||
-                                resultIndex
-                            }
-                            onClick={() =>
-                                handleLocationSelect(
-                                    index,
-                                    location
-                                )
-                            }
                             style={{
-                                padding:
-                                    "12px 15px",
-                                cursor:
-                                    "pointer",
-                                borderBottom:
-                                    "1px solid #eeeeee",
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.backgroundColor =
-                                    "#f5f8ff";
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.backgroundColor =
-                                    "#ffffff";
+                                fontWeight: "600",
+                                fontSize: "14px",
+                                marginBottom: "5px",
                             }}
                         >
-                            {/* MAIN ADDRESS */}
-
-                            <div
-                                style={{
-                                    fontWeight:
-                                        "600",
-                                    fontSize:
-                                        "14px",
-                                    marginBottom:
-                                        "5px",
-                                }}
-                            >
-                                {
-                                    location?.addressLine1 ||
-                                    location?.formatted ||
-                                    "Address"
-                                }
-                            </div>
-
-                            {/* LOCATION DETAILS */}
-
-                            <div
-                                style={{
-                                    fontSize:
-                                        "13px",
-                                    color:
-                                        "#667085",
-                                    lineHeight:
-                                        "1.5",
-                                }}
-                            >
-                                {[
-                                    location?.city,
-                                    location?.state,
-                                    location?.country,
-                                    location?.zipcode ??
-                                    location?.zipCode,
-                                ]
-                                    .filter(Boolean)
-                                    .join(", ")}
-                            </div>
-
-                            {/* FORMATTED ADDRESS */}
-
-                            {location?.formatted && (
-                                <div
-                                    style={{
-                                        fontSize:
-                                            "12px",
-                                        color:
-                                            "#98a2b3",
-                                        marginTop:
-                                            "4px",
-                                    }}
-                                >
-                                    {
-                                        location.formatted
-                                    }
-                                </div>
-                            )}
+                            {location?.addressLine1 ||
+                                location?.formatted ||
+                                "Address"}
                         </div>
-                    )
-                )}
+
+                        <div
+                            style={{
+                                fontSize: "13px",
+                                color: "#667085",
+                                lineHeight: "1.5",
+                            }}
+                        >
+                            {[
+                                location?.city,
+                                location?.state,
+                                location?.country,
+                                location?.zipcode ??
+                                    location?.zipCode,
+                            ]
+                                .filter(Boolean)
+                                .join(", ")}
+                        </div>
+
+                        {location?.formatted && (
+                            <div
+                                style={{
+                                    fontSize: "12px",
+                                    color: "#98a2b3",
+                                    marginTop: "4px",
+                                }}
+                            >
+                                {location.formatted}
+                            </div>
+                        )}
+                    </div>
+                ))}
             </div>
         );
     };
 
-    // =====================================================
-    // RENDER ADDRESS SEARCH
-    // =====================================================
-
-    const renderAddressSearch = (
-        index,
-        disabled
-    ) => {
+    const renderAddressSearch = (index, disabled) => {
         return (
             <div
                 className="form-group"
@@ -425,9 +297,7 @@ function AddressSection({
                     position: "relative",
                 }}
             >
-                <label>
-                    Search Address
-                </label>
+                <label>Search Address</label>
 
                 <div
                     style={{
@@ -437,10 +307,7 @@ function AddressSection({
                 >
                     <input
                         type="text"
-                        value={
-                            searchText[index] ||
-                            ""
-                        }
+                        value={searchText[index] || ""}
                         onChange={(e) =>
                             handleSearchTextChange(
                                 index,
@@ -449,8 +316,7 @@ function AddressSection({
                         }
                         disabled={
                             disabled ||
-                            searchingIndex ===
-                            index
+                            searchingIndex === index
                         }
                         placeholder="Enter address, city, state or zip code"
                         autoComplete="off"
@@ -460,18 +326,14 @@ function AddressSection({
                         type="button"
                         className="btn btn-primary"
                         onClick={() =>
-                            handleLocationSearch(
-                                index
-                            )
+                            handleLocationSearch(index)
                         }
                         disabled={
                             disabled ||
-                            searchingIndex ===
-                            index
+                            searchingIndex === index
                         }
                     >
-                        {searchingIndex ===
-                        index
+                        {searchingIndex === index
                             ? "Searching..."
                             : "Search Address"}
                     </button>
@@ -482,38 +344,39 @@ function AddressSection({
         );
     };
 
-    // =====================================================
-    // RENDER ADDRESS FIELDS
-    // =====================================================
-
     const renderAddressFields = (
         address,
         index,
         disabled = false
     ) => {
+        const addressLine1Error =
+            getAddressError(index, "addressLine1");
+
+        const countryError =
+            getAddressError(index, "country");
+
+        const stateError =
+            getAddressError(index, "state");
+
+        const cityError =
+            getAddressError(index, "city");
+
+        const zipcodeError =
+            getAddressError(index, "zipcode") ||
+            getAddressError(index, "zipCode");
+
+        const zipcodeValue =
+            getValue(address, "zipcode") ||
+            getValue(address, "zipCode");
+
         return (
             <>
-                {/* ========================================= */}
-                {/* SEARCH */}
-                {/* ========================================= */}
-
-                {renderAddressSearch(
-                    index,
-                    disabled
-                )}
-
-                {/* ========================================= */}
-                {/* ADDRESS LINE 1 */}
-                {/* ========================================= */}
+                {renderAddressSearch(index, disabled)}
 
                 <div className="form-group">
                     <label>
                         Address Line 1{" "}
-                        <span
-                            style={starStyle}
-                        >
-                            *
-                        </span>
+                        <span style={starStyle}>*</span>
                     </label>
 
                     <input
@@ -531,17 +394,22 @@ function AddressSection({
                         }
                         disabled={disabled}
                         placeholder="Address Line 1"
+                        style={errorInputStyle(
+                            addressLine1Error
+                        )}
                     />
+
+                    {addressLine1Error && (
+                        <small
+                            style={errorMessageStyle}
+                        >
+                            {addressLine1Error}
+                        </small>
+                    )}
                 </div>
 
-                {/* ========================================= */}
-                {/* ADDRESS LINE 2 */}
-                {/* ========================================= */}
-
                 <div className="form-group">
-                    <label>
-                        Address Line 2
-                    </label>
+                    <label>Address Line 2</label>
 
                     <input
                         type="text"
@@ -561,18 +429,10 @@ function AddressSection({
                     />
                 </div>
 
-                {/* ========================================= */}
-                {/* COUNTRY */}
-                {/* ========================================= */}
-
                 <div className="form-group">
                     <label>
                         Country{" "}
-                        <span
-                            style={starStyle}
-                        >
-                            *
-                        </span>
+                        <span style={starStyle}>*</span>
                     </label>
 
                     <input
@@ -590,21 +450,24 @@ function AddressSection({
                         }
                         disabled={disabled}
                         placeholder="Country"
+                        style={errorInputStyle(
+                            countryError
+                        )}
                     />
-                </div>
 
-                {/* ========================================= */}
-                {/* STATE */}
-                {/* ========================================= */}
+                    {countryError && (
+                        <small
+                            style={errorMessageStyle}
+                        >
+                            {countryError}
+                        </small>
+                    )}
+                </div>
 
                 <div className="form-group">
                     <label>
                         State{" "}
-                        <span
-                            style={starStyle}
-                        >
-                            *
-                        </span>
+                        <span style={starStyle}>*</span>
                     </label>
 
                     <input
@@ -622,21 +485,24 @@ function AddressSection({
                         }
                         disabled={disabled}
                         placeholder="State"
+                        style={errorInputStyle(
+                            stateError
+                        )}
                     />
-                </div>
 
-                {/* ========================================= */}
-                {/* CITY */}
-                {/* ========================================= */}
+                    {stateError && (
+                        <small
+                            style={errorMessageStyle}
+                        >
+                            {stateError}
+                        </small>
+                    )}
+                </div>
 
                 <div className="form-group">
                     <label>
                         City{" "}
-                        <span
-                            style={starStyle}
-                        >
-                            *
-                        </span>
+                        <span style={starStyle}>*</span>
                     </label>
 
                     <input
@@ -654,30 +520,30 @@ function AddressSection({
                         }
                         disabled={disabled}
                         placeholder="City"
+                        style={errorInputStyle(
+                            cityError
+                        )}
                     />
-                </div>
 
-                {/* ========================================= */}
-                {/* ZIP CODE */}
-                {/* ========================================= */}
+                    {cityError && (
+                        <small
+                            style={errorMessageStyle}
+                        >
+                            {cityError}
+                        </small>
+                    )}
+                </div>
 
                 <div className="form-group">
                     <label>
                         Zip Code{" "}
-                        <span
-                            style={starStyle}
-                        >
-                            *
-                        </span>
+                        <span style={starStyle}>*</span>
                     </label>
 
                     <input
                         type="text"
                         maxLength={20}
-                        value={getValue(
-                            address,
-                            "zipcode"
-                        )}
+                        value={zipcodeValue}
                         onChange={(e) =>
                             handleAddressChange(
                                 index,
@@ -687,24 +553,28 @@ function AddressSection({
                         }
                         disabled={disabled}
                         placeholder="Zip Code"
+                        style={errorInputStyle(
+                            zipcodeError
+                        )}
                     />
-                </div>
 
-                {/* ========================================= */}
-                {/* VERIFIED ADDRESS */}
-                {/* ========================================= */}
+                    {zipcodeError && (
+                        <small
+                            style={errorMessageStyle}
+                        >
+                            {zipcodeError}
+                        </small>
+                    )}
+                </div>
 
                 {address?.formattedAddress && (
                     <div
                         className="form-group"
                         style={{
-                            gridColumn:
-                                "span 3",
+                            gridColumn: "span 3",
                         }}
                     >
-                        <label>
-                            Verified Address
-                        </label>
+                        <label>Verified Address</label>
 
                         <input
                             type="text"
@@ -719,10 +589,6 @@ function AddressSection({
         );
     };
 
-    // =====================================================
-    // RENDER
-    // =====================================================
-
     return (
         <>
             <h3 className="form-section-title">
@@ -730,83 +596,62 @@ function AddressSection({
             </h3>
 
             <div className="form-grid">
-
-            {/* ================================================= */}
-            {/* PERMANENT ADDRESS */}
-            {/* ================================================= */}
-
-            <h4
-                style={{
-                    gridColumn: "span 3",
-                }}
-            >
-                Permanent Address
-            </h4>
-
-            {renderAddressFields(
-                permanentAddress,
-                0,
-                false
-            )}
-
-            <hr
-                style={{
-                    gridColumn: "span 3",
-                    margin: "20px 0",
-                }}
-            />
-
-            {/* ================================================= */}
-            {/* CURRENT ADDRESS HEADER */}
-            {/* ================================================= */}
-
-            <div
-                style={{
-                    gridColumn: "span 3",
-                    display: "flex",
-                    justifyContent:
-                        "space-between",
-                    alignItems: "center",
-                }}
-            >
-                <h4>
+                <h4
+                    style={{
+                        gridColumn: "span 3",
+                    }}
+                >
                     Current Address
                 </h4>
 
-                <label
+                {renderAddressFields(
+                    currentAddress,
+                    0,
+                    false
+                )}
+
+                <hr
                     style={{
+                        gridColumn: "span 3",
+                        margin: "20px 0",
+                    }}
+                />
+
+                <div
+                    style={{
+                        gridColumn: "span 3",
                         display: "flex",
-                        alignItems:
-                            "center",
-                        gap: "8px",
-                        cursor: "pointer",
+                        justifyContent: "space-between",
+                        alignItems: "center",
                     }}
                 >
-                    <input
-                        type="checkbox"
-                        checked={
-                            formData?.sameAsPermanent ===
-                            true
-                        }
-                        onChange={
-                            handleSameAsPermanent
-                        }
-                    />
+                    <h4>Permanent Address</h4>
 
-                    Same As Permanent Address
-                </label>
-            </div>
+                    <label
+                        style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            cursor: "pointer",
+                        }}
+                    >
+                        <input
+                            type="checkbox"
+                            checked={
+                                formData?.sameAsPermanent === true
+                            }
+                            onChange={handleSameAsPermanent}
+                        />
 
-            {/* ================================================= */}
-            {/* CURRENT ADDRESS */}
-            {/* ================================================= */}
+                        Same As Current Address
+                    </label>
+                </div>
 
-            {renderAddressFields(
-                currentAddress,
-                1,
-                formData?.sameAsPermanent ===
-                true
-            )}
+                {renderAddressFields(
+                    permanentAddress,
+                    1,
+                    formData?.sameAsPermanent === true
+                )}
             </div>
         </>
     );

@@ -1,15 +1,23 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
+import { parseUtcDateTime } from "../../shared/utils/formatDate";
 import studentService from "../services/studentService";
 import StudentLayout from "../layouts/StudentLayout";
 import "../styles/student.css";
 import { WEEKLY_PLAN } from "../utils/weeklyPlan";
 import ApplicationJourney from "../components/Applicationjourney";
+import TrainerCurriculumSection from "../../trainer/components/TrainerCurriculumSection";
+import trainerService from "../../trainer/services/trainerService";
+import CandidateInterviewDashboardCard from
+        "../../sales/components/CandidateInterviewDashboardCard";
+import {
+    LockKeyhole
+} from "lucide-react";
 
 export default function StudentDashboardPage() {
     const [data, setData] = useState(null);
     const [currentWeek, setCurrentWeek] = useState(1);
+    const [curriculum, setCurriculum] = useState(null);
 
     const [countdown, setCountdown] = useState({
         days: 0,
@@ -31,30 +39,43 @@ export default function StudentDashboardPage() {
             .then(res => {
                 console.log(res.data);
                 setData(res.data);
+
+                if (res.data?.currentWeek) {
+                    setCurrentWeek(res.data.currentWeek);
+                }
             })
             .catch(err => console.error(err));
     }, []);
 
-    // =========================================================
-    // CURRENT WEEK
-    // =========================================================
     useEffect(() => {
-        if (data?.batchStartDateIso) {
-            const start = new Date(data.batchStartDateIso);
-            const today = new Date();
-
-            const diffDays = Math.floor(
-                (today - start) / (1000 * 60 * 60 * 24)
-            );
-
-            let week = Math.floor(diffDays / 7) + 1;
-
-            if (week < 1) week = 1;
-            if (week > 9) week = 9;
-
-            setCurrentWeek(week);
+        if (!data?.batchId) {
+            return;
         }
-    }, [data]);
+
+        trainerService
+            .getBatchCurriculum(data.batchId)
+            .then(res => {
+                setCurriculum(res);
+
+                if (res?.currentWeek) {
+                    setCurrentWeek(res.currentWeek);
+                }
+            })
+            .catch(err => {
+                console.error(
+                    "Student curriculum loading error:",
+                    err
+                );
+                setCurriculum(null);
+            });
+    }, [data?.batchId]);
+
+    const studentMilestones = [
+        { id: 1, name: "Milestone 1", startWeek: 1, endWeek: 3 },
+        { id: 2, name: "Milestone 2", startWeek: 4, endWeek: 5 },
+        { id: 3, name: "Milestone 3", startWeek: 6, endWeek: 7 },
+        { id: 4, name: "Milestone 4", startWeek: 8, endWeek: 9 },
+    ];
 
     // =========================================================
     // COUNTDOWN
@@ -62,7 +83,14 @@ export default function StudentDashboardPage() {
     useEffect(() => {
         if (!data?.batchStartDate) return;
 
-        const target = new Date(data.batchStartDateIso);
+        // Added by Shweta - 2026-11-02
+        const rawStartDate = String(data.batchStartDateIso);
+
+        const target = /^\d{4}-\d{2}-\d{2}$/.test(rawStartDate)
+            ? new Date(`${rawStartDate}T00:00:00Z`)
+            : parseUtcDateTime(rawStartDate);
+
+        if (!target) return;
 
         const timer = setInterval(() => {
             const now = new Date();
@@ -120,7 +148,7 @@ export default function StudentDashboardPage() {
     ];
 
     const todayName =
-        dayNames[new Date().getDay()];
+        dayNames[new Date().getUTCDay()];
 
     const todayData =
         currentWeekData?.days.find(
@@ -153,8 +181,8 @@ export default function StudentDashboardPage() {
     const training =
         data.dashboardType === "TRAINING";
 
-        const isFormSubmitted =
-    data?.applicationStage?.toUpperCase() === "SUBMITTED";
+    const isFormSubmitted =
+        data?.applicationStage?.toUpperCase() === "SUBMITTED";
 
     return (
         <StudentLayout student={data}>
@@ -179,8 +207,8 @@ export default function StudentDashboardPage() {
                     <div className="student-card">
                         <ApplicationJourney data={data} />
                     </div>
-                </div>
 
+                </div>
 
             ) : waiting ? (
 
@@ -204,14 +232,13 @@ export default function StudentDashboardPage() {
                         <div
                             style={{
                                 background:
-            "linear-gradient(135deg, #f3f6fb 0%, #f5f6f9 100%) padding-box, linear-gradient(135deg, #0d3298, #2563eb) border-box",
-        border: "2px solid transparent",
+                                    "linear-gradient(135deg, #f3f6fb 0%, #f5f6f9 100%) padding-box, linear-gradient(135deg, #0d3298, #2563eb) border-box",
+                                border: "2px solid transparent",
                                 color: "#ffffff",
                                 borderRadius: "10px",
                                 padding: "20px 24px",
                                 textAlign: "center",
-                                
-                                marginTop:"20px" ,
+                                marginTop: "20px",
                                 boxShadow:
                                     "0 12px 30px rgba(0, 45, 98, 0.18)"
                             }}
@@ -271,7 +298,6 @@ export default function StudentDashboardPage() {
 
                         </div>
 
-
                         {/* Batch Info & Compact Days Left Grid */}
                         <div
                             style={{
@@ -329,7 +355,6 @@ export default function StudentDashboardPage() {
 
                             </div>
 
-
                             {/* Days Left Card */}
                             <div
                                 style={{
@@ -382,174 +407,128 @@ export default function StudentDashboardPage() {
 
                 </div>
 
-
             ) : training ? (
 
                 /* =====================================================
                    TRAINING
-                   UNCHANGED
-                ===================================================== */
+                   ===================================================== */
 
                 <div className="training-dashboard">
 
-                    {/* Hero */}
-                    <div className="training-hero"style={{marginTop:"15px"}}>
+                    <CandidateInterviewDashboardCard />
 
-                        <div>
+                    {/* Milestone Chain */}
+                    <div className="student-milestone-chain">
 
-                            <span className="hero-label">
-                                CURRENT TRAINING
-                            </span>
+                        {studentMilestones.map((milestone, index) => {
 
-                            <h1>
-                                You're currently in{" "}
-                                <span>
-                                    Week {currentWeek}
-                                </span>
-                            </h1>
+                            const currentWeekNumber = Number(
+                                curriculum?.currentWeek || currentWeek || 1
+                            );
 
-                            <p>
-                                Keep building momentum. Complete this
-                                week's concepts and labs before moving
-                                to the next phase.
-                            </p>
+                            const isCompleted =
+                                currentWeekNumber > milestone.endWeek;
 
-                        </div>
+                            const isActive =
+                                currentWeekNumber >= milestone.startWeek &&
+                                currentWeekNumber <= milestone.endWeek;
 
-                        <div className="week-chip">
-                            Week {currentWeek} / 9
-                        </div>
+                            const isLocked =
+                                currentWeekNumber < milestone.startWeek;
 
-                    </div>
+                            const milestoneWeeks =
+                                (curriculum?.weeks || []).filter(
+                                    week =>
+                                        week.weekNumber >= milestone.startWeek &&
+                                        week.weekNumber <= milestone.endWeek
+                                );
 
+                            const allTopics =
+                                milestoneWeeks.flatMap(
+                                    week => week.topics || []
+                                );
 
-                    {/* Current Week */}
-                    <div className="training-card">
+                            const completedTopics =
+                                allTopics.filter(
+                                    topic => Boolean(topic.completed)
+                                );
 
-                        <div className="card-header">
-
-                            <div>
-
-                                <span className="card-label">
-                                    CURRENT WEEK
-                                </span>
-
-                                <h2>
-                                    {currentWeekData?.title}
-                                </h2>
-
-                            </div>
-
-                        </div>
-
-                        <p className="week-goal">
-                            {currentWeekData?.goal}
-                        </p>
-
-                        <div className="topic-list">
-
-                            {currentWeekData?.days.map(
-                                (item) => (
+                            return (
+                                <div
+                                    className="student-milestone-chain-item"
+                                    key={milestone.id}
+                                >
 
                                     <div
-                                        key={item.day}
-                                        className="topic"
+                                        className={`student-milestone-chain-card ${
+                                            isCompleted
+                                                ? "completed"
+                                                : isActive
+                                                    ? "active"
+                                                    : "locked"
+                                        }`}
                                     >
-                                        {item.day}
+                                        {isLocked && (
+                                            <div className="student-milestone-chain-icon">
+                                                <LockKeyhole
+                                                    size={20}
+                                                    strokeWidth={2.3}
+                                                />
+                                            </div>
+                                        )}
+
+                                        <div className="student-milestone-chain-content">
+
+                                            <strong>
+                                                {milestone.name}
+                                            </strong>
+
+                                            <span>
+                                                Weeks {milestone.startWeek}–
+                                                {milestone.endWeek}
+                                            </span>
+
+                                            <small>
+                                                {isLocked
+                                                    ? "Locked"
+                                                    : `${completedTopics.length}/${allTopics.length} Topics`}
+                                            </small>
+
+                                        </div>
+
+                                        <div className="student-milestone-chain-status">
+                                            {isCompleted
+                                                ? "Completed"
+                                                : isActive
+                                                    ? "Current"
+                                                    : "Locked"}
+                                        </div>
+
                                     </div>
 
-                                )
-                            )}
+                                    {index < studentMilestones.length - 1 && (
+                                        <div
+                                            className={`student-milestone-chain-connector ${
+                                                isCompleted ? "completed" : ""
+                                            }`}
+                                        />
+                                    )}
 
-                        </div>
-
-                    </div>
-
-
-                    {/* Today's Learning */}
-                    <div className="training-card">
-
-                        <div className="card-header">
-
-                            <div>
-
-                                <span className="card-label">
-                                    TODAY'S LEARNING
-                                </span>
-
-                                <h2>
-                                    {todayData?.day}
-                                </h2>
-
-                            </div>
-
-                        </div>
-
-                        <div className="today-grid">
-
-                            <div className="session-card">
-
-                                <h3>
-                                    Morning Session
-                                </h3>
-
-                                <ul>
-
-                                    {todayData?.morning
-                                        ?.split(/[,;—]/)
-                                        .map(item =>
-                                            item.trim()
-                                        )
-                                        .filter(Boolean)
-                                        .map(
-                                            (item, index) => (
-                                                <li
-                                                    key={index}
-                                                >
-                                                    {item}
-                                                </li>
-                                            )
-                                        )}
-
-                                </ul>
-
-                            </div>
-
-
-                            <div className="session-card">
-
-                                <h3>
-                                    Afternoon Lab
-                                </h3>
-
-                                <ul>
-
-                                    {todayData?.afternoon
-                                        ?.split(/[,;—]/)
-                                        .map(item =>
-                                            item.trim()
-                                        )
-                                        .filter(Boolean)
-                                        .map(
-                                            (item, index) => (
-                                                <li
-                                                    key={index}
-                                                >
-                                                    {item}
-                                                </li>
-                                            )
-                                        )}
-
-                                </ul>
-
-                            </div>
-
-                        </div>
+                                </div>
+                            );
+                        })}
 
                     </div>
+
+                    {/* Student Curriculum */}
+                    <TrainerCurriculumSection
+                        batchId={data.batchId}
+                        readOnly={true}
+                    />
+
+
 
                 </div>
-
 
             ) : (
 
@@ -558,7 +537,7 @@ export default function StudentDashboardPage() {
                 </div>
 
             )}
-
         </StudentLayout>
+
     );
 }

@@ -2,6 +2,7 @@ package com.lms_erp.trainer.service.impl;
 
 import com.lms_erp.batch.entity.Batch;
 import com.lms_erp.batch.repository.BatchRepository;
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.person.entity.Person;
@@ -11,12 +12,14 @@ import com.lms_erp.person.entity.PersonEducation;
 import com.lms_erp.person.repository.PersonAddressRepository;
 import com.lms_erp.person.repository.PersonContactRepository;
 import com.lms_erp.person.repository.PersonEducationRepository;
+import com.lms_erp.person.service.HistoryActorResolver;
 import com.lms_erp.student.entity.ApplicationStageMaster;
 import com.lms_erp.student.entity.StudentApplication;
 import com.lms_erp.student.entity.StudentBatch;
 import com.lms_erp.student.repository.ApplicationStageRepository;
 import com.lms_erp.student.repository.StudentApplicationRepository;
 import com.lms_erp.student.repository.StudentBatchRepository;
+import com.lms_erp.student.service.StudentStageHistoryService;
 import com.lms_erp.trainer.dto.TrainerBatchDetailsResponse;
 import com.lms_erp.trainer.dto.TrainerBatchPageResponse;
 import com.lms_erp.trainer.dto.TrainerBatchResponse;
@@ -49,8 +52,8 @@ public class TrainerBatchServiceImpl implements TrainerBatchService {
     private final PersonAddressRepository personAddressRepository;
     private final PersonContactRepository personContactRepository;
     private final PersonEducationRepository personEducationRepository;
-
-
+    private final StudentStageHistoryService studentStageHistoryService;
+    private final HistoryActorResolver historyActorResolver;
     // =========================================================
     // TRAINER BATCHES
     // =========================================================
@@ -74,11 +77,11 @@ public class TrainerBatchServiceImpl implements TrainerBatchService {
 
             response.setBatchStatus("");
 
-        } else if (LocalDate.now().isBefore(startDate)) {
+        } else if (UtcDateTime.now().toLocalDate().isBefore(startDate)) {
 
             response.setBatchStatus("UPCOMING");
 
-        } else if (LocalDate.now().isAfter(endDate)) {
+        } else if (UtcDateTime.now().toLocalDate().isAfter(endDate)) {
 
             response.setBatchStatus("COMPLETED");
 
@@ -102,7 +105,7 @@ public class TrainerBatchServiceImpl implements TrainerBatchService {
         List<TrainerBatchResponse> batches =
                 repository.getTrainerBatches(employee.getPersonId());
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = UtcDateTime.now().toLocalDate();
 
         for (TrainerBatchResponse batch : batches) {
 
@@ -157,23 +160,27 @@ public class TrainerBatchServiceImpl implements TrainerBatchService {
         );
     }
 
-
-    // =========================================================
-    // TRAINER BATCH PAGE
-    // =========================================================
+// Batch page is read-only.
+// Student lifecycle transitions are owned by BatchServiceImpl.
 
     @Override
+    @Transactional(readOnly = true)
     public List<TrainerBatchPageResponse> getTrainerBatchPage(Long userId) {
 
-        Employee employee = employeeRepository.findByUserId(userId)
-                .orElseThrow(() ->
-                        new RuntimeException("Employee not found for userId: " + userId));
+        Employee employee =
+                employeeRepository.findByUserId(userId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Employee not found for userId: " + userId
+                                )
+                        );
 
         List<TrainerBatchPageResponse> batches =
                 repository.findTrainerBatchPage(
                         employee.getPersonId()
                 );
 
+        // Set display status only. Do not update student stages here.
         for (TrainerBatchPageResponse batch : batches) {
 
             setBatchPageStatus(
@@ -192,6 +199,15 @@ public class TrainerBatchServiceImpl implements TrainerBatchService {
             Long studentBatchId,
             String reason
     ) {
+
+        // Validate request before accessing database records.
+        if (studentBatchId == null || studentBatchId <= 0) {
+            throw new RuntimeException("Invalid student batch ID");
+        }
+
+        if (reason == null || reason.isBlank()) {
+            throw new RuntimeException("Drop reason is required");
+        }
 
         StudentBatch studentBatch =
                 studentBatchRepository.findById(studentBatchId)
@@ -214,47 +230,100 @@ public class TrainerBatchServiceImpl implements TrainerBatchService {
                                 )
                         );
 
-        // =====================================================
-        // IMPORTANT:
-        // Update BATCH student status
-        // NOT StudentApplication global status
-        // =====================================================
+        // Direct drop updates both application and batch stages.
 
-        studentBatch.setApplicationStage(droppedStage);
+        StudentApplication application =
+                studentBatch.getStudentApplication();
 
-        studentBatch.setDroppedDate(
-                LocalDate.now()
-        );
+        if (application == null) {
+            throw new RuntimeException(
+                    "Student application not found"
+            );
+        }
 
-        studentBatch.setDropReason(
+
+// Added by Shweta - 2026-11-05
+// Prevent dropping students if either lifecycle record is terminal.
+
+        String applicationStageName =
+                application.getApplicationStage() != null
+                        ? application.getApplicationStage()
+                          .getApplicationStageName()
+                        : null;
+
+        String batchStageName =
+                studentBatch.getApplicationStage() != null
+                        ? studentBatch.getApplicationStage()
+                          .getApplicationStageName()
+                        : null;
+
+        boolean terminalStage =
+                "DROPPED".equalsIgnoreCase(applicationStageName)
+                        || "COURSE_COMPLETED".equalsIgnoreCase(applicationStageName)
+                        || "GRADUATED".equalsIgnoreCase(applicationStageName)
+                        || "PLACED".equalsIgnoreCase(applicationStageName)
+                        || "DROPPED".equalsIgnoreCase(batchStageName)
+                        || "COURSE_COMPLETED".equalsIgnoreCase(batchStageName)
+                        || "GRADUATED".equalsIgnoreCase(batchStageName)
+                        || "PLACED".equalsIgnoreCase(batchStageName);
+
+        if (terminalStage
+                || studentBatch.getCompletedDate() != null
+                || studentBatch.getDroppedDate() != null) {
+
+            throw new RuntimeException(
+                    "Student cannot be dropped because current stage is terminal. "
+                            + "Application: " + applicationStageName
+                            + ", Batch: " + batchStageName
+            );
+        }
+
+
+        // Capture old stages only after validation.
+        ApplicationStageMaster oldBatchStage =
+                studentBatch.getApplicationStage();
+
+        ApplicationStageMaster oldApplicationStage =
+                application.getApplicationStage();
+
+        Person actor =
+                historyActorResolver.requireCurrentPerson();
+
+        // 1. Record batch stage history
+        studentStageHistoryService.recordStudentBatchChange(
+                studentBatch,
+                oldBatchStage,
+                droppedStage,
+                actor,
+                "USER",
                 reason
         );
 
-        studentBatchRepository.save(
-                studentBatch
+        // 2. Record application stage history
+        studentStageHistoryService.recordApplicationChange(
+                application,
+                oldApplicationStage,
+                droppedStage,
+                actor,
+                "USER",
+                reason
         );
 
-        // =====================================================
-        // DECREASE CURRENT BATCH STRENGTH
-        // =====================================================
+        // 3. Update both stages
+        studentBatch.setApplicationStage(droppedStage);
+        application.setApplicationStage(droppedStage);
 
-        Batch batch =
-                studentBatch.getBatch();
+        // 4. Update drop details
+        studentBatch.setDroppedDate(
+                UtcDateTime.now().toLocalDate()
+        );
 
-        if (batch != null &&
-                batch.getCurrentStrength() != null &&
-                batch.getCurrentStrength() > 0) {
+        studentBatch.setDropReason(reason);
 
-            batch.setCurrentStrength(
-                    batch.getCurrentStrength() - 1
-            );
-
-            batchRepository.save(batch);
-        }
+        // 5. Save both records
+        studentBatchRepository.save(studentBatch);
+        studentApplicationRepository.save(application);
     }
-
-
-
     private void setBatchPageStatus(
             TrainerBatchPageResponse response,
             LocalDate startDate,
@@ -265,11 +334,11 @@ public class TrainerBatchServiceImpl implements TrainerBatchService {
 
             response.setBatchStatus("");
 
-        } else if (LocalDate.now().isBefore(startDate)) {
+        } else if (UtcDateTime.now().toLocalDate().isBefore(startDate)) {
 
             response.setBatchStatus("UPCOMING");
 
-        } else if (LocalDate.now().isAfter(endDate)) {
+        } else if (UtcDateTime.now().toLocalDate().isAfter(endDate)) {
 
             response.setBatchStatus("COMPLETED");
 
@@ -326,40 +395,78 @@ public class TrainerBatchServiceImpl implements TrainerBatchService {
 
         return studentBatches.stream()
 
-                // =====================================================
-                // FILTER USING STUDENT BATCH STAGE
-                // =====================================================
+
+// Filter using both enrollment stage and overall application stage.
+
                 .filter(sb -> {
 
                     ApplicationStageMaster batchStage =
                             sb.getApplicationStage();
 
-                    if (batchStage == null) {
+                    StudentApplication application =
+                            sb.getStudentApplication();
+
+                    ApplicationStageMaster applicationStage =
+                            application != null
+                                    ? application.getApplicationStage()
+                                    : null;
+
+                    if (batchStage == null || applicationStage == null) {
                         return false;
                     }
 
-                    String stage =
+                    String batchStageName =
                             batchStage.getApplicationStageName();
+
+                    String applicationStageName =
+                            applicationStage.getApplicationStageName();
 
                     if (type == null || "ALL".equalsIgnoreCase(type)) {
                         return true;
                     }
 
-                    if ("ENROLLED".equalsIgnoreCase(type)) {
-                        return "ENROLLED".equalsIgnoreCase(stage);
+                    // Active enrollment includes ENROLLED and IN_CLASS.
+                    if ("ENROLLED".equalsIgnoreCase(type)
+                            || "IN_CLASS".equalsIgnoreCase(type)) {
+
+                        boolean batchActive =
+                                "ENROLLED".equalsIgnoreCase(batchStageName)
+                                        || "IN_CLASS".equalsIgnoreCase(batchStageName);
+
+                        boolean applicationActive =
+                                "ENROLLED".equalsIgnoreCase(applicationStageName)
+                                        || "IN_CLASS".equalsIgnoreCase(applicationStageName);
+
+                        return batchActive
+                                && applicationActive
+                                && sb.getDroppedDate() == null
+                                && sb.getCompletedDate() == null;
                     }
 
-                    if ("GRADUATED".equalsIgnoreCase(type)) {
-                        return "COURSE_COMPLETED".equalsIgnoreCase(stage);
+                    // Course completed candidates.
+                    if ("GRADUATED".equalsIgnoreCase(type)
+                            || "COURSE_COMPLETED".equalsIgnoreCase(type)) {
+
+                        return "GRADUATED".equalsIgnoreCase(batchStageName)
+                                && "GRADUATED".equalsIgnoreCase(applicationStageName);
+                    }
+
+                    // Placed candidates are sourced from Sales offer confirmation.
+                    if ("PLACED".equalsIgnoreCase(type)) {
+
+                        return "PLACED".equalsIgnoreCase(batchStageName)
+                                && "PLACED".equalsIgnoreCase(applicationStageName);
                     }
 
                     if ("DROPPED".equalsIgnoreCase(type)) {
-                        return "DROPPED".equalsIgnoreCase(stage);
+
+                        return "DROPPED".equalsIgnoreCase(batchStageName)
+                                || "DROPPED".equalsIgnoreCase(applicationStageName)
+                                || sb.getDroppedDate() != null;
                     }
 
                     return false;
                 })
-
                 // =====================================================
                 // MAP STUDENTS
                 // =====================================================

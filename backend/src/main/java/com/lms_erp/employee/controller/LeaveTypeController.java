@@ -17,14 +17,9 @@ import java.util.List;
 public class LeaveTypeController {
 
     private final LeaveTypeService leaveTypeService;
-
-
-    // =====================================================
-    // CREATE LEAVE TYPE
+ // CREATE LEAVE TYPE
     // ADMIN ONLY
-    // =====================================================
-
-    @PostMapping
+ @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<LeaveTypeResponse> createLeaveType(
             @Valid

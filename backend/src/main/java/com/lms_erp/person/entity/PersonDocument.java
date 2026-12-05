@@ -26,20 +26,13 @@ public class PersonDocument {
     @Column(name = "document_type", nullable = false, length = 50)
     private String documentType;
 
-    @Column(name = "document_number", length = 100)
-    private String documentNumber;
-
     @Column(name = "file_name", length = 255)
     private String fileName;
 
-    // =====================================================
-    // ACTUAL DOCUMENT FILE
-    // =====================================================
 
-    @Lob
-    @Column(name = "file_data", columnDefinition = "LONGBLOB")
-    private byte[] fileData;
 
+    @Column(name = "storage_key", length = 512)
+    private String storageKey;
     // =====================================================
     // FILE INFORMATION
     // =====================================================

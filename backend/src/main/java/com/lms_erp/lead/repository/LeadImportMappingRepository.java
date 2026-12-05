@@ -10,10 +10,6 @@ import java.util.List;
 public interface LeadImportMappingRepository
         extends JpaRepository<LeadImportMapping, Long> {
 
-    // =====================================================
-    // FIND ALL MAPPINGS OF AN IMPORT JOB
-    // =====================================================
-
     List<LeadImportMapping> findByImportJob_ImportJobId(
             Long importJobId
     );

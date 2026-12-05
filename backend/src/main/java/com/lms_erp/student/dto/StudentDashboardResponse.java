@@ -29,7 +29,7 @@ public class StudentDashboardResponse {
     private String batchStartDate;
 
     private LocalDate batchStartDateIso;
-
+    private Long batchId;
     // Dashboard
     private StudentDashboardType dashboardType;
 }

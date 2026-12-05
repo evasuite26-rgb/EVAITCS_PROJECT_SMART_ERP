@@ -4,87 +4,88 @@ import CommonRegistrationForm from "./CommonRegistrationForm";
 
 function MainRegistrationForm({
 
-    // =====================================================
-    // COMMON FORM STATE
-    // =====================================================
+                                  // =====================================================
+                                  // COMMON FORM STATE
+                                  // =====================================================
 
-    formData,
-    setFormData,
+                                  formData,
+                                  setFormData,
 
-    currentStep,
-    setCurrentStep,
+                                  currentStep,
+                                  setCurrentStep,
 
-    errors = {},
+                                  errors = {},
 
-    // =====================================================
-    // COMMON MASTER DATA
-    // =====================================================
+                                  // =====================================================
+                                  // COMMON MASTER DATA
+                                  // =====================================================
 
-    genders = [],
-    nationalities = [],
+                                  genders = [],
+                                  nationalities = [],
 
-    // =====================================================
-    // EMAIL
-    // =====================================================
+                                  // =====================================================
+                                  // EMAIL
+                                  // =====================================================
 
-    emailError = "",
-    setEmailError = () => {},
+                                  emailError = "",
+                                  setEmailError = () => {},
 
-    // =====================================================
-    // COMMON HANDLERS
-    // =====================================================
+                                  // =====================================================
+                                  // COMMON HANDLERS
+                                  // =====================================================
 
-    handleChange,
+                                  handleChange,
 
-    handleArrayChange,
+                                  handleArrayChange,
 
-    handleContactChange,
+                                  handleContactChange,
 
-    handleAddressChange,
+                                  handleAddressChange,
 
-    handleSameAsPermanent,
+                                  handleSameAsPermanent,
 
-    handleEducationChange,
+                                  handleEducationChange,
 
-    handleExperienceChange,
+                                  handleExperienceChange,
 
-    handleVisaChange,
+                                  handleVisaChange,
 
-    handleDocumentChange,
+                                  handleDocumentChange,
 
-    handleDocumentFileChange,
+                                  handleDocumentFileChange,
 
-    handleEmergencyContactChange,
+                                  handleEmergencyContactChange,
 
-    // =====================================================
-    // ARRAY OPERATIONS
-    // =====================================================
+                                  // =====================================================
+                                  // ARRAY OPERATIONS
+                                  // =====================================================
 
-    addEducation,
-    removeEducation,
+                                  addEducation,
+                                  removeEducation,
 
-    addWorkExperience,
-    removeExperience,
+                                  addWorkExperience,
+                                  removeExperience,
 
-    addVisa,
-    removeVisa,
+                                  addVisa,
+                                  removeVisa,
 
-    addDocument,
-    removeDocument,
+                                  addDocument,
+                                  removeDocument,
+                                  replaceIdProofType,
 
-    // =====================================================
-    // FORM MODE
-    // =====================================================
+                                  // =====================================================
+                                  // FORM MODE
+                                  // =====================================================
 
-    isUpdate = false,
+                                  isUpdate = false,
 
-    // =====================================================
-    // ROLE-SPECIFIC CONTENT
-    // =====================================================
+                                  // =====================================================
+                                  // ROLE-SPECIFIC CONTENT
+                                  // =====================================================
 
-    children,
+                                  children,
 
-}) {
+                              }) {
 
     return (
 
@@ -170,6 +171,8 @@ function MainRegistrationForm({
                 removeVisa={removeVisa}
 
                 addDocument={addDocument}
+
+                replaceIdProofType={replaceIdProofType}
 
                 removeDocument={
                     removeDocument

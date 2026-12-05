@@ -25,6 +25,8 @@ public class TrainerBatchPageResponse {
 
     private Long graduatedStudentCount;
 
+    private Long placedStudentCount;
+
     private Long droppedStudentCount;
 
     private LocalDate startDate;
@@ -41,6 +43,7 @@ public class TrainerBatchPageResponse {
             LocalDate endDate,
             Long enrolledStudentCount,
             Long graduatedStudentCount,
+            Long placedStudentCount,
             Long droppedStudentCount
     ) {
         this.batchId = batchId;
@@ -52,6 +55,7 @@ public class TrainerBatchPageResponse {
         this.endDate = endDate;
         this.enrolledStudentCount = enrolledStudentCount;
         this.graduatedStudentCount = graduatedStudentCount;
+        this.placedStudentCount = placedStudentCount;
         this.droppedStudentCount = droppedStudentCount;
     }
 }

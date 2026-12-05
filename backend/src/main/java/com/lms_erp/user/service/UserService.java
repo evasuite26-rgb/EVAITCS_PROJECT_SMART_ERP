@@ -1,5 +1,6 @@
 package com.lms_erp.user.service;
 
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.employee.entity.Employee;
 import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.exception.HttpException;
@@ -9,6 +10,7 @@ import com.lms_erp.person.entity.PersonContact;
 import com.lms_erp.person.repository.ContactTypeMasterRepository;
 import com.lms_erp.person.repository.PersonContactRepository;
 import com.lms_erp.security.CurrentUserService;
+import com.lms_erp.lead.repository.NotificationRepository;
 import com.lms_erp.student.entity.StudentApplication;
 import com.lms_erp.student.repository.StudentApplicationRepository;
 import com.lms_erp.user.dto.ChangePasswordRequest;
@@ -24,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -39,10 +42,7 @@ public class UserService {
     private final StudentApplicationRepository studentApplicationRepository;
     private final PersonContactRepository personContactRepository;
     private final ContactTypeMasterRepository contactTypeMasterRepository;
-
-    // =====================================
-    // GET ALL CONSULTANTS
-    // =====================================
+    private final NotificationRepository notificationRepository;
 
     // =====================================
 // GET ALL COUNSELLORS
@@ -77,6 +77,7 @@ public class UserService {
     // GET ALL LOCKED USERS
     // =====================================
 
+    @Transactional(readOnly = true)
     public List<UserSecurityDto> getLockedUsers() {
 
         return userRepository.findByIsLockedTrue()
@@ -150,6 +151,7 @@ public class UserService {
     // CHANGE PASSWORD
     // =====================================
 
+    @org.springframework.transaction.annotation.Transactional
     public void changePassword(ChangePasswordRequest request) {
 
         User user = currentUserService.getCurrentUser();
@@ -159,37 +161,49 @@ public class UserService {
 
             String storedPassword = user.getPassword();
 
-            boolean passwordCorrect;
-
-            if (storedPassword.startsWith("$2a$")
-                    || storedPassword.startsWith("$2b$")
-                    || storedPassword.startsWith("$2y$")) {
-
-                passwordCorrect = passwordEncoder.matches(
-                        request.getOldPassword(),
-                        storedPassword
-                );
-
-            } else {
-
-                passwordCorrect = storedPassword.equals(
-                        request.getOldPassword()
-                );
-            }
+            // Authentication passwords must always be BCrypt hashes.
+            boolean passwordCorrect = storedPassword != null
+                    && passwordEncoder.matches(
+                            request.getOldPassword(),
+                            storedPassword
+                    );
 
             if (!passwordCorrect) {
                 throw new BadCredentialsException("Old Password Incorrect");
             }
         }
 
+        validatePasswordStrength(request.getNewPassword());
+
         user.setPassword(
                 passwordEncoder.encode(request.getNewPassword())
         );
 
         user.setMustChangePassword(false);
-        user.setPasswordChangedAt(java.time.LocalDateTime.now());
+        user.setPasswordChangedAt(UtcDateTime.now());
+        user.setTemporaryPasswordEncrypted(null);
 
         userRepository.save(user);
+
+        // Remove only the temporary credential notice associated with this
+        // employee user account. Student notifications for the same person remain untouched.
+        notificationRepository.deleteByEntityTypeAndEntityId(
+                "EMPLOYEE_CREDENTIALS",
+                user.getUserId()
+        );
+    }
+
+
+    private void validatePasswordStrength(String password) {
+        if (password == null || password.length() < 6 || password.length() > 16) {
+            throw HttpException.badRequest("Password must be 6 to 16 characters long.");
+        }
+        if (!password.matches(".*[A-Za-z].*") || !password.matches(".*[0-9].*")) {
+            throw HttpException.badRequest("Password must contain at least one letter and one number.");
+        }
+        if (!password.matches(".*[^A-Za-z0-9].*")) {
+            throw HttpException.badRequest("Password must contain at least one special character.");
+        }
     }
 
     // =====================================

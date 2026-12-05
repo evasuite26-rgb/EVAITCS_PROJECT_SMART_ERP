@@ -6,7 +6,8 @@ import Navbar from "../shared/components/Navbar";
 function COUNSELLORLayout() {
   return (
     <div className="layout">
-      <Sidebar role="COUNSELLOR" />
+      {/* Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR */}
+      <Sidebar role={localStorage.getItem("role") || "COUNSELLOR"} />
 
       <div className="main-content">
         <Navbar />

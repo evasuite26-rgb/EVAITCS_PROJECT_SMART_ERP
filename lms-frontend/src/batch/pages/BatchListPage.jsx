@@ -64,7 +64,7 @@ export default function BatchListPage() {
     // Calculate dynamic badge counts
     const calculateStats = (data) => {
         const counts = {
-            total: data.length,
+            total: 0,
             ongoing: 0,
             upcoming: 0,
             completed: 0
@@ -72,10 +72,20 @@ export default function BatchListPage() {
 
         data.forEach((batch) => {
             const status = batch.status?.toUpperCase();
-            if (status === "ONGOING") counts.ongoing += 1;
-            else if (status === "UPCOMING" || status === "AVAILABLE") counts.upcoming += 1;
-            else if (status === "COMPLETED") counts.completed += 1;
+
+            if (status === "ONGOING") {
+                counts.ongoing += 1;
+            }
+            else if (status === "UPCOMING" || status === "AVAILABLE") {
+                counts.upcoming += 1;
+            }
+            else if (status === "COMPLETED") {
+                counts.completed += 1;
+            }
         });
+
+        // Total = ONLY ONGOING + COMPLETED
+        counts.total = counts.ongoing + counts.completed;
 
         setStats(counts);
     };
@@ -100,12 +110,22 @@ export default function BatchListPage() {
         if (selectedFilter !== "ALL") {
             filtered = filtered.filter((batch) => {
                 const status = batch.status?.toUpperCase();
+
                 if (selectedFilter === "UPCOMING") {
                     return status === "UPCOMING" || status === "AVAILABLE";
                 }
+
                 return status === selectedFilter;
             });
         }
+
+        // Latest start date first
+        filtered.sort((a, b) => {
+            const dateA = new Date(a.startDate || 0);
+            const dateB = new Date(b.startDate || 0);
+
+            return dateB - dateA;
+        });
 
         setFilteredBatches(filtered);
     }, [search, selectedFilter, batches]);
@@ -214,37 +234,58 @@ export default function BatchListPage() {
                 <div className="batch-table-container">
                     <table className="batch-table">
                         <thead>
-                            <tr>
-                                <th>Batch Code</th>
-                                <th>Batch Name</th>
-                                <th>Students</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
+                        <tr>
+                            <th>Batch Code</th>
+                            <th>Batch Name</th>
+                            <th>Trainer</th>
+                            <th>Enrolled Students</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
                         </thead>
                         <tbody>
-                            {filteredBatches.map((batch) => (
-                                <tr key={batch.batchId}>
-                                    <td className="batch-code-cell">{batch.batchCode}</td>
-                                    <td className="batch-name-cell">{batch.batchName || "-"}</td>
-                                    <td>{batch.currentStrength || 0}</td>
-                                    <td>
-                                        <span className={`status-badge ${(batch.status || "AVAILABLE").toLowerCase()}`}>
-                                            {batch.status || "AVAILABLE"}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <div className="table-action-group">
-                                            <button
-                                                className="table-action-view-btn"
-                                                onClick={() => handleViewDetails(batch.batchId)}
-                                            >
-                                                View Details
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
+                        {filteredBatches.map((batch) => (
+                            <tr key={batch.batchId}>
+                                <td className="batch-code-cell">
+                                    {batch.batchCode}
+                                </td>
+
+                                <td className="batch-name-cell">
+                                    {batch.batchName || "-"}
+                                </td>
+
+                                <td>
+                                    {batch.trainerName || "Not Assigned"}
+                                </td>
+
+                                <td>
+                                    {batch.currentStrength || 0}
+                                </td>
+
+                                <td>
+                <span
+                    className={`status-badge ${
+                        (batch.status || "AVAILABLE").toLowerCase()
+                    }`}
+                >
+                    {batch.status || "AVAILABLE"}
+                </span>
+                                </td>
+
+                                <td>
+                                    <div className="table-action-group">
+                                        <button
+                                            className="table-action-view-btn"
+                                            onClick={() =>
+                                                handleViewDetails(batch.batchId)
+                                            }
+                                        >
+                                            View Details
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
                         </tbody>
                     </table>
                 </div>

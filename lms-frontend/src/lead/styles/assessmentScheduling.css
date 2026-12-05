@@ -1,0 +1,1279 @@
+/* ==========================================================================
+   1. GLOBAL & LAYOUT SHELL (Fixes double scroll & page shifting)
+   ========================================================================== */
+
+/* Outer Main Layout Shell */
+.trainer-layout {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background-color: #f8fafc;
+}
+
+/* Sidebar Wrapper */
+.trainer-layout > sidebar,
+.sidebar {
+    height: 100vh;
+    flex-shrink: 0;
+    z-index: 10;
+}
+
+/* Main Area (Navbar + Content) */
+.trainer-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* Top Navbar */
+.trainer-main > .navbar,
+.navbar {
+    flex-shrink: 0;
+}
+
+/* Internal Content Viewport */
+.trainer-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 20px;
+}
+
+/* ==========================================================================
+   2. ASSESSMENTS PAGE CONTAINER & HEADERS
+   ========================================================================== */
+.trainer-assessments-page {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.trainer-assessments-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+}
+
+.trainer-assessments-header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 4px 0;
+}
+
+.trainer-assessments-header p {
+    font-size: 13px;
+    color: #475569;
+    margin: 0;
+}
+
+/* ==========================================================================
+   3. ALERTS & FEEDBACK STATES
+   ========================================================================== */
+.trainer-assessments-success {
+    padding: 10px 14px;
+    background-color: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.trainer-assessments-error,
+.trainer-assessment-error-inline {
+    padding: 10px 14px;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.trainer-assessments-state {
+    padding: 24px;
+    text-align: center;
+    color: #475569;
+    font-size: 14px;
+}
+
+.trainer-assessments-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 20px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    color: #475569;
+    text-align: center;
+}
+
+.trainer-assessments-empty h3 {
+    margin: 10px 0 4px 0;
+    color: #0f172a;
+    font-size: 16px;
+}
+
+.trainer-assessments-empty p {
+    margin: 0;
+    font-size: 13px;
+}
+
+/* ==========================================================================
+   4. BATCH ASSESSMENT CARDS & TABLES
+   ========================================================================== */
+.trainer-assessment-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Outer Card - 2px Green Accent Border & Compact Padding */
+.trainer-assessment-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 2px solid #10b981;
+    border-radius: 10px;
+    padding: 16px 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.trainer-assessment-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: transparent;
+    padding: 0;
+    border: none;
+}
+
+.trainer-assessment-card-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 2px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.trainer-assessment-card-header h2 small {
+    font-size: 11px;
+    font-weight: 600;
+    color: #334155;
+    background-color: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.trainer-assessment-card-header span {
+    font-size: 13px;
+    color: #475569;
+}
+
+.trainer-assessment-count {
+    background-color: #ecfdf5;
+    color: #047857;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px !important;
+}
+
+/* Table Outer Wrapper Container */
+.trainer-assessment-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    background-color: #f8fafc;
+    border-radius: 8px;
+    padding: 8px 12px;
+    border: 1px solid #f1f5f9;
+}
+
+.trainer-assessment-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+    font-size: 13px;
+}
+
+.trainer-assessment-table th {
+    background-color: transparent;
+    color: #0f172a;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.trainer-assessment-table td {
+    padding: 10px 12px;
+    background-color: transparent;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    font-weight: 500;
+}
+
+.trainer-assessment-table tr:last-child td {
+    border-bottom: none;
+}
+
+.trainer-assessment-student,
+.trainer-assessment-date,
+.trainer-assessment-time {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.trainer-assessment-student svg,
+.trainer-assessment-date svg,
+.trainer-assessment-time svg {
+    color: #64748b;
+}
+
+/* Status Pill Badges */
+.trainer-assessment-status {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.trainer-assessment-status.pending {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.trainer-assessment-status.accepted {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.trainer-assessment-status.completed {
+    background-color: #dcfce7;
+    color: #15803d;
+    border-color: #bbf7d0;
+}
+
+/* Action Buttons */
+.trainer-assessment-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.trainer-assessment-accept,
+.trainer-assessment-reject {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background-color: #ffffff;
+}
+
+.trainer-assessment-accept {
+    border: 1px solid #16a34a;
+    color: #16a34a;
+}
+
+.trainer-assessment-accept:hover:not(:disabled) {
+    background-color: #16a34a;
+    color: #ffffff;
+}
+
+.trainer-assessment-reject {
+    border: 1px solid #ef4444;
+    color: #ef4444;
+}
+
+.trainer-assessment-reject:hover:not(:disabled) {
+    background-color: #ef4444;
+    color: #ffffff;
+}
+
+/* ==========================================================================
+   BLUE START / OPEN ASSESSMENT BUTTON (Table Screen Action)
+   ========================================================================== */
+.trainer-assessment-start {
+    border: 1px solid #2563eb !important;
+    color: #2563eb !important;
+    background-color: #ffffff !important;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.trainer-assessment-start:hover:not(:disabled) {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+.trainer-assessment-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.trainer-assessment-completed-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 14px;
+    border-radius: 6px;
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   5. STUDENT ASSESSMENT MODAL / PANEL
+   ========================================================================== */
+.trainer-student-assessment-panel {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 2px solid #10b981;
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.trainer-student-assessment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.assessment-panel-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #10b981;
+    letter-spacing: 0.5px;
+}
+
+.trainer-student-assessment-header h2 {
+    margin: 2px 0 2px 0;
+    font-size: 18px;
+    color: #0f172a;
+}
+
+.trainer-student-assessment-header p {
+    margin: 0;
+    font-size: 13px;
+    color: #475569;
+}
+
+.assessment-close-btn {
+    background: #f1f5f9;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 6px;
+    color: #334155;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.assessment-close-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+/* Topic Table Inside Assessment Panel */
+.student-assessment-topic-table-wrapper {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px;
+}
+
+.student-assessment-topic-table {
+    display: flex;
+    flex-direction: column;
+}
+
+.student-assessment-topic-row {
+    display: grid;
+    grid-template-columns: 220px 1fr 1fr;
+    gap: 14px;
+    padding: 10px 12px;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.student-assessment-topic-row:last-child {
+    border-bottom: none;
+}
+
+.student-assessment-topic-header {
+    font-weight: 700;
+    color: #0f172a;
+    font-size: 12px;
+    text-transform: uppercase;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+/* RED STAR ON COMMENT HEADER */
+.student-assessment-topic-header:last-child::after {
+    content: " *";
+    color: #dc2626;
+    font-weight: 700;
+    margin-left: 2px;
+}
+
+.student-assessment-topic-name strong {
+    display: block;
+    font-size: 13px;
+    color: #0f172a;
+}
+
+.student-assessment-topic-name small {
+    color: #475569;
+    font-size: 11px;
+}
+
+/* ==========================================================================
+   PERFORMANCE LEVELS (BEGINNER, INTERMEDIATE, ADVANCED BADGES)
+   ========================================================================== */
+.student-assessment-performance {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.student-assessment-performance label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+/* Radio button Accent Colors */
+.student-assessment-performance label input[type="radio"] {
+    cursor: pointer;
+}
+
+/* Poor - Red Badge */
+.student-assessment-performance label:nth-child(1) {
+    background-color: #fef2f2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+}
+
+.student-assessment-performance label:nth-child(1) input[type="radio"] {
+    accent-color: #dc2626;
+}
+
+.student-assessment-performance label:nth-child(1):hover,
+.student-assessment-performance label:nth-child(1):has(input:checked) {
+    background-color: #fee2e2;
+    border-color: #ef4444;
+    color: #991b1b;
+}
+
+/* Fair - Dark Orange Badge */
+.student-assessment-performance label:nth-child(2) {
+    background-color: #fff7ed;
+    color: #c2410c;
+    border-color: #fdba74;
+}
+
+.student-assessment-performance label:nth-child(2) input[type="radio"] {
+    accent-color: #ea580c;
+}
+
+.student-assessment-performance label:nth-child(2):hover,
+.student-assessment-performance label:nth-child(2):has(input:checked) {
+    background-color: #ffedd5;
+    border-color: #f97316;
+    color: #9a3412;
+}
+
+/* Good - Dark Blue Badge */
+.student-assessment-performance label:nth-child(3) {
+    background-color: #eff6ff;
+    color: #1e40af;
+    border-color: #93c5fd;
+}
+
+.student-assessment-performance label:nth-child(3) input[type="radio"] {
+    accent-color: #1d4ed8;
+}
+
+.student-assessment-performance label:nth-child(3):hover,
+.student-assessment-performance label:nth-child(3):has(input:checked) {
+    background-color: #dbeafe;
+    border-color: #2563eb;
+    color: #1e3a8a;
+}
+
+/* Excellent - Green Badge */
+.student-assessment-performance label:nth-child(4) {
+    background-color: #f0fdf4;
+    color: #15803d;
+    border-color: #86efac;
+}
+
+.student-assessment-performance label:nth-child(4) input[type="radio"] {
+    accent-color: #16a34a;
+}
+
+.student-assessment-performance label:nth-child(4):hover,
+.student-assessment-performance label:nth-child(4):has(input:checked) {
+    background-color: #dcfce7;
+    border-color: #22c55e;
+    color: #166534;
+}
+
+/* ==========================================================================
+   COMMENT BOX STYLING
+   ========================================================================== */
+.student-assessment-comment {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12px;
+    outline: none;
+    color: #0f172a;
+    background-color: #ffffff;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+}
+
+.student-assessment-comment-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.student-assessment-comment-field > span {
+    color: #334155;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.student-assessment-comment-field b {
+    color: #dc2626;
+}
+
+.student-assessment-comment textarea {
+    width: 100%;
+    min-height: 72px;
+    resize: vertical;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: #0f172a;
+    background-color: #ffffff;
+    font: inherit;
+    font-size: 12px;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.student-assessment-comment:focus,
+.student-assessment-comment textarea:focus {
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+.student-assessment-comment::placeholder,
+.student-assessment-comment textarea::placeholder {
+    color: #94a3b8;
+}
+
+.student-assessment-submit-row {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.student-assessment-submit {
+    background-color: #10b981;
+    color: #ffffff;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.student-assessment-submit:hover:not(:disabled) {
+    background-color: #059669;
+}
+
+.student-assessment-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ==========================================================================
+   6. RESPONSIVE BREAKPOINTS & MODAL OVERLAY
+   ========================================================================== */
+.trainer-student-assessment-modal-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 2147483647 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 24px !important;
+    box-sizing: border-box !important;
+    background: rgba(15, 23, 42, 0.58) !important;
+}
+
+.trainer-student-assessment-modal-overlay .trainer-student-assessment-panel {
+    width: min(1180px, 94vw) !important;
+    max-height: 88vh !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+.trainer-student-assessment-modal-overlay .student-assessment-topic-table-wrapper {
+    max-height: 58vh !important;
+    overflow-y: auto !important;
+    overflow-x: auto !important;
+}
+
+@media (max-width: 768px) {
+    .trainer-content {
+        padding: 12px;
+    }
+
+    .student-assessment-topic-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .student-assessment-performance {
+        flex-wrap: wrap;
+    }
+}
+
+.assessment-warning-toast { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); display: flex; gap: 12px; padding: 16px 18px; background: #ffffff; border: 1px solid #f59e0b; border-left: 4px solid #f59e0b; border-radius: 10px; box-shadow: 0 15px 40px rgba(15, 23, 42, 0.20), 0 4px 12px rgba(15, 23, 42, 0.10); z-index: 20000; box-sizing: border-box; }
+.assessment-warning-toast-icon { width: 34px; height: 34px; min-width: 34px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #fef3c7; color: #b45309; font-weight: 800; }
+.assessment-warning-toast-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.assessment-warning-toast-content strong { color: #1e293b; font-size: 0.95rem; }
+.assessment-warning-toast-content span { color: #475569; font-size: 0.88rem; line-height: 1.5; white-space: pre-line; }
+.assessment-warning-toast-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.assessment-warning-toast-actions button { border: 0; border-radius: 7px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.assessment-warning-toast-actions button:first-child { background: #f1f5f9; color: #334155; }
+.assessment-warning-toast-actions button:last-child { background: #2563eb; color: #ffffff; }
+/* ==========================================================================
+   ASSESSMENT SCHEDULING PAGE STYLES (MATCHING ERP THEME)
+   ========================================================================== */
+
+:root {
+    --primary-blue: #2563eb;
+    --primary-blue-hover: #1d4ed8;
+    --bg-main: #f8fafc;
+    --bg-card: #ffffff;
+    --text-dark: #0f172a;
+    --text-body: #1e293b;
+    --text-muted: #64748b;
+    --border-light: #e2e8f0;
+    --border-radius-lg: 12px;
+    --border-radius-sm: 8px;
+}
+
+.assessment-scheduling-page {
+    padding: 1.75rem 2rem;
+    max-width: 1280px;
+    margin: 0 auto;
+    background-color: var(--bg-main);
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    color: var(--text-body);
+}
+
+.assessment-scheduling-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* ==========================================================================
+   HEADER & BACK BUTTON
+   ========================================================================== */
+
+.assessment-page-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.assessment-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background-color: #ffffff;
+    border: 1px solid var(--border-light);
+    color: var(--text-muted);
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--border-radius-sm);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.assessment-back-btn:hover {
+    background-color: #f1f5f9;
+    color: var(--text-dark);
+}
+
+.assessment-page-subtitle {
+    color: var(--text-muted);
+    font-size: 0.925rem;
+    margin: 0.25rem 0 0 0;
+}
+
+.assessment-page-subtitle strong {
+    color: var(--text-dark);
+}
+
+/* ==========================================================================
+   CARDS WITH TOP BLUE BORDER ACCENT
+   ========================================================================== */
+
+.assessment-info-card,
+.assessment-trainer-section,
+.assessment-student-section {
+    background-color: var(--bg-card);
+    border-radius: var(--border-radius-lg);
+    border: 1px solid var(--border-light);
+    border-top: 3px solid var(--primary-blue); /* Distinct Top Blue Accent */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    padding: 1.5rem;
+}
+
+/* ==========================================================================
+   BATCH INFO CARD
+   ========================================================================== */
+
+.assessment-info-card {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.25rem;
+}
+
+.assessment-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.assessment-info-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+}
+
+.assessment-info-item strong {
+    font-size: 1.05rem;
+    color: var(--text-dark);
+}
+
+/* ==========================================================================
+   TRAINER SELECTION SECTION
+   ========================================================================== */
+
+.assessment-trainer-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.assessment-section-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.assessment-section-title-row h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin: 0;
+}
+
+.assessment-section-title-row p {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin: 0.25rem 0 0 0;
+}
+
+.assessment-trainer-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-width: 400px;
+}
+
+.assessment-trainer-field label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+.assessment-trainer-field select {
+    width: 100%;
+    height: 42px;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius-sm);
+    font-size: 0.9rem;
+    color: var(--text-body);
+    background-color: #f8fafc;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.assessment-trainer-field select:focus {
+    background-color: #ffffff;
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* ==========================================================================
+   RULES BANNER BOX
+   ========================================================================== */
+
+.assessment-rules-box {
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid var(--primary-blue);
+    border-radius: var(--border-radius-sm);
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: center;
+}
+
+.assessment-rules-box > div {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #1e40af;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   STUDENTS TABLE SECTION
+   ========================================================================== */
+
+.assessment-student-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.assessment-count-chip {
+    background-color: #e0e7ff;
+    color: #3730a3;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+}
+
+.assessment-table-wrapper {
+    overflow-x: auto;
+}
+
+.assessment-student-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.assessment-student-table th {
+    background-color: #f8fafc;
+    padding: 0.875rem 1rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: #475569;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.assessment-student-table td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 0.9rem;
+    vertical-align: middle;
+}
+
+.assessment-student-name {
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+/* Date & Time Controls */
+.assessment-student-table input[type="date"],
+.assessment-student-table input[type="time"] {
+    height: 38px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--border-radius-sm);
+    font-size: 0.875rem;
+    color: var(--text-body);
+    background-color: #f8fafc;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.assessment-student-table input[type="date"]:focus,
+.assessment-student-table input[type="time"]:focus {
+    background-color: #ffffff;
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.assessment-student-table input:disabled {
+    background-color: #f1f5f9;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+/* ==========================================================================
+   BUTTONS & STATUS BADGES
+   ========================================================================== */
+
+/* Schedule & Reschedule Button */
+.assessment-primary-btn {
+    height: 38px;
+    background-color: var(--primary-blue);
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0 1.25rem;
+    border-radius: var(--border-radius-sm);
+    border: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: background-color 0.2s ease;
+}
+
+.assessment-primary-btn:hover:not(:disabled) {
+    background-color: var(--primary-blue-hover);
+}
+
+.assessment-primary-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Cancel Button */
+.assessment-secondary-btn {
+    height: 40px;
+    background-color: #ffffff;
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 0 1.5rem;
+    border-radius: var(--border-radius-sm);
+    border: 1px solid var(--border-light);
+    cursor: pointer;
+    font-size: 0.875rem;
+    transition: all 0.2s ease;
+}
+
+.assessment-secondary-btn:hover {
+    background-color: #f1f5f9;
+    color: var(--text-dark);
+}
+
+/* Status Chips */
+.assessment-status-chip {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.assessment-status-chip.scheduled {
+    background-color: #fef3c7;
+    color: #d97706;
+    border: 1px solid #fde68a;
+}
+
+.assessment-status-chip.accepted {
+    background-color: #dcfce7;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+/* ==========================================================================
+   EMPTY & LOADING STATES
+   ========================================================================== */
+
+.assessment-loading,
+.assessment-empty-state,
+.assessment-empty-students {
+    padding: 3rem;
+    text-align: center;
+    color: var(--text-muted);
+    background-color: var(--bg-card);
+    border-radius: var(--border-radius-lg);
+    border: 1px solid var(--border-light);
+    border-top: 3px solid var(--primary-blue);
+    font-size: 0.95rem;
+}
+
+.assessment-page-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 0.5rem;
+}
+/* ============================================================
+   ASSESSMENT ACTION COLUMN
+   ============================================================ */
+
+.assessment-action-cell {
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+/* Action status */
+
+.assessment-action-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 80px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.assessment-action-status.scheduled {
+    color: #b45309;
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+}
+
+.assessment-action-status.accepted {
+    color: #15803d;
+    background: #dcfce7;
+    border: 1px solid #22c55e;
+}
+
+/* Schedule / Reschedule button */
+
+.assessment-action-button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 100px;
+
+    padding: 8px 16px;
+
+    border: 1px solid #2563eb !important;
+    border-radius: 6px;
+
+    background-color: #ffffff !important;
+    color: #2563eb !important;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    visibility: visible !important;
+    opacity: 1 !important;
+
+    transition:
+            background-color 0.2s ease,
+            color 0.2s ease,
+            border-color 0.2s ease;
+}
+
+.assessment-action-button:hover:not(:disabled) {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+.assessment-action-button:disabled {
+    opacity: 0.6 !important;
+    cursor: not-allowed;
+}
+/* ==========================================================================
+   RESPONSIVE DESIGN
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    .assessment-scheduling-page {
+        padding: 1rem;
+    }
+
+    .assessment-rules-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .assessment-trainer-field {
+        max-width: 100%;
+    }
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 25 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.assessment-student-table {
+    min-width: 760px;
+}
+
+.assessment-table-wrapper,
+.trainer-assessment-table-wrapper {
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1200px) {
+    .assessment-scheduling-page {
+        padding: 1.5rem 1.25rem;
+    }
+}
+
+@media (max-width: 992px) {
+    .assessment-info-card {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .assessment-section-title-row {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .assessment-info-card,
+    .assessment-trainer-section,
+    .assessment-student-section {
+        padding: 1rem;
+    }
+
+    .assessment-info-card {
+        grid-template-columns: 1fr;
+    }
+
+    .assessment-page-footer {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .assessment-student-table th,
+    .assessment-student-table td {
+        padding: 0.65rem 0.75rem;
+    }
+
+    .assessment-warning-toast {
+        top: 12px;
+        padding: 12px 14px;
+    }
+
+    .trainer-student-assessment-modal-overlay {
+        padding: 12px !important;
+    }
+
+    .trainer-student-assessment-panel {
+        padding: 14px 14px;
+    }
+
+    .trainer-assessment-card {
+        padding: 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .assessment-scheduling-page {
+        padding: 0.75rem 0.5rem;
+    }
+
+    .assessment-primary-btn,
+    .assessment-secondary-btn {
+        width: 100%;
+    }
+
+    .assessment-page-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .assessment-warning-toast {
+        flex-wrap: wrap;
+    }
+
+    .assessment-warning-toast-actions {
+        width: 100%;
+    }
+
+    .assessment-warning-toast-actions button {
+        flex: 1;
+    }
+
+    .trainer-student-assessment-modal-overlay {
+        padding: 6px !important;
+    }
+
+    .trainer-student-assessment-modal-overlay .student-assessment-topic-table-wrapper {
+        max-height: 52vh !important;
+    }
+
+    .student-assessment-topic-row {
+        padding: 8px;
+    }
+}

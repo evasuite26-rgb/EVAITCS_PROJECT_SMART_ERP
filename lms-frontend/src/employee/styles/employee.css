@@ -1,11 +1,12 @@
 /* ==========================================================================
    1. ROOT VARIABLES & GLOBAL RESET
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+/* Removed by Srishti Nigam - 27 Nov 2026 - Poppins import removed, Cambria is used everywhere */
 
 :root {
   /* Fonts */
-  --font-main: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+  --font-main: Cambria, Georgia, "Times New Roman", serif;
 
   /* Colors - Core */
   --bg-main: #ffffff;
@@ -13,7 +14,7 @@
   --text-primary: #1e293b;
   --text-secondary: #475569;
   --text-muted: #64748b;
-  --border-color: #e2e8f0;
+  --border-color: #64748b;
   --border-input: #cbd5e1;
 
   /* Accent & Actions */
@@ -63,7 +64,8 @@
 body {
   background-color: var(--bg-main);
   color: var(--text-primary);
-  font-family: var(--font-main);
+  /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+  font-family: Cambria, Georgia, "Times New Roman", serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -111,7 +113,7 @@ hr {
 .locations-page,
 .my-leaves-page,
 .employee-profile-page,
-.shifts-page,
+
 .update-employee-page,
 .work-modes-page {
   width: 100%;
@@ -169,7 +171,7 @@ hr {
 .employee-form,
 .department-form,
 .location-form,
-.shift-form,
+
 .master-form,
 .document-upload-form {
   background: var(--bg-surface);
@@ -183,8 +185,7 @@ hr {
 }
 
 .department-form,
-.location-form,
-.shift-form {
+.location-form{
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
@@ -227,7 +228,8 @@ hr {
   border: 1px solid var(--border-input);
   border-radius: 6px;
   background-color: var(--bg-surface);
-  font-family: var(--font-main);
+  /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+  font-family: Cambria, Georgia, "Times New Roman", serif;
   font-size: 13px;
   color: var(--text-primary);
   outline: none;
@@ -609,7 +611,8 @@ hr {
   margin: 0 3px !important;
   height: 28px !important;
   transition: all var(--transition-fast) !important;
-  font-family: var(--font-main) !important;
+  /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+  font-family: Cambria, Georgia, "Times New Roman", serif !important;
 }
 
 /* View Action Button */
@@ -1001,7 +1004,8 @@ hr {
   margin-top: 0 !important;
   background-color: #ffffff !important;
   box-sizing: border-box;
-  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+  font-family: Cambria, Georgia, "Times New Roman", serif;
 }
 
 .employee-documents-page .page-header,
@@ -1135,6 +1139,115 @@ hr {
   background-color: #0284c7 !important;
   color: #ffffff !important;
 }
+/* ==========================================================================
+   EMPLOYEE UPDATE HISTORY SECTION STYLING
+   ========================================================================== */
+
+.employee-update-history-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-top: 4px solid #3c38d1 !important;
+  border-radius: 10px !important;
+  padding: 20px 24px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
+  margin-top: 20px !important;
+  margin-bottom: 0 !important;
+}
+
+.employee-update-history-card h3 {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  margin-top: 0 !important;
+  margin-bottom: 16px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 2px solid #f1f5f9 !important;
+}
+
+.employee-history-empty {
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: #64748b !important;
+  background-color: #f8fafc !important;
+  padding: 16px !important;
+  border-radius: 6px !important;
+  border: 1px dashed #cbd5e1 !important;
+  text-align: center !important;
+  margin: 0 !important;
+}
+
+.employee-history-table-wrap {
+  width: 100% !important;
+  overflow-x: auto !important;
+  background: #ffffff !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+}
+
+.employee-history-table {
+  width: 100% !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  text-align: left !important;
+}
+
+.employee-history-table thead {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 10 !important;
+  background-color: #f8fafc !important;
+}
+
+.employee-history-table th {
+  background-color: #f8fafc !important;
+  background-image: none !important;
+  color: #1e293b !important;
+  padding: 10px 14px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+  border-bottom: 2px solid #e2e8f0 !important;
+  border-right: 1px solid #e2e8f0 !important;
+}
+
+.employee-history-table th:last-child {
+  border-right: none !important;
+}
+
+.employee-history-table tbody tr {
+  background-color: #ffffff !important;
+  transition: background-color 0.15s ease !important;
+}
+
+.employee-history-table tbody tr:nth-child(even) {
+  background-color: #f8fafc !important;
+}
+
+.employee-history-table tbody tr:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.employee-history-table td {
+  padding: 10px 14px !important;
+  font-size: 13px !important;
+  color: #0f172a !important;
+  font-weight: 500 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  border-right: 1px solid #e2e8f0 !important;
+  white-space: nowrap !important;
+  vertical-align: middle !important;
+}
+
+.employee-history-table td:last-child {
+  border-right: none !important;
+}
+
+.employee-history-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
 
 /* ==========================================================================
    11. RESPONSIVE LAYOUT FALLBACKS
@@ -1172,5 +1285,215 @@ hr {
   .employee-details-page .profile-header-card {
     flex-direction: column !important;
     text-align: center !important;
+  }
+}
+
+/* Employee Details: complete employment and profile records */
+.employee-details-page .employee-detail-record-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.employee-details-page .employee-detail-record {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fbfdff;
+}
+.employee-details-page .employee-detail-record-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.employee-details-page .employee-detail-record-heading h4 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 700;
+}
+.employee-details-page .employee-detail-record-heading > span {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+.employee-details-page .employee-detail-wide-field {
+  grid-column: 1 / -1;
+}
+.employee-details-page .employee-detail-wide-field > span {
+  white-space: pre-wrap;
+  align-items: flex-start;
+}
+.employee-details-page .employee-detail-empty {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .employee-details-page .profile-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 600px) {
+  .employee-details-page .profile-info-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .employee-details-page .employee-detail-record-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+
+/* ========================================================================== */
+/* Added by Srishti Nigam - 27 Nov 2026                                        */
+/* RESPONSIVE EMPLOYEE MODULE (all screen sizes) and Cambria font              */
+/* ========================================================================== */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.page-header,
+.page-header-container {
+  flex-wrap: wrap;
+}
+
+.leave-table-container,
+.employee-table-wrapper,
+.employee-documents-page .employee-table-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.employee-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.employee-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.employee-filters input,
+.employee-filters select {
+  max-width: 100%;
+}
+
+.employee-attendance-modal {
+  max-width: calc(100vw - 24px);
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+
+/* ---------- Large screens ---------- */
+@media (min-width: 1600px) {
+  .employee-profile-page,
+  .employee-details-page,
+  .employee-documents-page {
+    max-width: 1600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .form-grid {
+    column-gap: 32px;
+  }
+}
+
+/* ---------- Small laptops ---------- */
+@media (max-width: 1200px) {
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Tablets ---------- */
+@media (max-width: 992px) {
+  .page-header-container {
+    gap: 12px;
+  }
+
+  .employee-profile-page .profile-tabs {
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .employee-profile-page .profile-tabs button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .leave-table,
+  .employee-documents-page .employee-table {
+    min-width: 720px;
+  }
+}
+
+/* ---------- Phones / small tablets ---------- */
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-header-container {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .lead-filters,
+  .employee-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .lead-filters input[type="search"],
+  .employee-filters input,
+  .employee-filters select {
+    width: 100%;
+  }
+
+  .employee-modal {
+    padding: 18px !important;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  .employee-profile-page .profile-header-card {
+    padding: 14px !important;
+  }
+
+  .add-btn-blue,
+  .back-btn-secondary {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .leave-table th,
+  .leave-table td,
+  .employee-documents-page .employee-table th,
+  .employee-documents-page .employee-table td {
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Small phones ---------- */
+@media (max-width: 480px) {
+  .employee-modal {
+    padding: 14px !important;
+    border-radius: 8px !important;
+  }
+
+  .employee-stats-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
   }
 }

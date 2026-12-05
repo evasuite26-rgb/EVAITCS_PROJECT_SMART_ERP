@@ -14,7 +14,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/lead-sources")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR')")
+// Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD allowed along with COUNSELLOR
+@PreAuthorize("hasAnyRole('ADMIN','COUNSELLOR','COUNSELLOR_TEAM_LEAD')")
 public class LeadSourceController {
 
     private final LeadSourceService leadSourceService;

@@ -147,3 +147,74 @@
 @keyframes spin {
     to { transform: rotate(360deg); }
 }
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 25 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.dashboard-grid > * {
+    min-width: 0;
+}
+
+.dashboard-card .stat-value {
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 1600px) {
+    .dashboard-page {
+        max-width: 1800px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+@media (max-width: 1200px) {
+    .dashboard-page {
+        padding: 1.1rem 1.25rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-page {
+        padding: 0.9rem 0.85rem;
+    }
+
+    .dashboard-section {
+        margin-bottom: 1.25rem;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+    }
+
+    .summary-heading {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .dashboard-page {
+        padding: 0.75rem 0.6rem;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+    }
+
+    .dashboard-card {
+        padding: 0.7rem 0.8rem;
+    }
+
+    .dashboard-card .stat-value {
+        font-size: 1.2rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+}

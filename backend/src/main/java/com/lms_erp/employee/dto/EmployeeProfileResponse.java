@@ -23,6 +23,8 @@ public class EmployeeProfileResponse {
 
     private String employeeCode;
 
+    private String workEmail;
+
     private LocalDate joiningDate;
 
     private LocalDate probationEndDate;
@@ -47,7 +49,7 @@ public class EmployeeProfileResponse {
 
     private String nationality;
 
-    private Boolean isMarried;
+
 
     // =====================================================
     // CONTACT
@@ -73,8 +75,7 @@ public class EmployeeProfileResponse {
     private Long workModeId;
     private String workMode;
 
-    private Long shiftId;
-    private String shiftName;
+
 
     private Long locationId;
     private String locationName;

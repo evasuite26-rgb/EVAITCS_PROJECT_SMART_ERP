@@ -22,17 +22,6 @@ public class AdminFollowupActionController {
 
     private final AdminFollowupActionService
             adminFollowupActionService;
-
-
-    // =====================================================
-    // RESET FOLLOW-UP CYCLE
-    // =====================================================
-
-
-    // =====================================================
-    // REASSIGN COUNSELLOR
-    // =====================================================
-
     @PutMapping("/reassign")
     public ResponseEntity<String> reassignCounsellor(
 

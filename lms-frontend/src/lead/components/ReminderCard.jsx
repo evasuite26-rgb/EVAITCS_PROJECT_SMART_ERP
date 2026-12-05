@@ -9,10 +9,13 @@ import {
     FiCheck,
     FiClock
 } from "react-icons/fi";
-
+import {
+    parseUtcDateTime,
+    formatUtcDateTime
+} from "../../shared/utils/formatDate";
 import "../styles/notification.css";
-
-
+// Added by Srishti Nigam - 24 Nov 2026 - isCounsellorRole helper (COUNSELLOR_TEAM_LEAD)
+import { isCounsellorRole } from "../../shared/utils/constants";
 function ReminderCard({
                           reminder,
                           type,
@@ -20,21 +23,11 @@ function ReminderCard({
                       }) {
 
     const navigate = useNavigate();
-
-
-    // =====================================================
     // CALLBACK CHECK
-    // =====================================================
-
-    const isCallback =
+ const isCallback =
         reminder?.callbackScheduledAt != null;
-
-
-    // =====================================================
-    // REMINDER ICON
-    // =====================================================
-
-    const getReminderIcon = () => {
+ // REMINDER ICON
+ const getReminderIcon = () => {
 
         if (isCallback) {
 
@@ -74,12 +67,7 @@ function ReminderCard({
                 );
         }
     };
-
-
-    // =====================================================
-    // FULL NAME
-    // =====================================================
-
+ // FULL NAME
     const getFullName = () => {
 
         return [
@@ -97,198 +85,88 @@ function ReminderCard({
                 .join(" ")
 
             || "Unknown Lead";
-    };
+    };// CALLBACK DATE
 
+const getCallbackDate = () => {
+    if (!reminder?.callbackScheduledAt) {
+        return "-";
+    }
 
-    // =====================================================
-    // CALLBACK DATE
-    // =====================================================
+    return formatUtcDateTime(
+        reminder.callbackScheduledAt
+    );
+}; // TIME
 
-    const getCallbackDate = () => {
+const getTimeText = () => {
+    if (!reminder?.reminderTime) {
+        return "-";
+    }
 
-        if (!reminder?.callbackScheduledAt) {
+    const reminderDate = parseUtcDateTime(reminder.reminderTime);
 
-            return null;
+    if (!reminderDate) {
+        return "-";
+    }
+
+    const now = new Date();
+    const diff = reminderDate.getTime() - now.getTime();
+
+    if (diff < 0) {
+        const totalMinutes = Math.floor(Math.abs(diff) / 60000);
+        const days = Math.floor(totalMinutes / 1440);
+        const hours = Math.floor((totalMinutes % 1440) / 60);
+        const minutes = totalMinutes % 60;
+
+        if (days > 0) {
+            return `Overdue by ${days} Day${days > 1 ? "s" : ""}`;
         }
 
-
-        const callbackDate =
-            new Date(
-                reminder.callbackScheduledAt
-            );
-
-
-        return callbackDate.toLocaleString(
-            [],
-            {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
-            }
-        );
-    };
-
-
-    // =====================================================
-    // TIME
-    // =====================================================
-
-    const getTimeText = () => {
-
-        if (!reminder?.reminderTime) {
-
-            return "-";
+        if (hours > 0) {
+            return `Overdue by ${hours} Hour${hours > 1 ? "s" : ""}`;
         }
 
+        return `Overdue by ${minutes} Min${minutes !== 1 ? "s" : ""}`;
+    }
 
-        const reminderDate =
-            new Date(
-                reminder.reminderTime
-            );
+    const isToday =
+        reminderDate.toISOString().slice(0, 10) ===
+        now.toISOString().slice(0, 10);
 
+    if (isToday) {
+        return `Today • ${formatUtcDateTime(reminder.reminderTime, {
+            hour: "2-digit",
+            minute: "2-digit",
+            day: undefined,
+            month: undefined,
+            year: undefined
+        })}`;
+    }
 
-        const now =
-            new Date();
-
-
-        const diff =
-            reminderDate.getTime()
-            -
-            now.getTime();
-
-
-        // =================================================
-        // OVERDUE
-        // =================================================
-
-        if (diff < 0) {
-
-            const totalMinutes =
-                Math.floor(
-                    Math.abs(diff)
-                    /
-                    (1000 * 60)
-                );
-
-
-            const days =
-                Math.floor(
-                    totalMinutes / 1440
-                );
-
-
-            const hours =
-                Math.floor(
-                    (totalMinutes % 1440)
-                    /
-                    60
-                );
-
-
-            const minutes =
-                totalMinutes % 60;
-
-
-            if (days > 0) {
-
-                return (
-                    `Overdue by ${days} `
-                    +
-                    `Day${days > 1 ? "s" : ""}`
-                );
-            }
-
-
-            if (hours > 0) {
-
-                return (
-                    `Overdue by ${hours} `
-                    +
-                    `Hour${hours > 1 ? "s" : ""}`
-                );
-            }
-
-
-            return (
-                `Overdue by ${minutes} `
-                +
-                `Min${minutes !== 1 ? "s" : ""}`
-            );
-        }
-
-
-        // =================================================
-        // TODAY
-        // =================================================
-
-        if (
-            reminderDate.toDateString()
-            ===
-            now.toDateString()
-        ) {
-
-            return (
-                `Today • `
-                +
-                reminderDate.toLocaleTimeString(
-                    [],
-                    {
-                        hour: "2-digit",
-                        minute: "2-digit"
-                    }
-                )
-            );
-        }
-
-
-        // =================================================
-        // FUTURE
-        // =================================================
-
-        return reminderDate.toLocaleString(
-            [],
-            {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
-            }
-        );
-    };
-
-
+    return formatUtcDateTime(reminder.reminderTime);
+};
+  
     // =====================================================
     // OVERDUE
     // =====================================================
 
-    const isOverdue =
-        reminder?.reminderTime
-        &&
-        new Date(
-            reminder.reminderTime
-        ).getTime()
-        <
-        new Date().getTime();
+  const reminderTimestamp = parseUtcDateTime(
+    reminder?.reminderTime
+)?.getTime();
 
-
+const isOverdue =
+    reminderTimestamp != null &&
+    reminderTimestamp < Date.now();
     // =====================================================
     // CALLBACK DUE
     // =====================================================
+const callbackTimestamp = parseUtcDateTime(
+    reminder?.callbackScheduledAt
+)?.getTime();
 
-    const isCallbackDue =
-        isCallback
-        &&
-        reminder?.callbackScheduledAt
-        &&
-        new Date(
-            reminder.callbackScheduledAt
-        ).getTime()
-        <=
-        new Date().getTime();
-
+const isCallbackDue =
+    isCallback &&
+    callbackTimestamp != null &&
+    callbackTimestamp <= Date.now();
 
     // =====================================================
     // VIEW LEAD
@@ -331,7 +209,8 @@ function ReminderCard({
         // COUNSELLOR
         // =================================================
 
-        if (role === "COUNSELLOR") {
+        // Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR
+        if (isCounsellorRole(role)) {
 
             navigate(
                 `/COUNSELLOR/lead/${reminder.personId}`
@@ -683,6 +562,4 @@ function ReminderCard({
         </div>
     );
 }
-
-
 export default ReminderCard;

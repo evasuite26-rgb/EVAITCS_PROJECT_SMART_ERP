@@ -530,3 +530,78 @@
         white-space: nowrap;
     }
 }
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 25 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+@media (min-width: 1600px) {
+    .lead-detail-page {
+        max-width: 1600px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+@media (max-width: 1100px) {
+    .lead-detail-page {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+
+    .lead-header {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .lead-header h1 {
+        font-size: 1.35rem;
+    }
+
+    .lead-actions {
+        flex-wrap: wrap;
+    }
+
+    .assign-btn {
+        flex: 1 1 100%;
+    }
+
+    /* Higher specificity than ".timeline-section .lead-table { overflow: hidden }" */
+    .timeline-section .lead-table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .timeline-section .lead-table th,
+    .timeline-section .lead-table td {
+        padding: 8px 10px;
+    }
+
+    .info-card p {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 480px) {
+    .lead-detail-page {
+        padding: 0.5rem 0.5rem 1.25rem 0.5rem !important;
+    }
+
+    .lead-header h1 {
+        font-size: 1.15rem;
+    }
+
+    .lead-actions select {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .timeline-section h2 {
+        font-size: 1rem;
+    }
+}

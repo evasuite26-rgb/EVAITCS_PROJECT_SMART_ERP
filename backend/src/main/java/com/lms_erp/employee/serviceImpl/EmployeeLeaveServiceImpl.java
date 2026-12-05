@@ -1,5 +1,6 @@
 package com.lms_erp.employee.serviceImpl;
 
+import com.lms_erp.common.UtcDateTime;
 import com.lms_erp.employee.dto.EmployeeLeaveRequestDto;
 import com.lms_erp.employee.dto.EmployeeLeaveResponseDto;
 import com.lms_erp.employee.entity.Employee;
@@ -12,6 +13,7 @@ import com.lms_erp.employee.repository.EmployeeRepository;
 import com.lms_erp.employee.repository.LeaveStatusRepository;
 import com.lms_erp.employee.repository.LeaveTypeRepository;
 import com.lms_erp.employee.service.EmployeeLeaveService;
+import com.lms_erp.batch.service.TrainerBatchScheduleService;
 import com.lms_erp.user.entity.User;
 import com.lms_erp.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,8 @@ public class EmployeeLeaveServiceImpl
     private final EmployeeLeaveRepository employeeLeaveRepository;
 
     private final UserRepository userRepository;
+
+    private final TrainerBatchScheduleService trainerBatchScheduleService;
 
 
     // =====================================================
@@ -281,7 +285,7 @@ public class EmployeeLeaveServiceImpl
         );
 
         leaveRequest.setApprovedAt(
-                LocalDateTime.now()
+                UtcDateTime.now()
         );
 
 
@@ -293,6 +297,25 @@ public class EmployeeLeaveServiceImpl
                 employeeLeaveRepository.save(
                         leaveRequest
                 );
+
+
+        // =================================================
+        // RESCHEDULE TRAINER BATCHES
+        // APPROVED LEAVE EXTENDS THE AFFECTED TRAINER TIMELINE
+        // =================================================
+
+        if (leaveRequest.getEmployee() != null
+                && leaveRequest.getEmployee().getPersonId() != null
+                && leaveRequest.getStartDate() != null
+                && leaveRequest.getEndDate() != null) {
+
+            trainerBatchScheduleService
+                    .extendScheduleForApprovedLeave(
+                            leaveRequest.getEmployee().getPersonId(),
+                            leaveRequest.getStartDate(),
+                            leaveRequest.getEndDate()
+                    );
+        }
 
 
         // =================================================
@@ -417,7 +440,7 @@ public class EmployeeLeaveServiceImpl
         );
 
         leaveRequest.setApprovedAt(
-                LocalDateTime.now()
+                UtcDateTime.now()
         );
 
 

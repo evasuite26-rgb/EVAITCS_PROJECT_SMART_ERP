@@ -2,10 +2,15 @@ package com.lms_erp.config;
 
 import com.lms_erp.config.properties.SecurityConfigProperties;
 import com.lms_erp.security.JwtAuthenticationFilter;
+import com.lms_erp.security.MustChangePasswordFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.access.expression.method.DefaultMethodSecurityExpressionHandler;
+import org.springframework.security.access.expression.method.MethodSecurityExpressionHandler;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -22,6 +27,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+import static org.springframework.http.HttpMethod.PATCH;
+
 @Configuration
 @EnableMethodSecurity
 @RequiredArgsConstructor
@@ -29,6 +36,7 @@ import java.util.List;
 public class SecurityConfig implements WebMvcConfigurer {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final MustChangePasswordFilter mustChangePasswordFilter;
     private final SecurityConfigProperties securityConfigProperties;
 
     @Bean
@@ -56,6 +64,7 @@ public class SecurityConfig implements WebMvcConfigurer {
                 "POST",
                 "PUT",
                 "DELETE",
+                "PATCH",
                 "OPTIONS"
         ));
 
@@ -70,7 +79,35 @@ public class SecurityConfig implements WebMvcConfigurer {
 
         return source;
     }
+    // Added by Shweta - 2026-11-24
+// MANAGEMENT inherits ADMIN operational permissions.
+// This does not assign ADMIN role to MANAGEMENT users.
+    @Bean
+    static RoleHierarchy roleHierarchy() {
 
+        RoleHierarchyImpl hierarchy = new RoleHierarchyImpl();
+
+        hierarchy.setHierarchy(
+                "ROLE_MANAGEMENT > ROLE_ADMIN"
+        );
+
+        return hierarchy;
+    }
+
+    // Added by Shweta - 2026-11-24
+// Apply the role hierarchy to all @PreAuthorize expressions.
+    @Bean
+    static MethodSecurityExpressionHandler methodSecurityExpressionHandler(
+            RoleHierarchy roleHierarchy
+    ) {
+
+        DefaultMethodSecurityExpressionHandler expressionHandler =
+                new DefaultMethodSecurityExpressionHandler();
+
+        expressionHandler.setRoleHierarchy(roleHierarchy);
+
+        return expressionHandler;
+    }
     // =====================================
     // SECURITY FILTER CHAIN
     // =====================================
@@ -115,6 +152,11 @@ public class SecurityConfig implements WebMvcConfigurer {
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
+                )
+
+                .addFilterAfter(
+                        mustChangePasswordFilter,
+                        JwtAuthenticationFilter.class
                 )
 
                 .formLogin(form -> form.disable())

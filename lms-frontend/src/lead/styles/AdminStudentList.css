@@ -165,3 +165,61 @@
         white-space: nowrap;
     }
 }
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 25 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.student-table {
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1200px) {
+    .admin-list-container {
+        margin: 16px;
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-list-container {
+        margin: 10px 8px;
+        border-radius: 10px;
+    }
+
+    .admin-list-container h2 {
+        font-size: 20px;
+        margin-bottom: 14px;
+    }
+
+    .student-table th,
+    .student-table td {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 480px) {
+    .admin-list-container {
+        margin: 6px 4px;
+        padding: 12px;
+    }
+
+    .admin-list-container h2 {
+        font-size: 18px;
+    }
+
+    .student-search-input {
+        margin-bottom: 16px;
+    }
+
+    .student-table th,
+    .student-table td {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .view-btn1 {
+        padding: 10px 14px;
+    }
+}
