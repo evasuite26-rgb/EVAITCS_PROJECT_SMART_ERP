@@ -90,6 +90,158 @@ const selectionPct = (selected, rejected) => {
         : (Number(selected ?? 0) / decided) * 100;
 };
 
+// Changed by Srishti - 2026-12-08 - date range filter: Monthly / 3 / 6 months / Yearly with month & year picker
+// Date-range filter. Monthly / 3 Months / 6 Months are whole calendar months
+// (always from day 1), Yearly is a whole calendar year. Year and Month
+// dropdowns pick the period, so past months / years can be checked too.
+// Numbers are counted up to yesterday; days still to come show as empty.
+const RANGE_OPTIONS = [
+    { value: "MONTHLY", label: "Monthly" },
+    // Changed by Srishti Nigam | 08-Dec-2026 - "3 Months" renamed to "Quarterly", "6 Months" renamed to "Half Yearly".
+    { value: "QUARTERLY", label: "Quarterly" },
+    { value: "HALF_YEARLY", label: "Half Yearly" },
+    { value: "YEARLY", label: "Yearly" }
+];
+
+// How the daily trend is grouped so a long range does not become 250 tiny bars.
+const TREND_GROUPING = {
+    MONTHLY: "day",
+    QUARTERLY: "week",
+    HALF_YEARLY: "month",
+    YEARLY: "month"
+};
+
+// Changed by Srishti - 2026-12-08 - month / year picker (full month, Jan-Dec, past years)
+const MONTHS_IN_RANGE = { MONTHLY: 1, QUARTERLY: 3, HALF_YEARLY: 6 };
+// Changed by Srishti - 2026-12-08 - years start from 2019; the current year is picked up
+// automatically from the date, so 2027 appears by itself when 2027 starts.
+const FIRST_YEAR = 2019;
+
+const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+];
+
+const fullDate = (date) =>
+    date.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    });
+
+// The whole period that is shown in the heading: 1st of the first month to the
+// last day of the last month (30 / 31 days, 28 / 29 for Feb), or 1 Jan - 31 Dec.
+const periodSpan = (range, year, month) => {
+    if (range === "YEARLY") {
+        return { start: new Date(year, 0, 1), end: new Date(year, 11, 31) };
+    }
+
+    const length = MONTHS_IN_RANGE[range] ?? 1;
+
+    return {
+        start: new Date(year, month - 1 - (length - 1), 1),
+        end: new Date(year, month, 0)
+    };
+};
+
+const periodTitle = (range, year, month) => {
+    if (range === "YEARLY") return String(year);
+
+    const { start, end } = periodSpan(range, year, month);
+    const text = (date) =>
+        `${MONTH_NAMES[date.getMonth()].slice(0, 3)} ${date.getFullYear()}`;
+
+    return MONTHS_IN_RANGE[range] === 1
+        ? text(end)
+        : `${text(start)} – ${text(end)}`;
+};
+
+// Added by Srishti Nigam | 08-Dec-2026 - 3 Months = calendar quarters, 6 Months = half years.
+// Backend anchor is the LAST month of the period, so a quarter / half is sent as its ending month
+// (Q1 = 3, Q2 = 6, Q3 = 9, Q4 = 12 | H1 = 6, H2 = 12). No backend change needed.
+// Added by Srishti Nigam | 08-Dec-2026 - every quarter / half has its own bright FONT colour
+// (pink / purple / green / orange). Only the text is coloured, no background (tone -> .xd-tone-N in the css).
+const QUARTER_OPTIONS = [
+    { value: 3, tone: 1, fg: "#e11d8f", label: "Quarter 1 · Jan – Mar" },
+    { value: 6, tone: 2, fg: "#9333ea", label: "Quarter 2 · Apr – Jun" },
+    { value: 9, tone: 3, fg: "#16a34a", label: "Quarter 3 · Jul – Sep" },
+    { value: 12, tone: 4, fg: "#f97316", label: "Quarter 4 · Oct – Dec" }
+];
+
+// Added by Srishti Nigam | 08-Dec-2026 - Half-year options show only the months (no "Quarter 1 + 2" text).
+const HALF_OPTIONS = [
+    { value: 6, tone: 5, fg: "#9333ea", label: "Half 1 · Jan – Jun" },
+    { value: 12, tone: 6, fg: "#f97316", label: "Half 2 · Jul – Dec" }
+];
+
+// Moves a month to the end of the quarter / half it belongs to (Monthly / Yearly stay as they are).
+const snapMonth = (range, month) => {
+    if (range === "QUARTERLY") return Math.ceil(month / 3) * 3;
+    if (range === "HALF_YEARLY") return Math.ceil(month / 6) * 6;
+    return month;
+};
+
+const GROUPING_TEXT = {
+    day: "each working day",
+    week: "each week",
+    month: "each month"
+};
+
+const isoOf = (date) => {
+    const pad = (value) => String(value).padStart(2, "0");
+
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+// Changed by Srishti - 2026-12-08 - groups long ranges into weeks / months for the charts
+// Sums the daily trend points into days / weeks (Mon-Sun) / months.
+const groupTrend = (days, grouping) => {
+    const buckets = new Map();
+
+    (days ?? []).forEach((day) => {
+        const date = new Date(`${day.date}T00:00:00`);
+        let key = day.date;
+        let label = shortDate(day.date);
+        let title = label;
+
+        if (grouping === "week") {
+            const monday = new Date(date);
+            monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+            key = isoOf(monday);
+            label = shortDate(key);
+            title = `Week of ${label}`;
+        } else if (grouping === "month") {
+            key = day.date.slice(0, 7);
+            label = date.toLocaleDateString("en-IN", {
+                month: "short",
+                year: "2-digit"
+            });
+            title = date.toLocaleDateString("en-IN", {
+                month: "long",
+                year: "numeric"
+            });
+        }
+
+        if (!buckets.has(key)) {
+            buckets.set(key, {
+                label,
+                title,
+                recorded: 0,
+                present: 0,
+                applications: 0
+            });
+        }
+
+        const bucket = buckets.get(key);
+
+        bucket.recorded += Number(day.attendanceRecords ?? 0);
+        bucket.present += Number(day.presentAttendanceRecords ?? 0);
+        bucket.applications += Number(day.applicationsReceived ?? 0);
+    });
+
+    return [...buckets.values()];
+};
+
 const SECTIONS = [
     { id: "xd-finance", theme: "finance", label: "Finance" },
     { id: "xd-sales", theme: "sales", label: "Sales" },
@@ -768,6 +920,16 @@ export default function ExecutiveManagementDashboardPage() {
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    // Changed by Srishti - 2026-12-08 - date range + month / year picker state
+    const [range, setRange] = useState("MONTHLY");
+    // Starts on the current month, shown as the full month (1st - 30th / 31st)
+    const [year, setYear] = useState(() => new Date().getFullYear());
+    const [month, setMonth] = useState(() => new Date().getMonth() + 1);
+
+    // e.g. "MONTHLY:2026-12" or "YEARLY:2025" - sent to the backend as ?range=
+    const rangeKey = range === "YEARLY"
+        ? `YEARLY:${year}`
+        : `${range}:${year}-${String(month).padStart(2, "0")}`;
 
     // { type: "...", payload?: ... }
     const [modal, setModal] = useState(null);
@@ -782,13 +944,14 @@ export default function ExecutiveManagementDashboardPage() {
             setError("");
 
             const results = await Promise.allSettled([
-                managementService.getDashboard(),
-                managementService.getActivityTrend(),
-                managementService.getCandidateLearningDashboard(),
-                managementService.getEmployeeOverview(),
-                managementService.getCurrent15WorkingDayCandidateAnalytics(),
-                managementService.getLeadOverview(),
-                managementService.getSalesPerformance()
+                // Changed by Srishti - 2026-12-08 - selected period is sent to every report
+                managementService.getDashboard(rangeKey),
+                managementService.getActivityTrend(rangeKey),
+                managementService.getCandidateLearningDashboard(rangeKey),
+                managementService.getEmployeeOverview(rangeKey),
+                managementService.getCurrent15WorkingDayCandidateAnalytics(rangeKey),
+                managementService.getLeadOverview(rangeKey),
+                managementService.getSalesPerformance(rangeKey)
             ]);
 
             if (!active) return;
@@ -836,7 +999,7 @@ export default function ExecutiveManagementDashboardPage() {
         return () => {
             active = false;
         };
-    }, []);
+    }, [rangeKey]);
 
     /* ----------------------------- derived data ----------------------------- */
 
@@ -1004,31 +1167,65 @@ export default function ExecutiveManagementDashboardPage() {
         return bars.map((bar) => ({ ...bar, dark: bar.value === best && best > 0 }));
     }, [learning]);
 
-    // Every working day of the period is plotted. A day with no attendance
-    // marked (no class) shows an empty bar instead of a misleading 0%.
-    const attendanceBars = (trend?.days ?? []).map((day) => {
-        const recorded = Number(day.attendanceRecords ?? 0);
+    // Changed by Srishti - 2026-12-08 - charts grouped by day / week / month
+    // Monthly = one bar per working day, 3 Months = per week, 6 Months / Yearly =
+    // per month. A bar with no attendance marked (no class) is shown empty
+    // instead of a misleading 0%.
+    const grouping = TREND_GROUPING[range] ?? "day";
 
-        if (recorded === 0) {
+    const trendBuckets = useMemo(() => {
+        const buckets = groupTrend(trend?.days, grouping);
+
+        // Monthly view: working days that are still to come are added as empty
+        // bars, so the chart always covers the whole month (up to 30 / 31 days).
+        if (grouping === "day" && trend?.days?.length) {
+            const { end } = periodSpan(range, year, month);
+            const todayIso = isoOf(new Date());
+            const cursor = new Date();
+
+            cursor.setHours(0, 0, 0, 0);
+
+            for (; cursor <= end; cursor.setDate(cursor.getDate() + 1)) {
+                const iso = isoOf(cursor);
+                const weekday = cursor.getDay();
+
+                if (iso >= todayIso && weekday !== 0 && weekday !== 6) {
+                    buckets.push({
+                        label: shortDate(iso),
+                        title: shortDate(iso),
+                        recorded: 0,
+                        present: 0,
+                        applications: 0,
+                        upcoming: true
+                    });
+                }
+            }
+        }
+
+        return buckets;
+    }, [trend, grouping, range, year, month]);
+
+    const attendanceBars = trendBuckets.map((bucket) => {
+        if (bucket.recorded === 0) {
             return {
-                label: shortDate(day.date),
+                label: bucket.label,
                 value: 0,
                 empty: true,
-                tooltip: `${shortDate(day.date)}: no attendance marked`
+                tooltip: `${bucket.title}: ${bucket.upcoming ? "upcoming" : "no attendance marked"}`
             };
         }
 
         return {
-            label: shortDate(day.date),
-            value: (Number(day.presentAttendanceRecords ?? 0) / recorded) * 100,
-            tooltip: `${shortDate(day.date)}: ${number(day.presentAttendanceRecords)} present of ${number(recorded)}`
+            label: bucket.label,
+            value: (bucket.present / bucket.recorded) * 100,
+            tooltip: `${bucket.title}: ${number(bucket.present)} present of ${number(bucket.recorded)}`
         };
     });
 
-    const applicationBars = (trend?.days ?? []).map((day) => ({
-        label: shortDate(day.date),
-        value: Number(day.applicationsReceived ?? 0),
-        tooltip: `${shortDate(day.date)}: ${number(day.applicationsReceived)} applications`
+    const applicationBars = trendBuckets.map((bucket) => ({
+        label: bucket.label,
+        value: bucket.applications,
+        tooltip: `${bucket.title}: ${number(bucket.applications)} applications`
     }));
 
     const enrollmentBars = Object.entries(analytics?.enrollmentStageDistribution ?? {})
@@ -1219,9 +1416,59 @@ export default function ExecutiveManagementDashboardPage() {
         if (flag.section) scrollTo(flag.section);
     };
 
-    const periodLabel = dashboard?.fromDate
-        ? `${formatDate(dashboard.fromDate)} — ${formatDate(dashboard.toDate)}`
-        : "—";
+    // Changed by Srishti - 2026-12-08 - month / year picker
+    const anchorLabel = periodTitle(range, year, month);
+
+    const span = periodSpan(range, year, month);
+
+    // Full month / year in the heading, even while the month is still running.
+    const periodLabel = `${fullDate(span.start)} — ${fullDate(span.end)}`;
+
+    // Set only while the selected period is not over yet.
+    const dataTill = dashboard?.toDate && dashboard.toDate < isoOf(span.end)
+        ? formatDate(dashboard.toDate)
+        : null;
+
+    const now = new Date();
+
+    const yearOptions = Array.from(
+        { length: Math.max(1, now.getFullYear() - FIRST_YEAR + 1) },
+        (_, index) => FIRST_YEAR + index
+    );
+
+    // Added by Srishti Nigam | 08-Dec-2026 - true for 3 / 6 Months (quarter / half-year picker instead of month).
+    const isMultiMonth = range === "QUARTERLY" || range === "HALF_YEARLY";
+    const periodOptions = range === "QUARTERLY" ? QUARTER_OPTIONS : HALF_OPTIONS;
+
+    // Added by Srishti Nigam | 08-Dec-2026 - switching to 3 / 6 Months snaps the month to its quarter / half
+    // (e.g. Dec -> Q4), switching back to Monthly never lands on a month that has not started yet.
+    const changeRange = (value) => {
+        let nextMonth = snapMonth(value, month);
+
+        if (
+            value === "MONTHLY"
+            && year === now.getFullYear()
+            && nextMonth > now.getMonth() + 1
+        ) {
+            nextMonth = now.getMonth() + 1;
+        }
+
+        setRange(value);
+        setMonth(nextMonth);
+    };
+
+    const changeYear = (value) => {
+        const next = Number(value);
+
+        setYear(next);
+
+        // A month / quarter / half that has not started yet cannot be picked in the current year.
+        const length = MONTHS_IN_RANGE[range] ?? 1;
+
+        if (next === now.getFullYear() && month - length + 1 > now.getMonth() + 1) {
+            setMonth(snapMonth(range, now.getMonth() + 1));
+        }
+    };
 
     const exportCsv = () => {
         const rows = [];
@@ -1333,7 +1580,7 @@ export default function ExecutiveManagementDashboardPage() {
                     <DetailModal
                         eyebrow="Employee attendance"
                         title="Attendance of every employee"
-                        summary={`Latest ${employees?.workingDays ?? 15} completed working days`}
+                        summary={`${anchorLabel} · ${employees?.workingDays ?? dashboard?.workingDays ?? 0} completed working days`}
                         onClose={closeModal}
                     >
                         <EmployeeAttendanceBody overview={employees} />
@@ -1441,17 +1688,109 @@ export default function ExecutiveManagementDashboardPage() {
                 <div>
 
                     <h1>Executive Dashboard</h1>
+                    {/* Changed by Srishti - 2026-12-08 - heading shows the selected month / year */}
                     <p>
-                        Reporting period {periodLabel} · latest{" "}
-                        {dashboard?.workingDays ?? 15} completed working days
+                        Reporting period {periodLabel} ·{" "}
+                        {loading ? "…" : (dashboard?.workingDays ?? 0)} completed working days
+                        {dataTill && ` · data up to ${dataTill}`}
                     </p>
                 </div>
 
                 <div className="xd-actions">
+                    {/* Changed by Srishti - 2026-12-08 - Date range is now a dropdown */}
                     <div className="xd-range">
-                        <span>Date range</span>
-                        <div>Last {dashboard?.workingDays ?? 15} working days</div>
+                        <label htmlFor="xd-range-select">Date range</label>
+                        <select
+                            id="xd-range-select"
+                            value={range}
+                            disabled={loading}
+                            onChange={(event) => changeRange(event.target.value)}
+                        >
+                            {RANGE_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
                     </div>
+
+                    {/* Changed by Srishti - 2026-12-08 - new Year dropdown */}
+                    <div className="xd-range">
+                        <label htmlFor="xd-year-select">Year</label>
+                        <select
+                            id="xd-year-select"
+                            value={year}
+                            disabled={loading}
+                            onChange={(event) => changeYear(event.target.value)}
+                        >
+                            {yearOptions.map((value) => (
+                                <option key={value} value={value}>
+                                    {value}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    {/* Changed by Srishti - 2026-12-08 - new Month dropdown, 12 months (not for Yearly) */}
+                    {/* Changed by Srishti Nigam | 08-Dec-2026 - Month dropdown is greyed out / disabled for 3 and 6 Months. */}
+                    {range !== "YEARLY" && (
+                        <div className={`xd-range ${isMultiMonth ? "xd-range-off" : ""}`}>
+                            <label htmlFor="xd-month-select">
+                                Month
+                            </label>
+                            <select
+                                id="xd-month-select"
+                                value={month}
+                                disabled={loading || isMultiMonth}
+                                title={isMultiMonth ? "Use the Quarter / Half year dropdown for this range" : undefined}
+                                onChange={(event) => setMonth(Number(event.target.value))}
+                            >
+                                {MONTH_NAMES.map((name, index) => (
+                                    <option
+                                        key={name}
+                                        value={index + 1}
+                                        disabled={
+                                            year === now.getFullYear()
+                                            && index > now.getMonth()
+                                        }
+                                    >
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+
+                    {/* Added by Srishti Nigam | 08-Dec-2026 - 3 Months -> Q1-Q4, 6 Months -> H1 / H2.
+                        Quarter / half that has not started yet is disabled in the current year. */}
+                    {isMultiMonth && (
+                        <div className="xd-range">
+                            <label htmlFor="xd-quarter-select">
+                                {range === "QUARTERLY" ? "Quarter" : "Half year"}
+                            </label>
+                            <select
+                                id="xd-quarter-select"
+                                className={`xd-quarter-select xd-tone-${(periodOptions.find((option) => option.value === month) ?? periodOptions[0]).tone}`}
+                                value={month}
+                                disabled={loading}
+                                onChange={(event) => setMonth(Number(event.target.value))}
+                            >
+                                {periodOptions.map((option) => (
+                                    <option
+                                        key={option.value}
+                                        value={option.value}
+                                        style={{ color: option.fg, fontWeight: 700 }}
+                                        disabled={
+                                            year === now.getFullYear()
+                                            && option.value - (MONTHS_IN_RANGE[range] ?? 1) + 1 > now.getMonth() + 1
+                                        }
+                                    >
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
 
                 </div>
             </header>
@@ -1803,7 +2142,8 @@ export default function ExecutiveManagementDashboardPage() {
                 </div>
 
                 <div className="xd-grid xd-grid-split">
-                    <Card title="Daily Candidate Attendance" meta="% present on each working day · — = attendance not marked">
+                    {/* Changed by Srishti - 2026-12-08 - title follows the grouping (day / week / month) */}
+                    <Card title={`${grouping === "day" ? "Daily" : grouping === "week" ? "Weekly" : "Monthly"} Candidate Attendance`} meta={`% present in ${GROUPING_TEXT[grouping]} · — = attendance not marked`}>
                         <VBars
                             data={attendanceBars}
                             max={100}
@@ -1938,7 +2278,8 @@ export default function ExecutiveManagementDashboardPage() {
                         />
                     </Card>
 
-                    <Card title="Applications per Day" meta="Applications received">
+                    {/* Changed by Srishti - 2026-12-08 - title follows the grouping (day / week / month) */}
+                    <Card title={`Applications per ${grouping === "day" ? "Day" : grouping === "week" ? "Week" : "Month"}`} meta="Applications received">
                         <VBars
                             data={applicationBars}
                             height={130}

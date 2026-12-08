@@ -45,12 +45,14 @@ public class ExecutiveDashboardServiceImpl implements ExecutiveDashboardService 
     private final CurrentUserService currentUserService;
 
     @Override
-    public ExecutiveOverviewResponse getDashboard() {
+    // Changed by Srishti - 2026-12-08 - date range filter
+    public ExecutiveOverviewResponse getDashboard(String range) {
 
         requireManagementAccess();
 
+        // Changed by Srishti - 2026-12-08 - period comes from the selected range
         ManagementWorkingPeriod period =
-                workingDayService.getLatestWorkingPeriod(15);
+                workingDayService.resolvePeriod(range);
 
         Map<String, Long> candidatesByStage =
                 new LinkedHashMap<>();
@@ -116,7 +118,8 @@ public class ExecutiveDashboardServiceImpl implements ExecutiveDashboardService 
         return new ExecutiveOverviewResponse(
                 period.startDate(),
                 period.endDate(),
-                15,
+                // Changed by Srishti - 2026-12-08 - working days of the selected period
+                workingDayService.countPeriodWorkingDays(period),
 
                 employeeRepository.countByEmployeeStatus_StatusName(
                         "ACTIVE"
@@ -137,12 +140,14 @@ public class ExecutiveDashboardServiceImpl implements ExecutiveDashboardService 
     }
 
     @Override
-    public ExecutiveActivityTrendResponse getPerformanceTrend() {
+    // Changed by Srishti - 2026-12-08 - date range filter
+    public ExecutiveActivityTrendResponse getPerformanceTrend(String range) {
 
         requireManagementAccess();
 
+        // Changed by Srishti - 2026-12-08 - period comes from the selected range
         ManagementWorkingPeriod period =
-                workingDayService.getLatestWorkingPeriod(15);
+                workingDayService.resolvePeriod(range);
 
         List<ExecutiveActivityTrendPoint> dailyPoints =
                 period.startDate()

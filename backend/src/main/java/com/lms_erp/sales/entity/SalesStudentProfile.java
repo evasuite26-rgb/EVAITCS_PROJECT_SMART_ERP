@@ -80,6 +80,8 @@ public class SalesStudentProfile {
     )
     private PersonDocument salesResumeDocument;
 
+
+
     @Column(
             name = "created_at",
             insertable = false,

@@ -189,8 +189,8 @@ export default function StudentMyForm({ initialPolicies = [] }) {
   const autoSaveTimerRef = useRef(null);
   const isInitialLoadRef = useRef(true);
   const [policyPreview, setPolicyPreview] = useState(initialPolicies);
-const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
-const [isSubmittingConsent, setIsSubmittingConsent] = useState(false);
+  const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
+  const [isSubmittingConsent, setIsSubmittingConsent] = useState(false);
 
   useEffect(() => {
     const initData = async () => {
@@ -1446,48 +1446,48 @@ const [isSubmittingConsent, setIsSubmittingConsent] = useState(false);
 
     if (step === 7) {
 
-      // const documents = formData?.documents || [];
+      const documents = formData?.documents || [];
 
-      // const isUploaded = (doc) =>
-      //     Boolean(doc?.file || doc?.personDocumentId);
+      const isUploaded = (doc) =>
+          Boolean(doc?.file || doc?.personDocumentId);
 
-      // const hasDocument = (type) =>
-      //     documents.some(
-      //         (doc) =>
-      //             String(doc?.documentType || "").toUpperCase() === type &&
-      //             isUploaded(doc)
-      //     );
+      const hasDocument = (type) =>
+          documents.some(
+              (doc) =>
+                  String(doc?.documentType || "").toUpperCase() === type &&
+                  isUploaded(doc)
+          );
 
-      // const hasResume = hasDocument("RESUME");
-      // const hasPassport = hasDocument("ID_PASSPORT");
-      // const hasGovernmentId = hasDocument("ID_GOVERNMENT_ID");
+      const hasResume = hasDocument("RESUME");
+      const hasPassport = hasDocument("ID_PASSPORT");
+      const hasGovernmentId = hasDocument("ID_GOVERNMENT_ID");
 
-      // const hasDrivingFront =
-      //     hasDocument("ID_DRIVING_LICENSE_FRONT");
+      const hasDrivingFront =
+          hasDocument("ID_DRIVING_LICENSE_FRONT");
 
-      // const hasDrivingBack =
-      //     hasDocument("ID_DRIVING_LICENSE_BACK");
+      const hasDrivingBack =
+          hasDocument("ID_DRIVING_LICENSE_BACK");
 
-      // if (!hasResume) {
-      //     validationErrors.documents =
-      //         "Resume is mandatory. Please upload your Resume.";
+      if (!hasResume) {
+        validationErrors.documents =
+            "Resume is mandatory. Please upload your Resume.";
 
-      // } else if (hasDrivingFront && !hasDrivingBack) {
-      //     validationErrors.documents =
-      //         "Please upload the Back Image of your Driving License.";
+      } else if (hasDrivingFront && !hasDrivingBack) {
+        validationErrors.documents =
+            "Please upload the Back Image of your Driving License.";
 
-      // } else if (hasDrivingBack && !hasDrivingFront) {
-      //     validationErrors.documents =
-      //         "Please upload the Front Image of your Driving License.";
+      } else if (hasDrivingBack && !hasDrivingFront) {
+        validationErrors.documents =
+            "Please upload the Front Image of your Driving License.";
 
-      // } else if (
-      //     !hasPassport &&
-      //     !hasGovernmentId &&
-      //     !(hasDrivingFront && hasDrivingBack)
-      // ) {
-      //     validationErrors.documents =
-      //         "ID Proof is mandatory. Please upload your ID Proof.";
-      // }
+      } else if (
+          !hasPassport &&
+          !hasGovernmentId &&
+          !(hasDrivingFront && hasDrivingBack)
+      ) {
+        validationErrors.documents =
+            "ID Proof is mandatory. Please upload your ID Proof.";
+      }
     }
 
 
@@ -1822,160 +1822,160 @@ const [isSubmittingConsent, setIsSubmittingConsent] = useState(false);
     }
   };
 
-const handleSubmit = async (e) => {
+  const handleSubmit = async (e) => {
 
     if (e) e.preventDefault();
 
     // The policy review screen must supply both snapshots.
     if (!Array.isArray(initialPolicies) || initialPolicies.length !== 2) {
 
-        showToast(
-            "Required policy documents are unavailable. Please restart the application.",
-            "error",
-            "Policy Review Required"
-        );
+      showToast(
+          "Required policy documents are unavailable. Please restart the application.",
+          "error",
+          "Policy Review Required"
+      );
 
-        return;
+      return;
     }
 
     // Validate all eight application sections.
     for (let i = 1; i <= 8; i++) {
 
-        const validationErrors = validate(i);
+      const validationErrors = validate(i);
 
-        if (Object.keys(validationErrors).length > 0) {
+      if (Object.keys(validationErrors).length > 0) {
 
-            setErrors(validationErrors);
-            setCurrentStep(i);
-            scrollToFirstError();
+        setErrors(validationErrors);
+        setCurrentStep(i);
+        scrollToFirstError();
 
-            return;
-        }
+        return;
+      }
     }
 
     try {
 
-        // Save the latest draft before opening final consent.
-        await saveApplicationData(8);
+      // Save the latest draft before opening final consent.
+      await saveApplicationData(8);
 
-        setPolicyPreview(initialPolicies);
-        setIsPolicyModalOpen(true);
+      setPolicyPreview(initialPolicies);
+      setIsPolicyModalOpen(true);
 
     } catch (error) {
 
-        console.error("Application draft save failed:", error);
+      console.error("Application draft save failed:", error);
 
-        showToast(
-            getApiErrorMessage(
-                error,
-                "Unable to save your application. Please try again."
-            ),
-            "error",
-            "Draft Save Failed"
-        );
+      showToast(
+          getApiErrorMessage(
+              error,
+              "Unable to save your application. Please try again."
+          ),
+          "error",
+          "Draft Save Failed"
+      );
     }
-};
+  };
 
-const confirmPolicyConsent = async () => {
+  const confirmPolicyConsent = async () => {
 
     if (isSubmittingConsent) return;
 
     if (!Array.isArray(policyPreview) || policyPreview.length !== 2) {
-        showToast(
-            "Both policy documents are required.",
-            "error",
-            "Consent Required"
-        );
-        return;
+      showToast(
+          "Both policy documents are required.",
+          "error",
+          "Consent Required"
+      );
+      return;
     }
 
     try {
 
-        setIsSubmittingConsent(true);
+      setIsSubmittingConsent(true);
 
-        const policyAcceptances = policyPreview.map(policy => ({
-            policyVersionId: policy.policyVersionId,
-            contentSha256: policy.contentSha256
-        }));
+      const policyAcceptances = policyPreview.map(policy => ({
+        policyVersionId: policy.policyVersionId,
+        contentSha256: policy.contentSha256
+      }));
 
-        await studentPolicyService.submitWithConsent(
-            policyAcceptances
-        );
+      await studentPolicyService.submitWithConsent(
+          policyAcceptances
+      );
 
-        setIsPolicyModalOpen(false);
-        setIsDirty(false);
-        setIsSubmitted(true);
+      setIsPolicyModalOpen(false);
+      setIsDirty(false);
+      setIsSubmitted(true);
 
-        showToast(
-            "Your application has been submitted successfully.",
-            "success",
-            "Application Submitted"
-        );
+      showToast(
+          "Your application has been submitted successfully.",
+          "success",
+          "Application Submitted"
+      );
 
-        await fetchApplication();
+      await fetchApplication();
 
     } catch (error) {
 
-        console.error("Final submission failed:", error);
+      console.error("Final submission failed:", error);
 
-        // The active policy may have changed after the preview.
-        if (error.response?.status === 409) {
+      // The active policy may have changed after the preview.
+      if (error.response?.status === 409) {
 
-            try {
+        try {
 
-                const latestResponse =
-                    await studentPolicyService.getActivePolicies();
+          const latestResponse =
+              await studentPolicyService.getActivePolicies();
 
-                const latestPolicies =
-                    latestResponse.data?.policies ||
-                    latestResponse.data;
+          const latestPolicies =
+              latestResponse.data?.policies ||
+              latestResponse.data;
 
-                if (
-                    Array.isArray(latestPolicies) &&
-                    latestPolicies.length === 2
-                ) {
+          if (
+              Array.isArray(latestPolicies) &&
+              latestPolicies.length === 2
+          ) {
 
-                    setPolicyPreview(latestPolicies);
-
-                    showToast(
-                        "A policy has been updated. Please review the latest policy versions before submitting.",
-                        "warning",
-                        "Policy Updated"
-                    );
-
-                }
-
-            } catch (refreshError) {
-
-                console.error(
-                    "Latest policy refresh failed:",
-                    refreshError
-                );
-
-                showToast(
-                    "Unable to refresh the latest policies. Please try again.",
-                    "error",
-                    "Policy Refresh Failed"
-                );
-            }
-
-        } else {
+            setPolicyPreview(latestPolicies);
 
             showToast(
-                getApiErrorMessage(
-                    error,
-                    "Unable to submit your application."
-                ),
-                "error",
-                "Submission Failed"
+                "A policy has been updated. Please review the latest policy versions before submitting.",
+                "warning",
+                "Policy Updated"
             );
+
+          }
+
+        } catch (refreshError) {
+
+          console.error(
+              "Latest policy refresh failed:",
+              refreshError
+          );
+
+          showToast(
+              "Unable to refresh the latest policies. Please try again.",
+              "error",
+              "Policy Refresh Failed"
+          );
         }
+
+      } else {
+
+        showToast(
+            getApiErrorMessage(
+                error,
+                "Unable to submit your application."
+            ),
+            "error",
+            "Submission Failed"
+        );
+      }
 
     } finally {
 
-        setIsSubmittingConsent(false);
+      setIsSubmittingConsent(false);
     }
-};
+  };
 
   if (!student) return <h2>Loading...</h2>;
 
@@ -2028,7 +2028,7 @@ const confirmPolicyConsent = async () => {
                     formData={formData}
                     genders={genders}
                     nationalities={nationalities}
-                       policies={policyPreview}
+                    policies={policyPreview}
                     setCurrentStep={setCurrentStep}
                     status={
                         application?.applicationStage?.applicationStageName ||
@@ -2039,39 +2039,39 @@ const confirmPolicyConsent = async () => {
                     isSubmitted={isSubmitted}
                 />
             )}
-          
-           
+
+
             {!isSubmitted && (
                 <div className="wizard-buttons" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", marginTop: "30px", gap: "15px" }}>
                   <button type="button" disabled={currentStep === 1} onClick={previousStep}>← Previous</button>
                   {currentStep < steps.length && <button type="button" onClick={nextStep}>Next →</button>}
-                 {currentStep === steps.length && (
-    <button
-        type="submit"
-        disabled={isSavingDraft}
-        style={{
-          padding: "12px 25px",
-          border: "none",
-          borderRadius: "9px",
-          background: !isSavingDraft ? "#2457a7" : "#94a3b8",
-          color: "#ffffff",
-          fontSize: "14px",
-          fontWeight: 700,
-          cursor: !isSavingDraft ? "pointer" : "not-allowed",
-          boxShadow: !isSavingDraft
-              ? "0 4px 10px rgba(36, 87, 167, 0.18)"
-              : "none",
-          transition: "all 0.2s ease"
-        }}
-    >
-      {isSavingDraft ? "Saving..." : "Submit Application"}
-    </button>
-)}
-                
+                  {currentStep === steps.length && (
+                      <button
+                          type="submit"
+                          disabled={isSavingDraft}
+                          style={{
+                            padding: "12px 25px",
+                            border: "none",
+                            borderRadius: "9px",
+                            background: !isSavingDraft ? "#2457a7" : "#94a3b8",
+                            color: "#ffffff",
+                            fontSize: "14px",
+                            fontWeight: 700,
+                            cursor: !isSavingDraft ? "pointer" : "not-allowed",
+                            boxShadow: !isSavingDraft
+                                ? "0 4px 10px rgba(36, 87, 167, 0.18)"
+                                : "none",
+                            transition: "all 0.2s ease"
+                          }}
+                      >
+                        {isSavingDraft ? "Saving..." : "Submit Application"}
+                      </button>
+                  )}
+
                 </div>
             )}
           </form>
-    
+
 
           {isPolicyModalOpen && (
               <FinalPolicyConsentModal
@@ -2090,7 +2090,7 @@ const confirmPolicyConsent = async () => {
           )}
         </div>
       </StudentLayout>
-       
+
   );
 }
 

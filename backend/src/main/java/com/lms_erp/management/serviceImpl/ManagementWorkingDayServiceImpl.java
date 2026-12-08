@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.Set;
@@ -191,5 +192,112 @@ public class ManagementWorkingDayServiceImpl implements ManagementWorkingDayServ
                 startDate,
                 endDate
         );
+    }
+
+    // Changed by Srishti - 2026-12-08 - new: whole months / whole years, past periods allowed
+    // Dashboard date-range filter.
+    //   range = MONTHLY | QUARTERLY | HALF_YEARLY | YEARLY, optionally with an
+    //   anchor after a colon:  MONTHLY:2026-11   QUARTERLY:2026-11   YEARLY:2025
+    //
+    //   MONTHLY / QUARTERLY / HALF_YEARLY: the anchor is the LAST month of the
+    //     period (1, 3 or 6 whole calendar months, always starting on day 1).
+    //     No anchor = the last completed month.
+    //   YEARLY: the anchor is a calendar year (1 Jan - 31 Dec). No anchor = this year.
+    //
+    // A period never ends after yesterday, so the current month / year is
+    // "so far". A missing / unknown range keeps the old "latest 15 working days".
+    @Override
+    public ManagementWorkingPeriod resolvePeriod(String range) {
+
+        if (range == null || range.isBlank()) {
+            return getLatestWorkingPeriod(15);
+        }
+
+        String[] parts = range.trim().split(":", 2);
+        String type = parts[0].trim().toUpperCase();
+        String anchor = parts.length > 1 ? parts[1].trim() : "";
+
+        LocalDate yesterday = LocalDate.now(ZoneOffset.UTC).minusDays(1);
+        YearMonth lastCompleted = YearMonth.from(yesterday).minusMonths(
+                yesterday.equals(YearMonth.from(yesterday).atEndOfMonth()) ? 0 : 1
+        );
+
+        LocalDate startDate;
+        LocalDate endDate;
+
+        if ("YEARLY".equals(type)) {
+
+            int year = yesterday.getYear();
+
+            try {
+                if (!anchor.isEmpty()) {
+                    year = Integer.parseInt(anchor);
+                }
+            } catch (NumberFormatException ignored) {
+                year = yesterday.getYear();
+            }
+
+            if (year > yesterday.getYear()) {
+                year = yesterday.getYear();
+            }
+
+            startDate = LocalDate.of(year, 1, 1);
+            endDate = LocalDate.of(year, 12, 31);
+
+        } else {
+
+            int months = monthsFor(type);
+
+            if (months == 0) {
+                return getLatestWorkingPeriod(15);
+            }
+
+            YearMonth last = lastCompleted;
+
+            try {
+                if (!anchor.isEmpty()) {
+                    last = YearMonth.parse(anchor);
+                }
+            } catch (java.time.format.DateTimeParseException ignored) {
+                last = lastCompleted;
+            }
+
+            if (last.isAfter(YearMonth.from(yesterday))) {
+                last = YearMonth.from(yesterday);
+            }
+
+            startDate = last.minusMonths(months - 1L).atDay(1);
+            endDate = last.atEndOfMonth();
+        }
+
+        if (endDate.isAfter(yesterday)) {
+            endDate = yesterday;
+        }
+
+        return new ManagementWorkingPeriod(startDate, endDate);
+    }
+
+    @Override
+    public int countPeriodWorkingDays(ManagementWorkingPeriod period) {
+
+        return (int) countWorkingDays(
+                period.startDate(),
+                period.endDate()
+        );
+    }
+
+    // Changed by Srishti - 2026-12-08 - helper for resolvePeriod
+    private int monthsFor(String range) {
+
+        if (range == null) {
+            return 0;
+        }
+
+        switch (range.trim().toUpperCase()) {
+            case "MONTHLY":     return 1;
+            case "QUARTERLY":   return 3;
+            case "HALF_YEARLY": return 6;
+            default:            return 0;
+        }
     }
 }

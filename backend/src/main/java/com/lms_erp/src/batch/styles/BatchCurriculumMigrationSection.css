@@ -1,0 +1,342 @@
+/* ==========================================================================
+   BATCH CURRICULUM MIGRATION SECTION
+   ========================================================================== */
+
+.curriculum-migration-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02);
+    box-sizing: border-box;
+}
+
+.curriculum-migration-card > p {
+    margin: 8px 0 0;
+    font-size: 13.5px;
+    color: #64748b;
+}
+
+/* ==========================================================================
+   HEADER & ADMIN BADGE
+   ========================================================================== */
+
+.curriculum-migration-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.curriculum-migration-heading h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #0f172a;
+    letter-spacing: -0.1px;
+}
+
+.curriculum-migration-heading p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+.curriculum-admin-tag {
+    flex-shrink: 0;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #dbeafe;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+/* ==========================================================================
+   CURRENT VERSION BANNER & NOTICE
+   ========================================================================== */
+
+.curriculum-current-version {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3.5px solid #2563eb;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+}
+
+.curriculum-current-version > span:first-child {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    width: 100%;
+}
+
+.curriculum-current-version strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.curriculum-current-version > span:last-child {
+    font-size: 12.5px;
+    color: #475569;
+    font-weight: 500;
+}
+
+.curriculum-migration-notice {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* ==========================================================================
+   ALERTS (ERROR & SUCCESS)
+   ========================================================================== */
+
+.curriculum-migration-error {
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.curriculum-migration-success {
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   FORM CONTROLS
+   ========================================================================== */
+
+.curriculum-migration-card form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 12px 14px;
+}
+
+.curriculum-migration-card form label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 6px;
+}
+
+/* Label + input/select pairing via grid placement */
+.curriculum-migration-card form > label[for^="target-curriculum-"] {
+    grid-column: 1;
+    grid-row: 1;
+    margin-bottom: 0;
+}
+
+.curriculum-migration-card form > select {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 500;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.curriculum-migration-card form > label[for^="effective-date-"] {
+    grid-column: 2;
+    grid-row: 1;
+    margin-bottom: 0;
+}
+
+.curriculum-migration-card form > input[type="date"] {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8.5px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 500;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.curriculum-migration-card form > select:focus,
+.curriculum-migration-card form > input[type="date"]:focus {
+    border-color: #2563eb;
+}
+
+.curriculum-migration-card form > select:disabled,
+.curriculum-migration-card form > input[type="date"]:disabled {
+    background: #f8fafc;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.curriculum-migration-card form > button[type="submit"] {
+    grid-column: 3;
+    grid-row: 2;
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #ffffff;
+    padding: 9.5px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.15);
+    transition: all 0.2s ease;
+}
+
+.curriculum-migration-card form > button[type="submit"]:hover:not(:disabled) {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+}
+
+.curriculum-migration-card form > button[type="submit"]:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* ==========================================================================
+   FOOTNOTE
+   ========================================================================== */
+
+.curriculum-migration-footnote {
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+/* ==========================================================================
+   RESPONSIVE VIEWPORT ADAPTATIONS
+   ========================================================================== */
+
+@media (max-width: 900px) {
+    .curriculum-migration-card form {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .curriculum-migration-card form > label[for^="target-curriculum-"],
+    .curriculum-migration-card form > select,
+    .curriculum-migration-card form > label[for^="effective-date-"],
+    .curriculum-migration-card form > input[type="date"],
+    .curriculum-migration-card form > button[type="submit"] {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    .curriculum-migration-card form > label[for^="effective-date-"] {
+        margin-top: 6px;
+    }
+
+    .curriculum-migration-card form > button[type="submit"] {
+        margin-top: 6px;
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .curriculum-migration-card {
+        padding: 16px;
+    }
+
+    .curriculum-migration-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.curriculum-migration-card {
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+@media (max-width: 1100px) {
+    .curriculum-migration-card form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .curriculum-migration-card form > button[type="submit"] {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 768px) {
+    .curriculum-migration-heading {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .curriculum-current-version {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+}
+
+@media (max-width: 480px) {
+    .curriculum-migration-card {
+        padding: 14px;
+    }
+
+    .curriculum-migration-card form > button[type="submit"] {
+        width: 100%;
+    }
+
+    .curriculum-migration-heading h2 {
+        font-size: 16px;
+    }
+}

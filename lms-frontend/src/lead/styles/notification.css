@@ -1393,3 +1393,92 @@
     color: #ffffff;
 }
 
+
+/* ==========================================================================
+   Collapsible sections (colourful blocks)
+   Colours: blue, green, purple, pink
+   ========================================================================== */
+.notification-section {
+    --acc: #3b82f6;
+    --acc-soft: #eff6ff;
+    --acc-border: #dbeafe;
+    gap: 0 !important;
+}
+.notification-section:has(.accent-green)  { --acc: #10b981; --acc-soft: #ecfdf5; --acc-border: #d1fae5; }
+.notification-section:has(.accent-orange) { --acc: #8b5cf6; --acc-soft: #f5f3ff; --acc-border: #ede9fe; }
+.notification-section:has(.accent-red)    { --acc: #ec4899; --acc-soft: #fdf2f8; --acc-border: #fce7f3; }
+.notification-section:has(.accent-blue)   { --acc: #3b82f6; --acc-soft: #eff6ff; --acc-border: #dbeafe; }
+
+.notification-section .section-header-toggle {
+    cursor: pointer !important;
+    user-select: none;
+    gap: 10px !important;
+    padding: 11px 16px !important;
+    border: 1px solid var(--acc-border) !important;
+    border-left: 4px solid var(--acc) !important;
+    border-radius: 10px !important;
+    background: var(--acc-soft) !important;
+    box-shadow: none !important;
+    transition: box-shadow 0.15s ease !important;
+}
+.notification-section .section-header-toggle:hover {
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08) !important;
+}
+.notification-section .section-header-toggle:focus-visible {
+    outline: 2px solid var(--acc) !important;
+    outline-offset: 2px !important;
+}
+
+.notification-section .section-header-toggle .section-title {
+    flex: 1 !important;
+    gap: 10px !important;
+}
+.notification-section .section-header-toggle .status-dot {
+    width: 8px !important;
+    height: 8px !important;
+    background-color: var(--acc) !important;
+    box-shadow: none !important;
+}
+.notification-section .section-header-toggle .section-title h2 {
+    font-size: 14.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0;
+    color: #1e293b !important;
+}
+.notification-section .section-header-toggle .count-badge {
+    min-width: 0;
+    padding: 1px 9px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--acc) !important;
+    background-color: #ffffff !important;
+    color: var(--acc) !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+}
+.notification-section .section-chevron {
+    display: inline-block;
+    width: auto;
+    height: auto;
+    border: none;
+    background: none;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--acc);
+    transform: rotate(-90deg);
+    transition: transform 0.2s ease;
+}
+.notification-section .section-chevron.open {
+    transform: rotate(0deg);
+    background: none;
+}
+
+.notification-section .section-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--acc-border);
+    background: #ffffff;
+}

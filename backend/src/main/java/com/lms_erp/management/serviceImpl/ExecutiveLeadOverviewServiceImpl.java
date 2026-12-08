@@ -54,12 +54,14 @@ public class ExecutiveLeadOverviewServiceImpl
     private final CurrentUserService currentUserService;
 
     @Override
-    public ExecutiveLeadOverviewResponse getLeadOverview() {
+    // Changed by Srishti - 2026-12-08 - date range filter
+    public ExecutiveLeadOverviewResponse getLeadOverview(String range) {
 
         requireManagementAccess();
 
+        // Changed by Srishti - 2026-12-08 - period comes from the selected range
         ManagementWorkingPeriod period =
-                workingDayService.getLatestWorkingPeriod(15);
+                workingDayService.resolvePeriod(range);
 
         LocalDateTime from = period.startDate().atStartOfDay();
         LocalDateTime toExclusive =
@@ -156,7 +158,8 @@ public class ExecutiveLeadOverviewServiceImpl
         return new ExecutiveLeadOverviewResponse(
                 period.startDate(),
                 period.endDate(),
-                15,
+                // Changed by Srishti - 2026-12-08 - working days of the selected period
+                workingDayService.countPeriodWorkingDays(period),
                 totalLeads,
                 newLeadsInPeriod,
                 convertedLeads,

@@ -458,7 +458,13 @@ export default function TechnicalAssessmentPage() {
                         <button
                             type="button"
                             className="technical-review-back-button"
-                            onClick={() => navigate(-1)}
+                            // Added by Srishti Nigam | 08-Dec-2026 - Back goes to the exact page / remark modal the user came from;
+                            // if the page was opened directly (no history), fall back to My Meetings.
+                            onClick={() =>
+                                window.history.state?.idx > 0
+                                    ? navigate(-1)
+                                    : handleBackToMeetings()
+                            }
                         >
                             Back
                         </button>

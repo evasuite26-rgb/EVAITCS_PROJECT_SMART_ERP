@@ -1,0 +1,33 @@
+.et-notifications-page{max-width:1120px;margin:0 auto;padding:clamp(18px,3vw,34px);color:#202238}.et-notifications-header{display:flex;align-items:center;gap:16px;margin-bottom:24px}.et-notifications-heading-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;background:#f1eaff;color:#7447c7;font-size:24px;flex-shrink:0}.et-notifications-heading-copy{flex:1;min-width:0}.et-notifications-heading-copy>p{margin:0 0 5px;color:#7b62ae;font-size:11px;font-weight:800;letter-spacing:.12em}.et-notifications-heading-copy h1{font-size:clamp(25px,3vw,34px);margin:0 0 5px;font-weight:800;letter-spacing:-.035em}.et-notifications-heading-copy span{color:#73758a;font-size:14px}.et-notifications-refresh{display:flex;align-items:center;gap:8px;border:1px solid #e2deed;background:#fff;color:#51446f;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer}.et-notifications-refresh:disabled{opacity:.6;cursor:wait}.et-notifications-summary{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#f8f4ff,#fff7fb);border:1px solid #eee5fb;border-radius:18px;padding:18px 20px;margin-bottom:18px}.et-notifications-summary-icon{width:42px;height:42px;border-radius:13px;background:#fff;display:grid;place-items:center;color:#7951c7;font-size:20px;box-shadow:0 3px 12px #37205b0b}.et-notifications-summary strong{font-size:15px}.et-notifications-summary p{margin:4px 0 0;color:#77758a;font-size:13px}.et-notifications-list{display:grid;gap:14px}.et-notification-card{display:flex;gap:16px;padding:20px;background:#fff;border:1px solid #eae8f1;border-radius:18px;box-shadow:0 5px 20px #25204408;transition:border-color .18s,transform .18s}.et-notification-card:hover{border-color:#d4c4f4;transform:translateY(-1px)}.et-notification-card.is-unread{border-left:4px solid #8a63d2}.et-notification-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:21px;flex-shrink:0}.et-notification-icon.is-document{background:#fff2e7;color:#c06b25}.et-notification-icon.is-assessment{background:#edf3ff;color:#466bd0}.et-notification-content{flex:1;min-width:0}.et-notification-topline{display:flex;align-items:center;gap:9px;margin-bottom:7px}.et-notification-category{font-size:10px;font-weight:800;letter-spacing:.1em;color:#827b98}.et-notification-unread{background:#f0e8ff;color:#7147b9;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800}.et-notification-content h2{font-size:17px;margin:0 0 7px;color:#25243b}.et-notification-content>p{font-size:14px;line-height:1.6;color:#6d6c80;margin:0}.et-notification-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:17px;padding-top:13px;border-top:1px solid #f0eef5}.et-notification-bottom>span{display:flex;align-items:center;gap:7px;color:#88869a;font-size:12px}.et-notification-bottom button{display:flex;align-items:center;gap:7px;border:0;background:#7651bf;color:#fff;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer}.et-notification-bottom button:hover{background:#613aa8}.et-notifications-empty{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;border:1px dashed #ddd7eb;border-radius:18px;background:#fff;color:#817c92;padding:28px}.et-notifications-empty svg{font-size:27px;color:#9676cf}.et-notifications-empty strong{color:#302b43;font-size:16px}.et-notifications-empty span{font-size:13px}.et-notifications-error{margin:12px 0;padding:13px 15px;border-radius:12px;background:#fff0f0;color:#a33333;font-size:13px}.et-spin{animation:etspin 1s linear infinite}@keyframes etspin{to{transform:rotate(360deg)}}@media(max-width:640px){.et-notifications-header{align-items:flex-start;flex-wrap:wrap}.et-notifications-refresh{margin-left:auto}.et-notification-card{padding:15px;gap:12px}.et-notification-icon{width:40px;height:40px}.et-notification-bottom{align-items:flex-start;flex-direction:column}.et-notification-bottom button{width:100%;justify-content:center}.et-notifications-summary{padding:15px}}
+
+
+/* ========================================================================== */
+/* Added by Srishti Nigam - 27 Nov 2026                                        */
+/* RESPONSIVE EXTERNAL TRAINER NOTIFICATIONS (all screen sizes), Cambria font  */
+/* ========================================================================== */
+.et-notification-content h2,
+.et-notification-content > p {
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 1600px) {
+    .et-notifications-page {
+        max-width: 1320px;
+    }
+}
+
+@media (max-width: 480px) {
+    .et-notifications-refresh {
+        width: 100%;
+        justify-content: center;
+        margin-left: 0;
+    }
+
+    .et-notification-topline {
+        flex-wrap: wrap;
+    }
+
+    .et-notifications-summary {
+        flex-wrap: wrap;
+    }
+}

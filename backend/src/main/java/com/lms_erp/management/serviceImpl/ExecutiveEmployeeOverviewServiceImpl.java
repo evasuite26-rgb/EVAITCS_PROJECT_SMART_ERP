@@ -53,8 +53,6 @@ public class ExecutiveEmployeeOverviewServiceImpl
     // this target (interviews scheduled per working day). Change here.
     private static final double SALES_INTERVIEWS_PER_WORKING_DAY = 1.0;
 
-    private static final int WORKING_DAYS = 15;
-
     private final EmployeeRepository employeeRepository;
     private final EmployeeAttendanceRepository employeeAttendanceRepository;
 
@@ -68,12 +66,16 @@ public class ExecutiveEmployeeOverviewServiceImpl
     private final CurrentUserService currentUserService;
 
     @Override
-    public ExecutiveEmployeeOverviewResponse getEmployeeOverview() {
+    // Changed by Srishti - 2026-12-08 - date range filter (fixed WORKING_DAYS = 15 removed)
+    public ExecutiveEmployeeOverviewResponse getEmployeeOverview(String range) {
 
         requireManagementAccess();
 
+        // Changed by Srishti - 2026-12-08 - period comes from the selected range
         ManagementWorkingPeriod period =
-                workingDayService.getLatestWorkingPeriod(WORKING_DAYS);
+                workingDayService.resolvePeriod(range);
+
+        int workingDays = workingDayService.countPeriodWorkingDays(period);
 
         List<Employee> activeEmployees =
                 employeeRepository.findAllWithDetails()
@@ -98,7 +100,8 @@ public class ExecutiveEmployeeOverviewServiceImpl
             );
         }
 
-        RoleMetrics metrics = loadRoleMetrics(period);
+        // Changed by Srishti - 2026-12-08 - range passed on to the counsellor report
+        RoleMetrics metrics = loadRoleMetrics(period, range);
 
         List<EmployeeRow> rows = new ArrayList<>();
 
@@ -132,7 +135,7 @@ public class ExecutiveEmployeeOverviewServiceImpl
             BigDecimal attendance = percentage(present, eligible);
 
 
-            Score outcome = scoreFor(employee, metrics);
+            Score outcome = scoreFor(employee, metrics, workingDays);
 
             BigDecimal performance;
             String basis;
@@ -193,7 +196,7 @@ public class ExecutiveEmployeeOverviewServiceImpl
         return new ExecutiveEmployeeOverviewResponse(
                 period.startDate(),
                 period.endDate(),
-                WORKING_DAYS,
+                workingDays,
                 rows.size(),
                 scored,
                 scored == 0
@@ -231,7 +234,8 @@ public class ExecutiveEmployeeOverviewServiceImpl
             Map<Long, ExecutiveLeadOverviewResponse.CounsellorRow> counsellors
     ) {}
 
-    private RoleMetrics loadRoleMetrics(ManagementWorkingPeriod period) {
+    // Changed by Srishti - 2026-12-08 - range parameter added
+    private RoleMetrics loadRoleMetrics(ManagementWorkingPeriod period, String range) {
 
         LocalDateTime from = period.startDate().atStartOfDay();
         LocalDateTime toExclusive =
@@ -241,7 +245,7 @@ public class ExecutiveEmployeeOverviewServiceImpl
                 new HashMap<>();
 
         for (ExecutiveLeadOverviewResponse.CounsellorRow row
-                : leadOverviewService.getLeadOverview().counsellors()) {
+                : leadOverviewService.getLeadOverview(range).counsellors()) {
             counsellors.put(row.personId(), row);
         }
 
@@ -289,7 +293,8 @@ public class ExecutiveEmployeeOverviewServiceImpl
      *   Sales Team Lead           interviews allocated to a coordinator
      *   Everything else           null -> attendance (caller)
      */
-    private Score scoreFor(Employee employee, RoleMetrics metrics) {
+    // Changed by Srishti - 2026-12-08 - workingDays parameter added (was fixed 15)
+    private Score scoreFor(Employee employee, RoleMetrics metrics, int workingDays) {
 
         Long id = employee.getPersonId();
 
@@ -298,8 +303,9 @@ public class ExecutiveEmployeeOverviewServiceImpl
             case "TEAMSALES": {
                 long[] value = metrics.salesScheduled().get(id);
                 long scheduled = value == null ? 0 : value[0];
-                long target = Math.round(
-                        SALES_INTERVIEWS_PER_WORKING_DAY * WORKING_DAYS);
+                // Changed by Srishti - 2026-12-08 - sales target uses the real working days of the period
+                long target = Math.max(1, Math.round(
+                        SALES_INTERVIEWS_PER_WORKING_DAY * workingDays));
 
                 return new Score(
                         percentage(Math.min(scheduled, target), target),

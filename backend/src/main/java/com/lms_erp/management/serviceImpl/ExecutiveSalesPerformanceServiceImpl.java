@@ -45,7 +45,8 @@ public class ExecutiveSalesPerformanceServiceImpl
 
     @Override
     public ExecutiveSalesPerformanceResponse
-    getCurrent15WorkingDaySalesPerformance() {
+    // Changed by Srishti - 2026-12-08 - date range filter
+    getCurrent15WorkingDaySalesPerformance(String range) {
 
         requireHrAccess();
 
@@ -53,8 +54,9 @@ public class ExecutiveSalesPerformanceServiceImpl
         // 1. REPORTING PERIOD
         // -----------------------------------------
 
+        // Changed by Srishti - 2026-12-08 - period comes from the selected range
         ManagementWorkingPeriod period =
-                workingDayService.getLatestWorkingPeriod(15);
+                workingDayService.resolvePeriod(range);
 
         LocalDate fromDate = period.startDate();
 

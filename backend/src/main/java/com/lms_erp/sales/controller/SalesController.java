@@ -98,6 +98,8 @@ public class SalesController {
 
             @RequestPart("resume")
             org.springframework.web.multipart.MultipartFile resume
+
+
     ) {
 
         return salesService.createStudentSalesProfile(

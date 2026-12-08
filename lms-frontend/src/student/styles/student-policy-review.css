@@ -1,0 +1,762 @@
+/* ==========================================================================
+   Student Policy Review page - enterprise document-acknowledgement layout
+   Added by Srishti Nigam - 2026-12-07
+   --------------------------------------------------------------------------
+   Pattern: top app bar -> step tracker -> left rail (progress / contents /
+   document details) -> document viewer -> sticky acknowledgement bar.
+   All classes are scoped with the "pr-" prefix, so the older
+   student-policy.css (used by FinalPolicyConsentModal) is NOT affected.
+   ========================================================================== */
+
+/* ---- Design tokens (Added by Srishti Nigam - 2026-12-07) --------------- */
+.pr-page {
+    --pr-ink: #0f172a;
+    --pr-text: #334155;
+    --pr-muted: #64748b;
+    --pr-line: #e2e8f0;
+    --pr-line-strong: #cbd5e1;
+    --pr-bg: #f1f5f9;
+    --pr-surface: #ffffff;
+    --pr-primary: #1d4ed8;
+    --pr-primary-dark: #1e40af;
+    --pr-primary-soft: #eff6ff;
+    --pr-success: #15803d;
+    --pr-success-soft: #f0fdf4;
+    --pr-warn: #b45309;
+    --pr-warn-soft: #fffbeb;
+    --pr-danger: #b91c1c;
+    --pr-radius: 12px;
+    --pr-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .05);
+
+    min-height: 100vh;
+    background: var(--pr-bg);
+    color: var(--pr-text);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.pr-page *,
+.pr-page *::before,
+.pr-page *::after {
+    box-sizing: border-box;
+}
+
+/* ---- Top application bar (Added by Srishti Nigam - 2026-12-07) --------- */
+.pr-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--pr-surface);
+    border-bottom: 1px solid var(--pr-line);
+}
+
+.pr-topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 28px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.pr-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.pr-brand img {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+}
+
+.pr-brand-divider {
+    width: 1px;
+    height: 28px;
+    background: var(--pr-line-strong);
+}
+
+.pr-brand-text strong {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--pr-ink);
+    line-height: 1.2;
+}
+
+.pr-brand-text span {
+    font-size: 11.5px;
+    color: var(--pr-muted);
+}
+
+.pr-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.pr-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--pr-primary-soft);
+    color: var(--pr-primary-dark);
+    border: 1px solid #bfdbfe;
+    white-space: nowrap;
+}
+
+.pr-badge.neutral {
+    background: #f8fafc;
+    color: var(--pr-muted);
+    border-color: var(--pr-line);
+}
+
+.pr-readbar {
+    height: 3px;
+    background: var(--pr-line);
+}
+
+.pr-readbar i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--pr-primary);
+    transition: width .25s ease;
+}
+
+/* ---- Page frame (Added by Srishti Nigam - 2026-12-07) ------------------ */
+.pr-wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 28px 28px 56px;
+}
+
+.pr-pagehead {
+    margin-bottom: 20px;
+}
+
+.pr-pagehead h1 {
+    margin: 0 0 6px;
+    font-size: 26px;
+    line-height: 1.25;
+    font-weight: 700;
+    color: var(--pr-ink);
+    letter-spacing: -.2px;
+}
+
+.pr-pagehead p {
+    margin: 0;
+    max-width: 760px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--pr-muted);
+}
+
+/* ---- Step tracker (Added by Srishti Nigam - 2026-12-07) ---------------- */
+.pr-tracker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 10px;
+    margin-bottom: 20px;
+}
+
+.pr-track-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+/* connector line between the two steps */
+.pr-track-step + .pr-track-step::before {
+    content: "";
+    width: 56px;
+    height: 2px;
+    margin: 0 14px;
+    border-radius: 2px;
+    background: var(--pr-line-strong);
+    flex-shrink: 0;
+}
+
+.pr-track-step.done + .pr-track-step::before {
+    background: var(--pr-success);
+}
+
+.pr-track-no {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.pr-track-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--pr-muted);
+}
+
+.pr-track-step.active .pr-track-no {
+    background: var(--pr-primary);
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, .14);
+}
+
+.pr-track-step.active .pr-track-name {
+    color: var(--pr-ink);
+    font-weight: 700;
+}
+
+.pr-track-step.done .pr-track-no {
+    background: var(--pr-success);
+    color: #fff;
+}
+
+.pr-track-step.done .pr-track-name {
+    color: var(--pr-success);
+}
+
+/* ---- Two-column layout (Added by Srishti Nigam - 2026-12-07) ----------- */
+.pr-layout {
+    display: block;
+}
+
+/* ---- Left rail (Added by Srishti Nigam - 2026-12-07) ------------------- */
+.pr-side {
+    position: sticky;
+    top: 92px;
+    display: grid;
+    gap: 14px;
+}
+
+.pr-card {
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-line);
+    border-radius: var(--pr-radius);
+    box-shadow: var(--pr-shadow);
+    padding: 16px 18px;
+}
+
+.pr-card h4 {
+    margin: 0 0 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--pr-muted);
+}
+
+.pr-progress-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.pr-progress-row strong {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--pr-ink);
+}
+
+.pr-progress-row span {
+    font-size: 12px;
+    color: var(--pr-muted);
+}
+
+.pr-track {
+    height: 6px;
+    border-radius: 6px;
+    background: var(--pr-line);
+    overflow: hidden;
+}
+
+.pr-track i {
+    display: block;
+    height: 100%;
+    background: var(--pr-primary);
+    border-radius: 6px;
+    transition: width .3s ease;
+}
+
+.pr-toc {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 44vh;
+    overflow: auto;
+}
+
+.pr-toc button {
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 0;
+    border-left: 2px solid transparent;
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--pr-text);
+    cursor: pointer;
+    border-radius: 0 8px 8px 0;
+}
+
+.pr-toc button:hover {
+    background: #f8fafc;
+}
+
+.pr-toc button.active {
+    border-left-color: var(--pr-primary);
+    background: var(--pr-primary-soft);
+    color: var(--pr-primary-dark);
+    font-weight: 600;
+}
+
+.pr-toc em {
+    font-style: normal;
+    min-width: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--pr-muted);
+}
+
+.pr-toc button.active em {
+    color: var(--pr-primary);
+}
+
+.pr-details {
+    margin: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.pr-details div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+}
+
+.pr-details dt {
+    color: var(--pr-muted);
+}
+
+.pr-details dd {
+    margin: 0;
+    font-weight: 600;
+    color: var(--pr-ink);
+    text-align: right;
+}
+
+/* ---- Document viewer (Added by Srishti Nigam - 2026-12-07) ------------- */
+.pr-doc {
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-line);
+    border-radius: var(--pr-radius);
+    box-shadow: var(--pr-shadow);
+    min-width: 0;
+}
+
+.pr-doc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 36px;
+    border-bottom: 1px solid var(--pr-line);
+    background: #fbfcfe;
+    border-radius: var(--pr-radius) var(--pr-radius) 0 0;
+}
+
+.pr-doc-title {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.pr-doc-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--pr-primary-soft);
+    color: var(--pr-primary);
+    border: 1px solid #bfdbfe;
+}
+
+.pr-doc-title small {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    color: var(--pr-muted);
+    margin-bottom: 3px;
+}
+
+.pr-doc-title h2 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--pr-ink);
+}
+
+.pr-status {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--pr-warn-soft);
+    color: var(--pr-warn);
+    border: 1px solid #fde68a;
+}
+
+.pr-status.ok {
+    background: var(--pr-success-soft);
+    color: var(--pr-success);
+    border-color: #bbf7d0;
+}
+
+.pr-body {
+    padding: 28px 32px 8px;
+    background: #f8fafc;
+}
+
+.pr-body-inner {
+    max-width: none;
+}
+
+/* Each policy section is its own card */
+.pr-section {
+    scroll-margin-top: 96px;
+    margin-bottom: 16px;
+    padding: 22px 26px 12px;
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-line);
+    border-left: 3px solid var(--pr-primary);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+}
+
+.pr-sec-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 14px;
+    font-size: 16.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--pr-ink);
+}
+
+.pr-sec-no {
+    flex-shrink: 0;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--pr-primary-soft);
+    border: 1px solid #bfdbfe;
+    color: var(--pr-primary);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.pr-body p {
+    max-width: 74ch;
+    margin: 0 0 12px;
+    font-size: 14.5px;
+    line-height: 1.8;
+    color: var(--pr-text);
+}
+
+.pr-body p.pr-lead {
+    font-size: 15.5px;
+    color: var(--pr-ink);
+}
+
+.pr-list {
+    margin: 4px 0 14px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+}
+
+.pr-list li {
+    position: relative;
+    padding: 10px 14px 10px 42px;
+    background: #f8fafc;
+    border: 1px solid #edf1f7;
+    border-radius: 9px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--pr-text);
+}
+
+.pr-list li::before {
+    content: "";
+    position: absolute;
+    left: 13px;
+    top: 12px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #dbeafe url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+
+/* Short bullet lists become a compact two-column grid */
+.pr-list-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Contact section stands out */
+.pr-section-contact {
+    background: var(--pr-primary-soft);
+    border-color: #bfdbfe;
+}
+
+.pr-section-contact .pr-list li {
+    background: #fff;
+}
+
+.pr-end {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 0 22px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--pr-muted);
+}
+
+.pr-end::before,
+.pr-end::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--pr-line);
+}
+
+/* ---- Sticky acknowledgement bar (Added by Srishti Nigam - 2026-12-07) -- */
+.pr-accept {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    padding: 18px 36px;
+    background: rgba(255, 255, 255, .97);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--pr-line);
+    border-radius: 0 0 var(--pr-radius) var(--pr-radius);
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, .06);
+}
+
+.pr-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--pr-warn);
+}
+
+.pr-accept.ready .pr-hint,
+.pr-accept.done .pr-hint {
+    color: var(--pr-success);
+}
+
+.pr-accept-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.pr-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    flex: 1;
+    min-width: 260px;
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--pr-ink);
+}
+
+.pr-check.disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.pr-check input {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin: 1px 0 0;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border: 2px solid #94a3b8;
+    border-radius: 6px;
+    background: #fff;
+    cursor: inherit;
+}
+
+.pr-check input:checked {
+    background: var(--pr-primary);
+    border-color: var(--pr-primary);
+}
+
+.pr-check input:checked::after {
+    content: "";
+    width: 5px;
+    height: 10px;
+    border: solid #fff;
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.pr-check input:focus-visible {
+    outline: 3px solid #bfdbfe;
+}
+
+.pr-btn {
+    padding: 12px 24px;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--pr-primary);
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.pr-btn:hover:not(:disabled) {
+    background: var(--pr-primary-dark);
+}
+
+.pr-btn:disabled {
+    background: #cbd5e1;
+    cursor: not-allowed;
+}
+
+.pr-audit {
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--pr-muted);
+}
+
+.pr-error {
+    margin: 12px 0 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: var(--pr-danger);
+    font-size: 13px;
+}
+
+/* ---- Loading / error states (Added by Srishti Nigam - 2026-12-07) ------ */
+.pr-state {
+    min-height: 80vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+
+.pr-state-card {
+    max-width: 440px;
+    padding: 36px 40px;
+    text-align: center;
+    background: var(--pr-surface);
+    border: 1px solid var(--pr-line);
+    border-radius: var(--pr-radius);
+    box-shadow: var(--pr-shadow);
+}
+
+.pr-state-card h2 {
+    margin: 14px 0 8px;
+    font-size: 19px;
+    color: var(--pr-ink);
+}
+
+.pr-state-card p {
+    margin: 0 0 18px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--pr-muted);
+}
+
+.pr-spinner {
+    width: 40px;
+    height: 40px;
+    margin: 0 auto;
+    border-radius: 50%;
+    border: 4px solid #dbeafe;
+    border-top-color: var(--pr-primary);
+    animation: pr-spin .8s linear infinite;
+}
+
+@keyframes pr-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ---- Responsive (Added by Srishti Nigam - 2026-12-07) ------------------ */
+@media (max-width: 1000px) {
+    .pr-layout { grid-template-columns: 1fr; }
+    .pr-side { display: none; }
+    .pr-badge.neutral { display: none; }
+}
+
+@media (max-width: 640px) {
+    .pr-topbar-inner { padding: 0 14px; height: 58px; }
+    .pr-brand-divider, .pr-brand-text span { display: none; }
+    .pr-wrap { padding: 18px 12px 40px; }
+    .pr-pagehead h1 { font-size: 22px; }
+    .pr-track-step + .pr-track-step::before { width: 22px; margin: 0 8px; }
+    .pr-track-name { font-size: 12.5px; }
+    .pr-doc-head { padding: 16px; flex-direction: column; align-items: flex-start; }
+    .pr-body { padding: 22px 16px 4px; }
+    .pr-accept { padding: 14px 16px; }
+    .pr-btn { width: 100%; }
+}
+
+@media (max-width: 760px) {
+    .pr-list-grid { grid-template-columns: 1fr; }
+    .pr-body { padding: 18px 12px 4px; }
+    .pr-section { padding: 18px 16px 8px; }
+}

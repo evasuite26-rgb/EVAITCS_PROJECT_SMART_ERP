@@ -1,0 +1,602 @@
+
+/* External Trainer Assessment Management
+   Visual theme matched to Trainer Batches page.
+   Updated by: Srishti Nigam | Date: 18 November 2026
+*/
+.et-assessment-management {
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 24px 22px 36px;
+    box-sizing: border-box;
+    color: #0f172a;
+    /* Changed by Srishti Nigam - 27 Nov 2026 - font set to Cambria */
+    font-family: Cambria, Georgia, "Times New Roman", serif;
+}
+
+/* Page heading */
+.et-am-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin: 0 0 22px;
+}
+.et-am-header h1 {
+    margin: 0 0 6px;
+    color: #0f172a;
+    font-size: 24px;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+.et-am-header p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+}
+.et-am-refresh {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 9px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.et-am-refresh:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .06);
+}
+.et-am-refresh:disabled { opacity: .6; cursor: wait; }
+
+/* Summary cards - same blue / pink / violet palette as Trainer Batches */
+.et-am-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0 0 20px;
+}
+.et-am-stat {
+    position: relative;
+    min-height: 86px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    padding: 17px 20px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .035);
+}
+.et-am-stat::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: #3b82f6;
+}
+.et-am-stat:nth-child(2)::before { background: #ec4899; }
+.et-am-stat:nth-child(3)::before { background: #8b5cf6; }
+.et-am-stat:nth-child(4)::before { background: #10b981; }
+.et-am-stat strong {
+    color: #0f172a;
+    font-size: 28px;
+    line-height: 1.1;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+.et-am-stat span {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Search + filter panel */
+.et-am-toolbar {
+    margin: 0 0 20px;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .025);
+}
+.et-am-search {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 15px;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    color: #64748b;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+.et-am-search:focus-within {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, .12);
+}
+.et-am-search input {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #0f172a;
+    font: inherit;
+    font-size: 14px;
+}
+.et-am-search input::placeholder { color: #94a3b8; }
+.et-am-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 13px;
+}
+.et-am-filters button {
+    min-height: 37px;
+    padding: 8px 17px;
+    border: 1px solid #e2e8f0;
+    border-radius: 22px;
+    background: #fff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+.et-am-filters button:hover {
+    border-color: #93c5fd;
+    background: #f8fbff;
+    color: #1d4ed8;
+}
+.et-am-filters button.active {
+    border-color: #93c5fd;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+/* Alerts / empty states */
+.et-am-alert {
+    margin: 0 0 16px;
+    padding: 13px 16px;
+    border: 1px solid #fecaca;
+    border-left: 4px solid #ef4444;
+    border-radius: 9px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 13px;
+}
+.et-am-empty {
+    padding: 42px 20px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #fff;
+    color: #64748b;
+    text-align: center;
+    font-size: 14px;
+}
+
+/* Batch cards: alternating accent colours match B1-B5 in reference */
+.et-am-batches {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.et-am-batch {
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-left: 6px solid #3b82f6;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .035);
+    transition: box-shadow .18s ease, transform .18s ease;
+}
+.et-am-batch:nth-child(5n + 2) { border-left-color: #ec4899; }
+.et-am-batch:nth-child(5n + 3) { border-left-color: #8b5cf6; }
+.et-am-batch:nth-child(5n + 4) { border-left-color: #10b981; }
+.et-am-batch:nth-child(5n + 5) { border-left-color: #f97316; }
+.et-am-batch:hover {
+    box-shadow: 0 7px 18px rgba(15, 23, 42, .065);
+}
+.et-am-batch-heading,
+.et-am-student-heading {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 18px 22px;
+    border: 0;
+    background: #fff;
+    color: #0f172a;
+    text-align: left;
+    cursor: pointer;
+    transition: background .16s ease;
+}
+.et-am-batch-heading:hover,
+.et-am-student-heading:hover { background: #f8fafc; }
+.et-am-batch-heading > svg,
+.et-am-student-heading > svg {
+    flex: 0 0 auto;
+    color: #475569;
+    font-size: 17px;
+}
+.et-am-batch-heading > span,
+.et-am-student-heading > span:first-of-type {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+.et-am-batch-heading strong {
+    color: #0f172a;
+    font-size: 17px;
+    line-height: 1.35;
+    font-weight: 700;
+}
+.et-am-batch-heading small,
+.et-am-student-heading small {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* Students inside an expanded batch */
+.et-am-students {
+    padding: 5px 18px 13px 34px;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+}
+.et-am-student {
+    border-bottom: 1px solid #f1f5f9;
+}
+.et-am-student:last-child { border-bottom: 0; }
+.et-am-student-heading {
+    min-height: 62px;
+    padding: 13px 10px;
+    border-radius: 8px;
+}
+.et-am-student-heading strong {
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 650;
+}
+.et-am-student-count {
+    margin-left: auto;
+    color: #64748b;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Assessment rows */
+.et-am-records {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 2px 10px 14px 38px;
+}
+.et-am-record {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 13px 15px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    transition: border-color .16s ease, background .16s ease;
+}
+.et-am-record:hover {
+    border-color: #cbd5e1;
+    background: #fbfdff;
+}
+.et-am-record-main {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 230px;
+    gap: 11px;
+    color: #64748b;
+}
+.et-am-record-main > svg { color: #3b82f6; font-size: 17px; }
+.et-am-record-main > span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.et-am-record-main strong {
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 650;
+}
+.et-am-record-main small {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+/* Status pills use the same soft palette as the trainer module */
+.et-am-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 26px;
+    padding: 5px 11px;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+.et-am-status.upcoming,
+.et-am-status.scheduled {
+    border-color: #bfdbfe;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+.et-am-status.completed {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #047857;
+}
+.et-am-status.pending_result {
+    border-color: #fed7aa;
+    background: #fff7ed;
+    color: #c2410c;
+}
+.et-am-view {
+    padding: 7px 13px;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease;
+}
+.et-am-view:hover {
+    border-color: #60a5fa;
+    background: #dbeafe;
+}
+
+/* Result modal */
+.et-am-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, .52);
+    backdrop-filter: blur(2px);
+}
+.et-am-result-modal {
+    width: min(780px, 100%);
+    max-height: 86vh;
+    overflow: auto;
+    padding: 22px;
+    border: 1px solid #e2e8f0;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 22px 65px rgba(15, 23, 42, .25);
+}
+.et-am-modal-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.et-am-modal-heading h2 {
+    margin: 0 0 6px;
+    color: #0f172a;
+    font-size: 19px;
+    font-weight: 700;
+}
+.et-am-modal-heading p {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+}
+.et-am-modal-heading button {
+    align-self: flex-start;
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+.et-am-result {
+    padding: 16px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+/* Assessment-level performance summary shown before attempt details */
+.et-am-performance-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 14px;
+}
+.et-am-performance-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 76px;
+    padding: 14px 16px;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    background: #f8fbff;
+}
+.et-am-performance-label {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+}
+.et-am-performance-card strong {
+    color: #0f172a;
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+.et-am-performance-card .et-am-performance-level {
+    color: #2563eb;
+    font-size: 19px;
+    text-transform: capitalize;
+}
+.et-am-performance-card .et-am-performance-level.poor { color: #dc2626; }
+.et-am-performance-card .et-am-performance-level.beginner { color: #d97706; }
+.et-am-performance-card .et-am-performance-level.intermediate { color: #2563eb; }
+.et-am-performance-card .et-am-performance-level.advanced { color: #059669; }
+
+.et-am-result-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+    color: #64748b;
+    font-size: 12px;
+}
+.et-am-topic-list { display: grid; gap: 9px; }
+.et-am-topic {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px 12px;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #fff;
+    font-size: 12px;
+}
+.et-am-topic strong { color: #1e293b; }
+.et-am-topic span { color: #2563eb; font-weight: 650; }
+.et-am-topic p {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #64748b;
+    line-height: 1.5;
+}
+.et-am-no-topics { color: #64748b; font-size: 12px; }
+
+/* Responsive */
+@media (max-width: 1000px) {
+    .et-am-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .et-assessment-management { padding: 18px 14px 28px; }
+    .et-am-header { align-items: flex-start; }
+    .et-am-batch-heading { padding: 16px; }
+    .et-am-students { padding-left: 14px; padding-right: 10px; }
+    .et-am-records { padding-left: 10px; padding-right: 4px; }
+    .et-am-record { align-items: flex-start; }
+    .et-am-view { margin-left: auto; }
+}
+@media (max-width: 520px) {
+    .et-am-header { flex-direction: column; }
+    .et-am-stats { gap: 9px; }
+    .et-am-stat { min-height: 74px; padding: 13px 14px; }
+    .et-am-stat strong { font-size: 24px; }
+    .et-am-toolbar { padding: 12px; }
+    .et-am-filters { gap: 7px; }
+    .et-am-filters button { padding: 7px 11px; }
+    .et-am-student-heading { padding-left: 5px; }
+    .et-am-student-count { font-size: 11px; }
+    .et-am-record-main { min-width: 100%; }
+}
+
+
+/* ========================================================================== */
+/* Added by Srishti Nigam - 27 Nov 2026                                        */
+/* RESPONSIVE ASSESSMENT MANAGEMENT (all screen sizes) and Cambria font        */
+/* ========================================================================== */
+.et-am-header,
+.et-am-record,
+.et-am-toolbar {
+    min-width: 0;
+}
+
+.et-am-record-main small,
+.et-am-record-main strong {
+    overflow-wrap: anywhere;
+}
+
+.et-am-modal-backdrop {
+    overflow-y: auto;
+}
+
+.et-am-result-modal {
+    max-height: 86vh;
+    max-height: 86dvh;
+}
+
+@media (min-width: 1600px) {
+    .et-assessment-management {
+        padding-left: 32px;
+        padding-right: 32px;
+    }
+}
+
+@media (max-width: 768px) {
+    .et-am-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .et-am-toolbar {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .et-am-filters {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 600px) {
+    .et-am-modal-backdrop {
+        padding: 10px;
+    }
+
+    .et-am-result-modal {
+        padding: 16px;
+    }
+
+    .et-am-performance-summary {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 380px) {
+    .et-am-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

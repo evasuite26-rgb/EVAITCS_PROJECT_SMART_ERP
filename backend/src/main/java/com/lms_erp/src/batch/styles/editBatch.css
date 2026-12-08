@@ -1,0 +1,246 @@
+/* =========================================
+   PAGE CONTAINER
+========================================= */
+
+/* Outer Page Wrapper (Border hata do yahan se) */
+.edit-batch-page {
+    padding: 0;
+    background: transparent;
+    min-height: 100vh;
+}
+
+/* White Container / Card (Yahan apply karo) */
+.edit-card {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 32px;
+    border: 1px solid #e2e8f0;
+    border-top: 4px solid #2563eb;
+    overflow: hidden;           
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+}
+
+/* =========================================
+   CARD HEADER (INSIDE CONTAINER)
+========================================= */
+
+.edit-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    
+}
+
+.edit-card-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    letter-spacing: -0.3px;
+}
+
+.back-btn {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 8px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+/* =========================================
+   FORM GRID
+========================================= */
+
+.edit-form {
+    width: 100%;
+}
+
+.edit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+}
+
+/* =========================================
+   FORM GROUPS & INPUTS
+========================================= */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 8px;
+}
+
+.form-group input,
+.form-group select {
+    height: 48px;
+    border: 1px solid #dbe3ee;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 0 16px;
+    font-size: 14px;
+    color: #0f172a;
+    transition: all 0.25s ease;
+    outline: none;
+    font-family: inherit;
+}
+
+.form-group input:hover,
+.form-group select:hover {
+    border-color: #94a3b8;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #2563eb;
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.10);
+}
+
+.form-group small {
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+/* =========================================
+   ACTIONS & BLUE BUTTON
+========================================= */
+
+.edit-actions {
+    margin-top: 32px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.edit-actions .update-btn {
+    border: none;
+    background: #2563eb;
+    color: #ffffff;
+    height: 40px;
+    padding: 0 22px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+    font-family: inherit;
+}
+
+.edit-actions .update-btn:hover {
+    background: #1d4ed8;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+}
+
+.edit-actions .update-btn:active {
+    transform: translateY(0);
+}
+
+.edit-actions .update-btn:disabled {
+    background: #93c5fd;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+    .edit-card {
+        padding: 20px;
+        border-radius: 16px;
+    }
+
+    .edit-card-header h1 {
+        font-size: 20px;
+    }
+
+    .edit-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .edit-actions button {
+        width: 100%;
+    }
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+@media (min-width: 1600px) {
+    .edit-batch-page {
+        max-width: 1500px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .edit-card {
+        padding: 24px;
+    }
+
+    .edit-grid {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .edit-card-header {
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .edit-card-header h1 {
+        font-size: 22px;
+    }
+
+    .edit-actions {
+        margin-top: 24px;
+    }
+}
+
+@media (max-width: 480px) {
+    .edit-card {
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .edit-card-header h1 {
+        font-size: 19px;
+    }
+
+    .form-group input,
+    .form-group select {
+        height: 44px;
+    }
+
+    .edit-actions {
+        justify-content: stretch;
+    }
+
+    .edit-actions .update-btn {
+        width: 100%;
+    }
+}

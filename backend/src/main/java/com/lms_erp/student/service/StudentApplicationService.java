@@ -77,6 +77,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+import com.lms_erp.student.dto.CandidatePrivacyConsentRequest;
+import com.lms_erp.student.dto.PolicyAcceptanceRequest;
+import com.lms_erp.student.dto.PolicyVersionResponse;
+import com.lms_erp.student.entity.PolicyVersion;
+import com.lms_erp.student.repository.PolicyVersionRepository;
+import com.lms_erp.student.entity.CandidatePolicyReview;
+import com.lms_erp.student.repository.CandidatePolicyReviewRepository;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.EnumMap;
+
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -125,6 +138,8 @@ public class StudentApplicationService {
     private final CandidatePrivacyConsentRepository candidatePrivacyConsentRepository;
     private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final SecureRandom random = new SecureRandom();
+    private final PolicyVersionRepository policyVersionRepository;
+    private final CandidatePolicyReviewRepository candidatePolicyReviewRepository;
 
     private String generatePassword() {
         return com.lms_erp.common.util.PasswordGenerator.generateInvitationPassword();
@@ -1629,17 +1644,6 @@ public class StudentApplicationService {
             return;
         }
 
-        /*
-         * =========================================================
-         * NON-U.S. NATIONALITY
-         * =========================================================
-         *
-         * Non-U.S. nationality allows:
-         *
-         * US Citizen
-         * Green Card
-         * EAD
-         */
         if ("US Citizen".equalsIgnoreCase(visa.getVisaType())) {
             return;
         }
@@ -1682,21 +1686,25 @@ public class StudentApplicationService {
                 "Invalid Visa Type"
         );
     }
-    // Added by Shweta - 2026-11-10
-// Saves the candidate's privacy consent and submits the application
-// within the same database transaction.
+
+
+    // Added by Shweta - 2026-12-04
+// Version-specific policy acceptance and application submission
+// happen atomically in one database transaction.
     @Transactional
     public void finalSubmit(
             String email,
             String clientIp,
             String userAgent,
-            boolean privacyAccepted
+            CandidatePrivacyConsentRequest consentRequest
     ) {
 
-        // Backend-side mandatory consent validation.
-        if (!privacyAccepted) {
+        if (consentRequest == null
+                || consentRequest.getPolicyAcceptances() == null
+                || consentRequest.getPolicyAcceptances().size() != 2) {
+
             throw HttpException.badRequest(
-                    "Privacy Policy acceptance is required before submission."
+                    "Both required policies must be accepted."
             );
         }
 
@@ -1706,49 +1714,143 @@ public class StudentApplicationService {
             throw HttpException.notFound("Person not found.");
         }
 
-        /*
-         * Lock the application row to prevent concurrent submissions
-         * from creating duplicate consent records.
-         */
+        Long personId = person.getPersonId();
+
         StudentApplication application =
                 studentApplicationRepository
-                        .findByPersonPersonIdForUpdate(person.getPersonId())
+                        .findByPersonPersonIdForUpdate(personId)
                         .orElseThrow(() ->
                                 HttpException.notFound("Application not found.")
                         );
 
-        // Existing final submission validations.
+        // Existing application validations.
         validateFinalAddress(person);
         validateFinalVisa(person);
         validateFinalEmergencyContacts(person);
-        LocalDateTime submittedAtUtc = UtcDateTime.now();
-        /*
-         * Save consent only once per candidate.
-         * The database also enforces UNIQUE(person_id).
-         */
-        boolean consentAlreadyExists =
-                candidatePrivacyConsentRepository.existsByPersonId(
-                        person.getPersonId()
+
+        List<PolicyVersion> activePolicies =
+                policyVersionRepository.findPublishedPolicies(UtcDateTime.now());
+
+        EnumMap<PolicyVersion.PolicyCode, PolicyVersion> latest =
+                new EnumMap<>(PolicyVersion.PolicyCode.class);
+
+        for (PolicyVersion policy : activePolicies) {
+            latest.putIfAbsent(policy.getPolicyCode(), policy);
+        }
+
+        if (latest.size() != 2) {
+            throw HttpException.badRequest(
+                    "Required policies are not currently available."
+            );
+        }
+
+        Map<Long, PolicyAcceptanceRequest> submittedAcceptances =
+                new HashMap<>();
+
+        for (PolicyAcceptanceRequest acceptance :
+                consentRequest.getPolicyAcceptances()) {
+
+            if (acceptance == null
+                    || acceptance.getPolicyVersionId() == null
+                    || acceptance.getContentSha256() == null
+                    || acceptance.getContentSha256().isBlank()) {
+
+                throw HttpException.badRequest(
+                        "Invalid policy acceptance details."
                 );
-
-        if (!consentAlreadyExists) {
-
-            String safeUserAgent = userAgent;
-
-            // Protect the VARCHAR(500) column from oversized headers.
-            if (safeUserAgent != null && safeUserAgent.length() > 500) {
-                safeUserAgent = safeUserAgent.substring(0, 500);
             }
 
-            CandidatePrivacyConsent consent =
-                    CandidatePrivacyConsent.builder()
-                            .personId(person.getPersonId())
-                            .consentedAt(submittedAtUtc)
-                            .ipAddress(clientIp)
-                            .userAgent(safeUserAgent)
-                            .build();
+            if (submittedAcceptances.put(
+                    acceptance.getPolicyVersionId(),
+                    acceptance
+            ) != null) {
+                throw HttpException.badRequest(
+                        "Duplicate policy acceptance detected."
+                );
+            }
+        }
 
-            candidatePrivacyConsentRepository.save(consent);
+        LocalDateTime submittedAtUtc = UtcDateTime.now();
+
+        String safeUserAgent = userAgent;
+
+        if (safeUserAgent != null && safeUserAgent.length() > 500) {
+            safeUserAgent = safeUserAgent.substring(0, 500);
+        }
+
+        for (PolicyVersion.PolicyCode code :
+                List.of(
+                        PolicyVersion.PolicyCode.PRIVACY_POLICY,
+                        PolicyVersion.PolicyCode.INFORMATION_SECURITY_POLICY
+                )) {
+
+            PolicyVersion policy = latest.get(code);
+
+            if (policy == null) {
+                throw HttpException.badRequest(
+                        "A required policy is unavailable: " + code
+                );
+            }
+
+            PolicyAcceptanceRequest acceptance =
+                    submittedAcceptances.get(policy.getPolicyVersionId());
+
+            if (acceptance == null) {
+                throw HttpException.badRequest(
+                        "Both required policies must be accepted."
+                );
+            }
+
+            String actualHash = calculateSha256(policy.getContent());
+
+            if (!actualHash.equalsIgnoreCase(policy.getContentSha256())
+                    || !actualHash.equalsIgnoreCase(acceptance.getContentSha256())) {
+
+                throw HttpException.badRequest(
+                        "A policy has changed. Please review the latest version."
+                );
+            }
+
+            boolean alreadyAccepted =
+                    candidatePrivacyConsentRepository
+                            .existsByPersonIdAndPolicyVersionId(
+                                    personId,
+                                    policy.getPolicyVersionId()
+                            );
+
+            if (!alreadyAccepted) {
+
+                CandidatePrivacyConsent consent =
+                        CandidatePrivacyConsent.builder()
+                                .personId(personId)
+                                .policyVersionId(policy.getPolicyVersionId())
+                                .consentedAt(submittedAtUtc)
+                                .ipAddress(clientIp)
+                                .userAgent(safeUserAgent)
+                                .build();
+
+                candidatePrivacyConsentRepository.save(consent);
+            }
+            // Added by Shweta - 2026-12-04
+// Final consent must follow the persisted review acknowledgement.
+            boolean policyReviewed =
+                    candidatePolicyReviewRepository
+                            .existsByPersonIdAndPolicyVersionId(
+                                    personId,
+                                    policy.getPolicyVersionId()
+                            )
+                            ||
+                            candidatePrivacyConsentRepository
+                                    .existsByPersonIdAndPolicyVersionId(
+                                            personId,
+                                            policy.getPolicyVersionId()
+                                    );
+
+            if (!policyReviewed) {
+                throw HttpException.badRequest(
+                        "Please review both required policy documents before submission."
+                );
+            }
         }
 
         ApplicationStageMaster submittedStage =
@@ -1758,7 +1860,8 @@ public class StudentApplicationService {
                                 new RuntimeException("Stage SUBMITTED Not Found")
                         );
 
-        ApplicationStageMaster oldStage = application.getApplicationStage();
+        ApplicationStageMaster oldStage =
+                application.getApplicationStage();
 
         studentStageHistoryService.recordApplicationChange(
                 application,
@@ -1766,7 +1869,7 @@ public class StudentApplicationService {
                 submittedStage,
                 historyActorResolver.requireCurrentPerson(),
                 "USER",
-                "Student submitted application"
+                "Candidate accepted Privacy Policy and Information Security & Data Handling Policy and submitted application"
         );
 
         application.setApplicationStage(submittedStage);
@@ -1777,10 +1880,14 @@ public class StudentApplicationService {
 
         studentApplicationRepository.save(application);
 
-        // Existing counselor notification flow.
+
+// Added by Shweta - 2026-12-04
+// Preserve the existing counselor notification flow.
+
         Employee counselor = application.getCounselor();
 
         if (counselor != null) {
+
             notificationService.notifyEmployee(
                     counselor,
                     application,
@@ -1791,7 +1898,8 @@ public class StudentApplicationService {
             );
         }
     }
-    @Transactional(readOnly = true)
+
+        @Transactional(readOnly = true)
     public StudentApplicationResponse getStudentProfile(String email) {
         Person person = findPersonByEmail(email);
 
@@ -2745,5 +2853,180 @@ public class StudentApplicationService {
 
         studentApplicationRepository.save(application);
         studentBatchRepository.save(studentBatch);
+    }
+    // Added by Shweta - 2026-12-04
+// Return active policy snapshots with candidate-specific review status.
+    @Transactional(readOnly = true)
+    public List<PolicyVersionResponse> getActivePolicies(Long personId) {
+
+        List<PolicyVersion> policies =
+                policyVersionRepository.findPublishedPolicies(UtcDateTime.now());
+
+        EnumMap<PolicyVersion.PolicyCode, PolicyVersion> latest =
+                new EnumMap<>(PolicyVersion.PolicyCode.class);
+
+        for (PolicyVersion policy : policies) {
+            latest.putIfAbsent(policy.getPolicyCode(), policy);
+        }
+
+        if (latest.size() != 2
+                || !latest.containsKey(PolicyVersion.PolicyCode.PRIVACY_POLICY)
+                || !latest.containsKey(
+                PolicyVersion.PolicyCode.INFORMATION_SECURITY_POLICY
+        )) {
+
+            throw HttpException.badRequest(
+                    "The required candidate policies are not available."
+            );
+        }
+
+        return List.of(
+                buildPolicyResponse(
+                        personId,
+                        latest.get(PolicyVersion.PolicyCode.PRIVACY_POLICY)
+                ),
+                buildPolicyResponse(
+                        personId,
+                        latest.get(
+                                PolicyVersion.PolicyCode.INFORMATION_SECURITY_POLICY
+                        )
+                )
+        );
+    }
+
+    // Added by Shweta - 2026-12-04
+    private PolicyVersionResponse buildPolicyResponse(
+            Long personId,
+            PolicyVersion policy
+    ) {
+
+        boolean reviewed =
+                candidatePolicyReviewRepository
+                        .existsByPersonIdAndPolicyVersionId(
+                                personId,
+                                policy.getPolicyVersionId()
+                        )
+                        ||
+                        candidatePrivacyConsentRepository
+                                .existsByPersonIdAndPolicyVersionId(
+                                        personId,
+                                        policy.getPolicyVersionId()
+                                );
+
+        return PolicyVersionResponse.from(policy, reviewed);
+    }
+
+    private String calculateSha256(String content) {
+
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+
+            byte[] hash = digest.digest(
+                    content.getBytes(StandardCharsets.UTF_8)
+            );
+
+            return HexFormat.of().formatHex(hash);
+
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(
+                    "SHA-256 algorithm is unavailable.", ex
+            );
+        }
+    }
+    // Added by Shweta - 2026-12-04
+// Persist candidate acknowledgement against an exact published policy version.
+    @Transactional
+    public void recordPolicyReview(
+            Long personId,
+            PolicyAcceptanceRequest request,
+            String clientIp,
+            String userAgent
+    ) {
+
+        if (personId == null
+                || request == null
+                || request.getPolicyVersionId() == null
+                || request.getContentSha256() == null
+                || request.getContentSha256().isBlank()) {
+
+            throw HttpException.badRequest(
+                    "Invalid policy review request."
+            );
+        }
+
+        PolicyVersion policy =
+                policyVersionRepository.findById(request.getPolicyVersionId())
+                        .orElseThrow(() ->
+                                HttpException.notFound(
+                                        "Policy version not found."
+                                )
+                        );
+
+        LocalDateTime now = UtcDateTime.now();
+
+        if (policy.getStatus() != PolicyVersion.PolicyStatus.PUBLISHED
+                || policy.getEffectiveAt().isAfter(now)) {
+
+            throw HttpException.conflict(
+                    "This policy is no longer available for review."
+            );
+        }
+
+        PolicyVersion latestPolicy =
+                policyVersionRepository.findPublishedPolicies(now)
+                        .stream()
+                        .filter(p -> p.getPolicyCode() == policy.getPolicyCode())
+                        .findFirst()
+                        .orElseThrow(() ->
+                                HttpException.conflict(
+                                        "The latest policy is unavailable."
+                                )
+                        );
+
+        if (!latestPolicy.getPolicyVersionId()
+                .equals(policy.getPolicyVersionId())) {
+
+            throw HttpException.conflict(
+                    "A newer policy version is available. Please review it."
+            );
+        }
+
+        String actualHash = calculateSha256(policy.getContent());
+
+        if (!actualHash.equalsIgnoreCase(policy.getContentSha256())
+                || !actualHash.equalsIgnoreCase(request.getContentSha256())) {
+
+            throw HttpException.conflict(
+                    "Policy content has changed. Please reload the policy."
+            );
+        }
+
+        boolean alreadyReviewed =
+                candidatePolicyReviewRepository
+                        .existsByPersonIdAndPolicyVersionId(
+                                personId,
+                                policy.getPolicyVersionId()
+                        );
+
+        if (alreadyReviewed) {
+            return;
+        }
+
+        String safeUserAgent = userAgent;
+
+        if (safeUserAgent != null && safeUserAgent.length() > 500) {
+            safeUserAgent = safeUserAgent.substring(0, 500);
+        }
+
+        CandidatePolicyReview review =
+                CandidatePolicyReview.builder()
+                        .personId(personId)
+                        .policyVersionId(policy.getPolicyVersionId())
+                        .reviewedAt(now)
+                        .ipAddress(clientIp)
+                        .userAgent(safeUserAgent)
+                        .build();
+
+        candidatePolicyReviewRepository.save(review);
     }
 }

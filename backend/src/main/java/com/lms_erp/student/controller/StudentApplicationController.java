@@ -11,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/student")
 @RequiredArgsConstructor
@@ -73,7 +75,6 @@ public class StudentApplicationController {
         );
     }
 
-    // Student must explicitly accept the Privacy Policy before final submission.
     @PreAuthorize("hasRole('LEAD')")
     @PutMapping("/final-submit")
     public ResponseEntity<?> finalSubmitApplication(
@@ -81,33 +82,25 @@ public class StudentApplicationController {
             HttpServletRequest request
     ) {
 
-        if (consentRequest == null ||
-                !Boolean.TRUE.equals(consentRequest.getAccepted())) {
+        String email =
+                currentUserService.getCurrentUserPrimaryEmail();
 
-            throw HttpException.badRequest(
-                    "Please accept the Privacy Policy before submitting your application."
-            );
-        }
-
-        String email = currentUserService.getCurrentUserPrimaryEmail();
-
-        // Use the address seen by the application server.
         String clientIp = request.getRemoteAddr();
 
-        // Capture the browser/client information for the audit record.
         String userAgent = request.getHeader("User-Agent");
 
         studentApplicationService.finalSubmit(
                 email,
                 clientIp,
                 userAgent,
-                consentRequest.getAccepted()
+                consentRequest
         );
 
         return ResponseEntity.ok(
                 "Application submitted successfully!"
         );
     }
+
 
     @PreAuthorize("hasAnyRole('STUDENT','LEAD')")
     @GetMapping("/application-stage")
@@ -139,4 +132,37 @@ public class StudentApplicationController {
                 "Application stage updated successfully."
         );
     }
+
+    // Added by Shweta - 2026-12-04
+    @PreAuthorize("hasAnyRole('LEAD','STUDENT')")
+    @GetMapping("/policies/active")
+    public ResponseEntity<List<PolicyVersionResponse>> getActivePolicies() {
+
+        Long personId = currentUserService.getCurrentPersonId();
+
+        return ResponseEntity.ok(
+                studentApplicationService.getActivePolicies(personId)
+        );
+    }
+
+    // Added by Shweta - 2026-12-04
+    @PreAuthorize("hasAnyRole('LEAD','STUDENT')")
+    @PostMapping("/policies/review")
+    public ResponseEntity<?> recordPolicyReview(
+            @RequestBody PolicyAcceptanceRequest request,
+            HttpServletRequest servletRequest
+    ) {
+
+        studentApplicationService.recordPolicyReview(
+                currentUserService.getCurrentPersonId(),
+                request,
+                servletRequest.getRemoteAddr(),
+                servletRequest.getHeader("User-Agent")
+        );
+
+        return ResponseEntity.ok(
+                "Policy review recorded successfully."
+        );
+    }
+
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+// Added by Srishti Nigam | 08-Dec-2026 - useLocation to remember the open remark modal before View Assessment.
+import { useLocation, useNavigate } from "react-router-dom";
 import {
     FiX,
     FiEdit3,
@@ -37,6 +38,7 @@ const MEETING_ACTION_REFRESH_INTERVAL = 30000;
 
 const MyMeetingsPage = () => {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [meetings, setMeetings] = useState([]);
 
@@ -599,17 +601,17 @@ const MyMeetingsPage = () => {
                 </div>
 
                 {activeTab !== "REMARKS" && (
-                <select
-                    value={status}
-                    onChange={(event) => setStatus(event.target.value)}
-                >
-                    {/* Added by Shweta - 2026-11-30 */}
-                    <option value="">All Meetings</option>
-                    <option value="SCHEDULED">Scheduled</option>
-                    <option value="IN_PROGRESS">In Progress</option>
-                    <option value="COMPLETED">Completed</option>
-                    <option value="CANCELLED">Cancelled</option>
-                </select>
+                    <select
+                        value={status}
+                        onChange={(event) => setStatus(event.target.value)}
+                    >
+                        {/* Added by Shweta - 2026-11-30 */}
+                        <option value="">All Meetings</option>
+                        <option value="SCHEDULED">Scheduled</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
                 )}
             </div>
 
@@ -893,6 +895,16 @@ const MyMeetingsPage = () => {
                         setSelectedMeeting(null);
 
                         if (meeting.meetingType === "TECHNICAL_SCREEN") {
+                            // Added by Srishti Nigam | 08-Dec-2026 - Add Remark / Review Remark modal se View Assessment
+                            // kholne par pehle current history entry ko deep link (?status=COMPLETED&remarkStudent=<id>)
+                            // bana dete hain. Isse assessment page ka Back (navigate(-1)) isi page par aata hai aur
+                            // existing deep-link logic usi student ka remark modal dobara khol deta hai.
+                            if (meeting.studentPersonId) {
+                                navigate(
+                                    `${location.pathname}?status=COMPLETED&remarkStudent=${meeting.studentPersonId}`,
+                                    { replace: true }
+                                );
+                            }
                             goToMeeting(meeting, "technical-assessment");
                             return;
                         }
@@ -950,6 +962,19 @@ const MeetingDetailsModal = ({
             .getTechnicalRemark(meeting.meetingId)
             .then(setRemarkInfo)
             .catch(() => setRemarkInfo(null));
+    }, [remarkApplicable, meeting.meetingId]);
+
+    // Candidate result + registration-time (Counsellor) and Project Coordinator feedback.
+    // Backend already hides feedback the logged-in role is not allowed to see (it returns null).
+    const [assessmentInfo, setAssessmentInfo] = useState(null);
+
+    useEffect(() => {
+        if (!remarkApplicable) return;
+
+        screeningService
+            .getTechnicalAssessment(meeting.meetingId)
+            .then(setAssessmentInfo)
+            .catch(() => setAssessmentInfo(null));
     }, [remarkApplicable, meeting.meetingId]);
 
     const handleSubmitRemark = async () => {
@@ -1084,10 +1109,104 @@ const MeetingDetailsModal = ({
             {formatStatus(meeting.status)}
           </span>
 
-                    <span className="meeting-modal-participant-type">
-            {meeting.participantRole || "Participant"}
-          </span>
+                    {/* View Assessment sits next to the status so it can be opened before submitting the remark */}
+                    {isCompleted && meeting.meetingType === "TECHNICAL_SCREEN" && (
+                        <button
+                            type="button"
+                            className="meeting-action-btn meeting-view-assessment-btn"
+                            onClick={onViewAssessment}
+                        >
+                            View Assessment
+                        </button>
+                    )}
                 </div>
+
+                {/* Candidate name + performance result (shown first) */}
+                {(assessmentInfo?.studentName || meeting.studentName) && (
+                    <div className="meeting-candidate-summary">
+                        <span className="meeting-candidate-name">
+                            {assessmentInfo?.studentName || meeting.studentName}
+                        </span>
+                        {assessmentInfo?.result && (
+                            <span className="meeting-candidate-result">
+                                delivered a
+                                <strong className={`meeting-result-pill meeting-result-${String(assessmentInfo.result).toLowerCase()}`}>
+                                    {formatStatus(assessmentInfo.result)}
+                                </strong>
+                                performance in the technical assessment
+                            </span>
+                        )}
+                    </div>
+                )}
+
+                <div className="meeting-details-grid">
+                    <div className="meeting-detail-item">
+                        <span>Meeting With</span>
+                        <strong>{meeting.participantName}</strong>
+                        <small>{meeting.participantRole}</small>
+                    </div>
+
+                    <div className="meeting-detail-item">
+                        <span>Scheduled By</span>
+                        <strong>
+                            {/* Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR */}
+                            {isCounsellorRole(role) ? "You" : meeting.counselorName}
+                        </strong>
+                    </div>
+
+                    <div className="meeting-detail-item">
+                        <span>Meeting Type</span>
+                        <strong>{formatMeetingType(meeting.meetingType)}</strong>
+                    </div>
+
+                    <div className="meeting-detail-item">
+                        <span>Scheduled Date</span>
+                        <strong>{formatDate(meeting.scheduledAt)}</strong>
+                    </div>
+
+                    <div className="meeting-detail-item">
+                        <span>Scheduled Time</span>
+                        <strong>{formatTime(meeting.scheduledAt)}</strong>
+                    </div>
+
+                    <div className="meeting-detail-item">
+                        <span>Started At</span>
+                        <strong>
+                            {meeting.startedAt
+                                ? formatDateTime(meeting.startedAt)
+                                : "Not started"}
+                        </strong>
+                    </div>
+
+                    <div className="meeting-detail-item">
+                        <span>Completed At</span>
+                        <strong>
+                            {meeting.completedAt
+                                ? formatDateTime(meeting.completedAt)
+                                : "Not completed"}
+                        </strong>
+                    </div>
+                </div>
+
+                {/* Counsellor feedback written at candidate registration time */}
+                {remarkApplicable && assessmentInfo?.counsellorCommunicationAssessment?.feedback && (
+                    <div className="meeting-feedback-card">
+                        <span className="meeting-feedback-title">
+                            Counsellor feedback (at candidate registration)
+                        </span>
+                        <p>{assessmentInfo.counsellorCommunicationAssessment.feedback}</p>
+                    </div>
+                )}
+
+                {/* Project Coordinator feedback (only returned for roles allowed to see it) */}
+                {remarkApplicable && assessmentInfo?.trainerCommunicationAssessment?.feedback && (
+                    <div className="meeting-feedback-card">
+                        <span className="meeting-feedback-title">
+                            Project Coordinator feedback
+                        </span>
+                        <p>{assessmentInfo.trainerCommunicationAssessment.feedback}</p>
+                    </div>
+                )}
 
                 {/* Added by Srishti Nigam | 04-Dec-2026 - Redesigned Technical Assessment Remark block (icon header, progress steps, cleaner form / review layout). */}
                 {remarkApplicable && remarkInfo && (
@@ -1128,7 +1247,7 @@ const MeetingDetailsModal = ({
                         {showRemarkForm && (
                             <div className="remark-form">
                                 <label className="remark-field-label" htmlFor="meeting-remark">
-                                    Your remark for this assessment
+                                    Your remark for this candidate after assessment
                                 </label>
                                 <textarea
                                     id="meeting-remark"
@@ -1238,60 +1357,6 @@ const MeetingDetailsModal = ({
                         )}
                     </section>
                 )}
-
-                <div className="meeting-details-grid">
-                    <div className="meeting-detail-item">
-                        <span>Student</span>
-                        <strong>{meeting.studentName}</strong>
-                    </div>
-
-                    <div className="meeting-detail-item">
-                        <span>Meeting With</span>
-                        <strong>{meeting.participantName}</strong>
-                        <small>{meeting.participantRole}</small>
-                    </div>
-
-                    <div className="meeting-detail-item">
-                        <span>Scheduled By</span>
-                        <strong>
-                            {/* Added by Srishti Nigam - 24 Nov 2026 - COUNSELLOR_TEAM_LEAD has same access as COUNSELLOR */}
-                            {isCounsellorRole(role) ? "You" : meeting.counselorName}
-                        </strong>
-                    </div>
-
-                    <div className="meeting-detail-item">
-                        <span>Meeting Type</span>
-                        <strong>{formatMeetingType(meeting.meetingType)}</strong>
-                    </div>
-
-                    <div className="meeting-detail-item">
-                        <span>Scheduled Date</span>
-                        <strong>{formatDate(meeting.scheduledAt)}</strong>
-                    </div>
-
-                    <div className="meeting-detail-item">
-                        <span>Scheduled Time</span>
-                        <strong>{formatTime(meeting.scheduledAt)}</strong>
-                    </div>
-
-                    <div className="meeting-detail-item">
-                        <span>Started At</span>
-                        <strong>
-                            {meeting.startedAt
-                                ? formatDateTime(meeting.startedAt)
-                                : "Not started"}
-                        </strong>
-                    </div>
-
-                    <div className="meeting-detail-item">
-                        <span>Completed At</span>
-                        <strong>
-                            {meeting.completedAt
-                                ? formatDateTime(meeting.completedAt)
-                                : "Not completed"}
-                        </strong>
-                    </div>
-                </div>
 
                 {!isCompleted && (
                     <div className="meeting-modal-info">
@@ -1405,17 +1470,6 @@ const MeetingDetailsModal = ({
                         >
                             Close
                         </button>
-
-                        {isCompleted &&
-                            meeting.meetingType === "TECHNICAL_SCREEN" && (
-                                <button
-                                    type="button"
-                                    className="meeting-action-btn"
-                                    onClick={onViewAssessment}
-                                >
-                                    View Assessment
-                                </button>
-                            )}
 
                         {isCompleted &&
                             meeting.meetingType === "FINAL_REVIEW" &&

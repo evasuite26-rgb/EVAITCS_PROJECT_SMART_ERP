@@ -16,22 +16,28 @@ public class ExecutiveAnalyticsController {
 
     private final ExecutiveCandidateAnalyticsService candidateAnalyticsService;
 
+    // Changed by Srishti - 2026-12-08 - optional ?range= date range filter
     @GetMapping("/candidates/current-15-working-days")
     public ResponseEntity<ExecutiveCandidateAnalyticsResponse>
-    getCurrent15WorkingDayCandidateAnalytics() {
+    getCurrent15WorkingDayCandidateAnalytics(
+            @RequestParam(required = false) String range
+    ) {
 
         return ResponseEntity.ok(
                 candidateAnalyticsService
-                        .getCurrent15WorkingDayAnalytics()
+                        .getCurrent15WorkingDayAnalytics(range)
         );
     }
 
+    // Changed by Srishti - 2026-12-08 - optional ?range= date range filter
     @GetMapping("/candidates/learning-dashboard")
     public ResponseEntity<ExecutiveCandidateLearningResponse>
-    getCandidateLearningDashboard() {
+    getCandidateLearningDashboard(
+            @RequestParam(required = false) String range
+    ) {
 
         return ResponseEntity.ok(
-                candidateAnalyticsService.getLearningDashboard()
+                candidateAnalyticsService.getLearningDashboard(range)
         );
     }
 

@@ -23,7 +23,6 @@ const ASSESSMENT_PARAMETERS = [
     { key: "PERSONALITY", label: "Personality" }
 ];
 
-const TOTAL_QUESTIONS = ASSESSMENT_PARAMETERS.length + 1;
 const MIN_FEEDBACK_LENGTH = 150;
 const MAX_FEEDBACK_LENGTH = 1000;
 
@@ -76,7 +75,8 @@ function RatingRadioGroup({
             style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "14px",
+                justifyContent: "center",
+                gap: "22px",
                 flexWrap: "wrap"
             }}
         >
@@ -99,7 +99,7 @@ function RatingRadioGroup({
                                 cursor: disabled
                                     ? "not-allowed"
                                     : "pointer",
-                                fontSize: "13px",
+                                fontSize: "15px",
                                 fontWeight: isSelected
                                     ? "700"
                                     : "600",
@@ -153,6 +153,14 @@ export default function DayZeroAssessmentModal({
 
     const isCommunicationMode =
         mode === "COMMUNICATION";
+
+    const isProjectCoordinator =
+        (localStorage.getItem("role") || "") ===
+        "PROJECT_COORDINATOR";
+
+    const feedbackLabel = isProjectCoordinator
+        ? "Your personal feedback about the candidate technical and communication"
+        : "Your personal feedback about the candidate communication";
 
     const [form, setForm] = useState(INITIAL_FORM);
     const [loading, setLoading] = useState(false);
@@ -573,11 +581,6 @@ export default function DayZeroAssessmentModal({
             ? "Communication Assessment"
             : "Day Zero Assessment";
 
-    const assessmentDescription =
-        isCommunicationMode
-            ? "Record the student's communication and interaction assessment."
-            : "Record the student's first trainer interaction assessment.";
-
     return (
         <div
             className="day-zero-modal-overlay"
@@ -600,7 +603,7 @@ export default function DayZeroAssessmentModal({
                 style={{
                     width: "620px",
                     maxWidth: "85vw",
-                    height: "86vh",
+                    height: "auto",
                     maxHeight: "86vh",
                     boxSizing: "border-box",
                     overflow: "hidden"
@@ -623,17 +626,17 @@ export default function DayZeroAssessmentModal({
                             }}
                         >
                             {assessmentTitle}
+                            {student?.studentName && (
+                                <span
+                                    style={{
+                                        color: "#2563eb",
+                                        marginLeft: "8px"
+                                    }}
+                                >
+                                    - {student.studentName}
+                                </span>
+                            )}
                         </h2>
-
-                        <p
-                            style={{
-                                margin:
-                                    "4px 0 0",
-                                fontSize: "12px"
-                            }}
-                        >
-                            {assessmentDescription}
-                        </p>
                     </div>
 
                     {!mandatory && (
@@ -664,84 +667,52 @@ export default function DayZeroAssessmentModal({
                         </div>
                     ) : (
                         <>
-                            {student && (
+                            {!viewMode && !isFeedbackStep && (
                                 <div
-                                    className="day-zero-field"
                                     style={{
-                                        marginBottom:
-                                            "14px"
+                                        marginBottom: "14px",
+                                        fontSize: "13px",
+                                        fontWeight: "600",
+                                        color: "#b45309"
                                     }}
                                 >
-                                    <label
-                                        style={{
-                                            display:
-                                                "block",
-                                            fontSize:
-                                                "13px",
-                                            fontWeight:
-                                                "700",
-                                            color:
-                                                "#334155",
-                                            marginBottom:
-                                                "6px"
-                                        }}
-                                    >
-                                        Student
-                                    </label>
-
-                                    <div
-                                        className="day-zero-readonly-field"
-                                        style={{
-                                            backgroundColor:
-                                                "#f8fafc",
-                                            border:
-                                                "1px solid #dbe3ef",
-                                            borderRadius:
-                                                "8px",
-                                            padding:
-                                                "9px 12px",
-                                            color:
-                                                "#334155",
-                                            fontWeight:
-                                                "600",
-                                            fontSize:
-                                                "14px"
-                                        }}
-                                    >
-                                        {student.studentName ||
-                                            "N/A"}
-                                    </div>
+                                    Assess the student carefully
                                 </div>
                             )}
 
-                            <div
-                                style={{
-                                    marginTop:
-                                        "6px",
-                                    marginBottom:
-                                        "20px",
-                                    paddingBottom:
-                                        "8px",
-                                    borderBottom:
-                                        "1px solid #e2e8f0"
-                                }}
-                            >
-                                <h3
+                            {!isFeedbackStep && currentParameter && (
+                                <div
                                     style={{
-                                        margin: 0,
-                                        fontSize:
-                                            "15px",
-                                        fontWeight:
-                                            "700",
-                                        color:
-                                            "#1e293b"
+                                        marginTop: "2px",
+                                        marginBottom: "14px",
+                                        paddingBottom: "10px",
+                                        borderBottom:
+                                            "1px solid #e2e8f0"
                                     }}
                                 >
-                                    {isCommunicationMode
-                                        ? "Communication Assessment"
-                                        : "Technical Assessment"}
-                                </h3>
-                            </div>
+                                    <h3
+                                        style={{
+                                            margin: 0,
+                                            fontSize: "17px",
+                                            fontWeight: "700",
+                                            color: "#1e293b",
+                                            lineHeight: "1.4"
+                                        }}
+                                    >
+                                        <span
+                                            style={{
+                                                color: "#64748b",
+                                                fontWeight: "600"
+                                            }}
+                                        >
+                                            Question No{" "}
+                                            {currentStep + 1}
+                                            {" - "}
+                                        </span>
+                                        {currentParameter.label}
+                                    </h3>
+                                </div>
+                            )}
 
                             {!viewMode &&
                                 assessmentOrder.length >
@@ -749,85 +720,28 @@ export default function DayZeroAssessmentModal({
                                 currentParameter && (
                                     <>
                                         <div
-                                            style={{
-                                                display:
-                                                    "flex",
-                                                justifyContent:
-                                                    "space-between",
-                                                alignItems:
-                                                    "center",
-                                                marginBottom:
-                                                    "18px"
-                                            }}
-                                        >
-                                            <span
-                                                style={{
-                                                    fontSize:
-                                                        "12px",
-                                                    fontWeight:
-                                                        "600",
-                                                    color:
-                                                        "#64748b"
-                                                }}
-                                            >
-                                                Question{" "}
-                                                {currentStep +
-                                                    1}{" "}
-                                                of{" "}
-                                                {TOTAL_QUESTIONS}
-                                            </span>
-
-                                            <span
-                                                style={{
-                                                    fontSize:
-                                                        "12px",
-                                                    color:
-                                                        "#94a3b8"
-                                                }}
-                                            >
-                                                Assess the student carefully
-                                            </span>
-                                        </div>
-
-                                        <div
                                             className="day-zero-field"
                                             style={{
                                                 display:
                                                     "flex",
-                                                flexDirection:
-                                                    "row",
                                                 alignItems:
                                                     "center",
                                                 justifyContent:
                                                     "center",
-                                                gap:
-                                                    "18px",
                                                 minHeight:
-                                                    "90px",
+                                                    "84px",
                                                 padding:
-                                                    "18px 10px"
+                                                    "18px 14px",
+                                                marginBottom:
+                                                    "0",
+                                                backgroundColor:
+                                                    "#f8fafc",
+                                                border:
+                                                    "1px solid #e2e8f0",
+                                                borderRadius:
+                                                    "10px"
                                             }}
                                         >
-                                            <label
-                                                style={{
-                                                    margin: 0,
-                                                    fontWeight:
-                                                        "700",
-                                                    fontSize:
-                                                        "15px",
-                                                    color:
-                                                        "#334155",
-                                                    textAlign:
-                                                        "right"
-                                                }}
-                                            >
-                                                {
-                                                    currentParameter.label
-                                                }
-
-
-                                            </label>
-
                                             <RatingRadioGroup
                                                 value={
                                                     form[
@@ -864,43 +778,6 @@ export default function DayZeroAssessmentModal({
                                         }}
                                     >
                                         <div
-                                            style={{
-                                                display:
-                                                    "flex",
-                                                justifyContent:
-                                                    "space-between",
-                                                alignItems:
-                                                    "center",
-                                                marginBottom:
-                                                    "8px"
-                                            }}
-                                        >
-                                            <span
-                                                style={{
-                                                    fontSize:
-                                                        "12px",
-                                                    fontWeight:
-                                                        "600",
-                                                    color:
-                                                        "#64748b"
-                                                }}
-                                            >
-                                                Question 10 of 10
-                                            </span>
-
-                                            <span
-                                                style={{
-                                                    fontSize:
-                                                        "12px",
-                                                    color:
-                                                        "#94a3b8"
-                                                }}
-                                            >
-                                                Final feedback
-                                            </span>
-                                        </div>
-
-                                        <div
                                             className="day-zero-field"
                                             style={{
                                                 padding:
@@ -922,9 +799,7 @@ export default function DayZeroAssessmentModal({
                                                         "8px"
                                                 }}
                                             >
-                                                {isCommunicationMode
-                                                    ? "Feedback"
-                                                    : "Trainer Feedback"}
+                                                {feedbackLabel}
 
 
                                             </label>
@@ -1037,81 +912,22 @@ export default function DayZeroAssessmentModal({
                                             style={{
                                                 display:
                                                     "flex",
-                                                justifyContent:
-                                                    "space-between",
-                                                alignItems:
-                                                    "center",
-                                                marginBottom:
-                                                    "18px"
-                                            }}
-                                        >
-                                            <span
-                                                style={{
-                                                    fontSize:
-                                                        "12px",
-                                                    fontWeight:
-                                                        "600",
-                                                    color:
-                                                        "#64748b"
-                                                }}
-                                            >
-                                                Question{" "}
-                                                {currentStep +
-                                                    1}{" "}
-                                                of{" "}
-                                                {TOTAL_QUESTIONS}
-                                            </span>
-
-                                            <span
-                                                style={{
-                                                    fontSize:
-                                                        "12px",
-                                                    color:
-                                                        "#94a3b8"
-                                                }}
-                                            >
-                                                Assessment result
-                                            </span>
-                                        </div>
-
-                                        <div
-                                            style={{
-                                                display:
-                                                    "flex",
-                                                flexDirection:
-                                                    "row",
                                                 alignItems:
                                                     "center",
                                                 justifyContent:
                                                     "center",
-                                                gap:
-                                                    "18px",
                                                 minHeight:
-                                                    "90px",
+                                                    "84px",
                                                 padding:
-                                                    "18px 10px",
-                                                marginBottom:
-                                                    "18px"
+                                                    "18px 14px",
+                                                backgroundColor:
+                                                    "#f8fafc",
+                                                border:
+                                                    "1px solid #e2e8f0",
+                                                borderRadius:
+                                                    "10px"
                                             }}
                                         >
-                                            <label
-                                                style={{
-                                                    margin: 0,
-                                                    fontWeight:
-                                                        "700",
-                                                    fontSize:
-                                                        "15px",
-                                                    color:
-                                                        "#334155",
-                                                    textAlign:
-                                                        "right"
-                                                }}
-                                            >
-                                                {
-                                                    currentParameter.label
-                                                }
-                                            </label>
-
                                             <RatingRadioGroup
                                                 value={
                                                     form[
@@ -1139,43 +955,6 @@ export default function DayZeroAssessmentModal({
                                         }}
                                     >
                                         <div
-                                            style={{
-                                                display:
-                                                    "flex",
-                                                justifyContent:
-                                                    "space-between",
-                                                alignItems:
-                                                    "center",
-                                                marginBottom:
-                                                    "8px"
-                                            }}
-                                        >
-                                            <span
-                                                style={{
-                                                    fontSize:
-                                                        "12px",
-                                                    fontWeight:
-                                                        "600",
-                                                    color:
-                                                        "#64748b"
-                                                }}
-                                            >
-                                                Question 10 of 10
-                                            </span>
-
-                                            <span
-                                                style={{
-                                                    fontSize:
-                                                        "12px",
-                                                    color:
-                                                        "#94a3b8"
-                                                }}
-                                            >
-                                                Final feedback
-                                            </span>
-                                        </div>
-
-                                        <div
                                             className="day-zero-field"
                                             style={{
                                                 padding:
@@ -1196,9 +975,7 @@ export default function DayZeroAssessmentModal({
                                                         "8px"
                                                 }}
                                             >
-                                                {isCommunicationMode
-                                                    ? "Feedback"
-                                                    : "Trainer Feedback"}
+                                                {feedbackLabel}
                                             </label>
 
                                             <div

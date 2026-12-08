@@ -1,0 +1,455 @@
+/* ==========================================================================
+   EVA ERP - BATCH LIST & METRICS GRID STYLING
+   ========================================================================== */
+
+.batch-page-content {
+    padding: 0px 0px;
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #0f172a;
+}
+
+.batch-page-header h1 {
+    font-size: 26px;
+    font-weight: 650;
+    color: #0f172a;
+    margin: 0 0 24px 0;
+    letter-spacing: -0.4px;
+}
+
+/* ==========================================================================
+   4 SUMMARY STAT CARDS GRID
+   ========================================================================== */
+
+.batch-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.stat-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 85px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02);
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+/* Card Colored Borders */
+.stat-card.total {
+    border-top: 3.5px solid #2563eb;
+}
+
+.stat-card.ongoing {
+    border-top: 3.5px solid #0d9488;
+}
+
+.stat-card.upcoming {
+    border-top: 3.5px solid #d97706;
+}
+
+.stat-card.completed {
+    border-top: 3.5px solid #a855f7;
+}
+
+.stat-card.active-stat {
+    background: #ffffff;
+    border: 1px solid #2563eb;
+    border-top: 3.5px solid #2563eb;
+}
+
+.stat-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.stat-value-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+.stat-number {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1;
+}
+
+.stat-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: #2563eb;
+}
+
+.stat-action-link {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    transition: color 0.15s ease;
+}
+
+.stat-card:hover .stat-action-link {
+    color: #2563eb;
+}
+
+/* ==========================================================================
+   SECTION HEADER & SEARCH BAR
+   ========================================================================== */
+
+.batch-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+/* EXACT MATCH WITH PROGRAM MANAGEMENT TITLE */
+.batch-section-header h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0;
+    letter-spacing: -0.1px;
+}
+
+.batch-list-right-tools {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.showing-entries-text {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.local-search-wrapper {
+    position: relative;
+    width: 260px;
+}
+
+.search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 15px;
+}
+
+.local-search-wrapper input {
+    width: 100%;
+    padding: 8px 12px 8px 36px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: #0f172a;
+    outline: none;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+.local-search-wrapper input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* ==========================================================================
+   DATA TABLE DESIGN REPLICA
+   ========================================================================== */
+
+.batch-table-container {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 3.5px solid #2563eb;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02);
+}
+
+.batch-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.batch-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    padding: 14px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.batch-table td {
+    padding: 14px 20px;
+    color: #334155;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.batch-table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+.batch-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Text alignments */
+.batch-table th:nth-child(3),
+.batch-table td:nth-child(3),
+.batch-table th:nth-child(4),
+.batch-table td:nth-child(4) {
+    text-align: center;
+}
+
+.batch-table th:last-child,
+.batch-table td:last-child {
+    text-align: right;
+}
+
+/* Specific Cell Badges */
+.batch-code-cell {
+    font-weight: 600;
+    color: #2563eb;
+}
+
+.batch-name-cell {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+/* Status Pill Matrix */
+.status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.status-badge.ongoing {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.status-badge.upcoming,
+.status-badge.available {
+    background: #f0fdf4;
+    color: #16a34a;
+}
+
+.status-badge.completed {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+/* Action Button */
+.table-action-view-btn {
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #ffffff;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.table-action-view-btn:hover {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+    transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+}
+
+/* ==========================================================================
+   EMPTY BATCH STATE (EXACT MATCH WITH NO PROGRAM FOUND BOX)
+   ========================================================================== */
+
+.empty-batch-box {
+    width: 100%;
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    box-sizing: border-box;
+    margin-top: 8px;
+}
+
+.empty-batch-box h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #334155;
+    margin: 0 0 6px 0;
+}
+
+.empty-batch-box p {
+    font-size: 13.5px;
+    color: #64748b;
+    margin: 0;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+    .batch-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+
+/* ==========================================================================
+   Added by Srishti Nigam - 26 Nov 2026 - Responsive layout (all screen sizes)
+   ========================================================================== */
+
+.batch-table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.batch-table {
+    min-width: 760px;
+}
+
+.batch-stats-grid > *,
+.batch-section-header > * {
+    min-width: 0;
+}
+
+@media (min-width: 1600px) {
+    .batch-page-content {
+        max-width: 1500px;
+    }
+}
+
+@media (max-width: 1200px) {
+    .batch-page-content {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 900px) {
+    .batch-section-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .batch-list-right-tools {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+}
+
+@media (max-width: 768px) {
+    .batch-page-header h1 {
+        font-size: 22px;
+        margin-bottom: 16px;
+    }
+
+    .batch-stats-grid {
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .batch-section-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .batch-list-right-tools {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .local-search-wrapper {
+        flex: 1 1 200px;
+        width: auto;
+        min-width: 0;
+    }
+
+    .batch-table th,
+    .batch-table td {
+        padding: 12px 14px;
+    }
+}
+
+@media (max-width: 480px) {
+    .batch-page-header h1 {
+        font-size: 20px;
+    }
+
+    .batch-stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .stat-card {
+        padding: 12px 14px;
+        min-height: 78px;
+    }
+
+    .stat-number {
+        font-size: 20px;
+    }
+
+    .stat-label {
+        font-size: 10px;
+    }
+
+    .batch-list-right-tools {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .local-search-wrapper {
+        flex: none;
+        width: 100%;
+    }
+
+    .batch-table th,
+    .batch-table td {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+
+    .empty-batch-box {
+        padding: 32px 16px;
+    }
+}
+
+@media (max-width: 360px) {
+    .batch-stats-grid {
+        grid-template-columns: 1fr;
+    }
+}

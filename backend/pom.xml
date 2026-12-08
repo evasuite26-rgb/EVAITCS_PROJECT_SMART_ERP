@@ -27,16 +27,36 @@
 	</description>
 
 	<properties>
-
+		<aws.sdk.version>2.57.8</aws.sdk.version>
 		<!-- IMPORTANT FIX -->
 		<java.version>17</java.version>
 
 		<mapstruct.version>1.5.5.Final</mapstruct.version>
 
 	</properties>
-
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>bom</artifactId>
+				<version>${aws.sdk.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 	<dependencies>
+		<!-- AWS S3 storage -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+		</dependency>
 
+		<!-- HTTP client for AWS SDK -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>url-connection-client</artifactId>
+		</dependency>
 		<!-- WEB -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

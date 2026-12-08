@@ -65,9 +65,7 @@ public class SalesServiceImpl implements SalesService {
     private final NotificationService notificationService;
     // Added by Shweta - 2026-10-27
     private final BatchRepository batchRepository;
-    // Added by Shweta - 2026-10-27
-    // Added by Shweta - 2026-10-27
-// Team Lead scoped Sales dashboard statistics.
+
 
     @Override
     @Transactional(readOnly = true)
@@ -616,8 +614,8 @@ public class SalesServiceImpl implements SalesService {
             );
         }
 
-        // Fresh resume is mandatory for every assignment.
-        validateResume(resume);
+//         Fresh resume is mandatory for every assignment.
+      validateResume(resume);
 
         Person student = personRepository
                 .findById(studentPersonId)
@@ -632,6 +630,7 @@ public class SalesServiceImpl implements SalesService {
                         student,
                         resume
                 );
+
 
         saveOrUpdateCurrentAddress(
                 student,

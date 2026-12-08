@@ -1436,3 +1436,88 @@
     .meeting-modal-status-row { padding: 0 16px 12px; }
     .remark-panel { margin: 0 16px 6px; }
 }
+
+/* ==========================================================================
+   Remark modal: candidate summary + feedback cards
+   ========================================================================== */
+.meeting-candidate-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin: 4px 24px 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 14px;
+    color: #475569;
+}
+.meeting-candidate-name { font-size: 17px; font-weight: 700; color: #2563eb; }
+.meeting-result-word { margin: 0 5px; font-weight: 800; }
+.meeting-result-poor { color: #dc2626; }
+.meeting-result-fair { color: #ea580c; }
+.meeting-result-good { color: #2563eb; }
+.meeting-result-excellent { color: #16a34a; }
+
+.meeting-feedback-card {
+    margin: 0 24px 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+}
+.meeting-feedback-title {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #64748b;
+}
+.meeting-feedback-card p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #334155;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Attractive performance line */
+.meeting-candidate-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-left: 4px solid #2563eb;
+    background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 70%);
+}
+.meeting-candidate-result {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #475569;
+}
+.meeting-result-pill {
+    display: inline-block;
+    margin: 0;
+    padding: 3px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: currentColor;
+}
+.meeting-result-pill.meeting-result-poor { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+.meeting-result-pill.meeting-result-fair { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+.meeting-result-pill.meeting-result-good { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.meeting-result-pill.meeting-result-excellent { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+
+.meeting-modal-status-row { align-items: center; }
+.meeting-view-assessment-btn { margin-left: auto; }

@@ -350,11 +350,12 @@ public class ScreeningServiceImpl implements ScreeningService {
                                 )
                         );
 
-        // Feedback visibility (each feedback is visible only to its author's role + Admin):
-        //  - Project Coordinator feedback -> Project Coordinator, Admin
-        //  - Counsellor feedback          -> Counsellor, Admin   (NOT Team Lead / Project Coordinator)
-        //  - Team Lead feedback           -> Team Lead, Admin    (NOT Counsellor / Project Coordinator)
-        //  - Technical question ratings   -> Project Coordinator, Admin
+        // Added by Srishti Nigam | 04-Dec-2026 - PC -> own only, Counsellor -> own only, Team Lead and Admin -> both.
+        // Communication feedback visibility:
+        //  - Project Coordinator -> only his own feedback
+        //  - Counsellor          -> only his own feedback
+        //  - Counsellor Team Lead and Admin -> both feedbacks
+        //  - Technical question ratings -> Project Coordinator, Admin
         TechnicalAssessmentResponse full =
                 buildAssessmentResponse(
                         session,
@@ -380,10 +381,10 @@ public class ScreeningServiceImpl implements ScreeningService {
                         && !teamLead;
 
         boolean showProjectCoordinatorFeedback =
-                admin || projectCoordinator;
+                admin || teamLead || projectCoordinator;
 
         boolean showCounsellorFeedback =
-                admin || counsellor;
+                admin || teamLead || counsellor;
 
         boolean showQuestionReviews =
                 admin || projectCoordinator;
@@ -1810,6 +1811,10 @@ public class ScreeningServiceImpl implements ScreeningService {
         entity.setApprovalStatus(ScreeningRemarkStatus.PENDING.name());
         ScreeningRemark saved = screeningRemarkRepository.save(entity);
 
+        // Added by Srishti Nigam | 04-Dec-2026 - remove Counsellor's 'Remark Required' notification after remark submit.
+        // Remark form is done -> the Counsellor's "Remark Required" notification must disappear.
+        notificationService.resolveTechnicalAssessmentCompletedNotification(meeting.getStudentPersonId());
+
         StudentApplication application = studentApplicationRepository.findByPersonPersonId(meeting.getStudentPersonId()).orElseThrow();
         List<Employee> reviewers = new ArrayList<>(employeeRepository.findAllAdmins());
         reviewers.addAll(employeeRepository.findAllCounsellorTeamLeads());
@@ -1835,11 +1840,15 @@ public class ScreeningServiceImpl implements ScreeningService {
         remark.setReviewedAt(LocalDateTime.now());
         ScreeningRemark saved = screeningRemarkRepository.save(remark);
 
+        // Added by Srishti Nigam | 04-Dec-2026 - remove approval notification for both Admin and Team Lead after one decision.
+        // Either Admin or Team Lead decided -> remove the approval notification for BOTH of them.
+        notificationService.resolveTechnicalRemarkApprovalNotifications(saved.getStudentPersonId());
+
         StudentApplication application = studentApplicationRepository.findByPersonPersonId(saved.getStudentPersonId()).orElseThrow();
         Employee counsellor = application.getCounselor();
         notificationService.notifyEmployee(counsellor, application, null,
                 decision.equals("APPROVED") ? "Technical Assessment Remark Approved" : "Technical Assessment Remark Rejected",
-                decision.equals("APPROVED") ? "Your remark was approved. The existing meeting scheduling workflow is now available." : "Your remark was rejected. The workflow is stopped and no meeting can be scheduled.",
+                decision.equals("APPROVED") ? "Your remark was accepted. Click to open the application and schedule the meeting with Admin." : "Your remark was rejected. The workflow is stopped and no meeting can be scheduled.",
                 decision.equals("APPROVED") ? NotificationType.TECHNICAL_REMARK_APPROVED : NotificationType.TECHNICAL_REMARK_REJECTED);
         return toRemarkResponse(saved, false, true);
     }
@@ -1879,12 +1888,18 @@ public class ScreeningServiceImpl implements ScreeningService {
         if (meeting.getMeetingType()
                 == MeetingType.FINAL_REVIEW) {
 
+            // Added by Srishti Nigam | 04-Dec-2026 - Admin AND Counsellor Team Lead both have access
+            // to the Final Review communication assessment (not only the assigned Admin).
+            boolean finalReviewReviewer =
+                    currentUserService.hasAdminAccess()
+                            || currentUserService.isCounsellorTeamLead();
+
             if (!personId.equals(
                     meeting.getParticipantPersonId()
-            )) {
+            ) && !finalReviewReviewer) {
 
                 throw new IllegalArgumentException(
-                        "Only the assigned admin can complete the communication assessment"
+                        "Only the assigned admin or team lead can complete the communication assessment"
                 );
             }
 

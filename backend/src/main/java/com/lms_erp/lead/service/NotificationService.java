@@ -408,6 +408,22 @@ public class NotificationService {
         }
 
 
+        // Added by Srishti Nigam | 04-Dec-2026 - markAsRead: every remark workflow notification is removed as soon as
+        // the logged-in person opens it from the bell / notification page (whether or not the action was performed).
+        NotificationType type = notification.getNotificationType();
+
+        // Remark workflow: Add Remark (Counsellor), Review Remark (Admin / Team Lead),
+        // Remark Approved -> Schedule Meeting and Remark Rejected (Counsellor).
+        // Once seen, the notification must not appear again on the notification page.
+        // The remark itself stays available from My Meetings > Remarks tab.
+        if (type == NotificationType.TECHNICAL_ASSESSMENT_COMPLETED
+                || type == NotificationType.TECHNICAL_REMARK_APPROVAL_REQUIRED
+                || type == NotificationType.TECHNICAL_REMARK_APPROVED
+                || type == NotificationType.TECHNICAL_REMARK_REJECTED) {
+            notificationRepository.delete(notification);
+            return;
+        }
+
         notification.setIsRead(true);
 
         notificationRepository.save(notification);
@@ -1644,7 +1660,9 @@ public class NotificationService {
         );
     }
 
-    // Counsellor has booked the final-review meeting with Admin.
+    // Added by Srishti Nigam | 04-Dec-2026 - resolve Technical Assessment / Remark Approved notifications once remark submitted or meeting scheduled.
+    // Counsellor has submitted the remark (task done) or booked the final-review meeting with Admin.
+    // Also clears an unread "Remark Approved" notice, because scheduling is now done.
     @Transactional
     public void resolveTechnicalAssessmentCompletedNotification(Long studentPersonId) {
         if (studentPersonId == null) {
@@ -1652,7 +1670,23 @@ public class NotificationService {
         }
         notificationRepository.deleteEmployeeApplicationNotifications(
                 studentPersonId,
-                List.of(NotificationType.TECHNICAL_ASSESSMENT_COMPLETED)
+                List.of(
+                        NotificationType.TECHNICAL_ASSESSMENT_COMPLETED,
+                        NotificationType.TECHNICAL_REMARK_APPROVED
+                )
+        );
+    }
+
+    // Added by Srishti Nigam | 04-Dec-2026 - new method - clears approval-required notification for both Admin and Team Lead.
+    // Admin OR Team Lead has accepted / rejected the remark: the approval task is done for both of them.
+    @Transactional
+    public void resolveTechnicalRemarkApprovalNotifications(Long studentPersonId) {
+        if (studentPersonId == null) {
+            return;
+        }
+        notificationRepository.deleteEmployeeApplicationNotifications(
+                studentPersonId,
+                List.of(NotificationType.TECHNICAL_REMARK_APPROVAL_REQUIRED)
         );
     }
 

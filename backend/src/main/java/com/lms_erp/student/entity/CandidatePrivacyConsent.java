@@ -1,3 +1,4 @@
+
 package com.lms_erp.student.entity;
 
 import jakarta.persistence.*;
@@ -6,7 +7,15 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "candidate_privacy_consents")
+@Table(
+        name = "candidate_privacy_consents",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_candidate_policy_consent",
+                        columnNames = {"person_id", "policy_version_id"}
+                )
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,7 +31,9 @@ public class CandidatePrivacyConsent {
     @Column(name = "person_id", nullable = false)
     private Long personId;
 
-    // Captured by the backend in UTC at the time of acceptance.
+    @Column(name = "policy_version_id")
+    private Long policyVersionId;
+
     @Column(name = "consented_at", nullable = false)
     private LocalDateTime consentedAt;
 
@@ -32,7 +43,6 @@ public class CandidatePrivacyConsent {
     @Column(name = "user_agent", length = 500)
     private String userAgent;
 
-    // Database-managed audit timestamps.
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 

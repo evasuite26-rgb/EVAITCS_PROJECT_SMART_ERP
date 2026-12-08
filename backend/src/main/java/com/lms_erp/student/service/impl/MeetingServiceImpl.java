@@ -125,17 +125,52 @@ public class MeetingServiceImpl implements MeetingService {
                 meetingType
         );
 
-        // Added by Srishti Nigam | 03-Dec-2026 - Final Review can be scheduled only after Counsellor remark approval.
+        // Added by Srishti Nigam | 04-Dec-2026 - Admin scheduling fixed (no 'Technical Assessment must be completed first' error); gated only by approved remark.
+        // Final Review (Admin) scheduling: normal scheduling, EXCEPT when a technical screening
+        // has been completed for this student. Then the Counsellor's remark must be accepted
+        // by Admin / Team Lead first (the UI hides the scheduling section until then).
+        // If no technical screening was completed, scheduling works normally.
         if (meetingType == MeetingType.FINAL_REVIEW) {
-            Meeting technicalMeeting = meetingRepository
-                    .findFirstByStudentPersonIdAndMeetingTypeOrderByScheduledAtDesc(
-                            request.studentPersonId(), MeetingType.TECHNICAL_SCREEN)
-                    .orElseThrow(() -> new IllegalStateException("Technical Assessment must be completed first"));
-            ScreeningRemark screeningRemark = screeningRemarkRepository
-                    .findByMeetingId(technicalMeeting.getMeetingId())
-                    .orElseThrow(() -> new IllegalStateException("Counsellor remark is required before scheduling the next meeting"));
-            if (!"APPROVED".equals(screeningRemark.getApprovalStatus())) {
-                throw new IllegalStateException("Meeting scheduling is available only after the remark is approved. Current status: " + screeningRemark.getApprovalStatus());
+            boolean technicalCompleted =
+                    meetingRepository
+                            .findFirstByStudentPersonIdAndMeetingTypeOrderByScheduledAtDesc(
+                                    request.studentPersonId(),
+                                    MeetingType.TECHNICAL_SCREEN
+                            )
+                            .map(m -> m.getStatus() == MeetingStatus.COMPLETED)
+                            .orElse(false);
+
+            if (technicalCompleted) {
+                Long technicalMeetingId =
+                        meetingRepository
+                                .findFirstByStudentPersonIdAndMeetingTypeOrderByScheduledAtDesc(
+                                        request.studentPersonId(),
+                                        MeetingType.TECHNICAL_SCREEN
+                                )
+                                .get()
+                                .getMeetingId();
+
+                String remarkStatus =
+                        screeningRemarkRepository
+                                .findByMeetingId(technicalMeetingId)
+                                .map(r -> r.getApprovalStatus())
+                                .orElse(null);
+
+                if (remarkStatus == null) {
+                    throw new IllegalStateException(
+                            "Please complete the remark form first. Meeting can be scheduled after Admin / Team Lead accepts it."
+                    );
+                }
+                if ("PENDING".equals(remarkStatus)) {
+                    throw new IllegalStateException(
+                            "Your remark is waiting for Admin / Team Lead approval. Meeting can be scheduled after it is accepted."
+                    );
+                }
+                if ("REJECTED".equals(remarkStatus)) {
+                    throw new IllegalStateException(
+                            "Your remark was rejected. Meeting cannot be scheduled."
+                    );
+                }
             }
         }
 
@@ -1343,9 +1378,16 @@ public class MeetingServiceImpl implements MeetingService {
             );
         }
 
+        // Added by Srishti Nigam | 04-Dec-2026 - Final Review (Admin) meeting: the assigned Admin,
+        // any Admin and the Counsellor Team Lead can all start it and open the application.
+        boolean finalReviewReviewer =
+                meeting.getMeetingType() == MeetingType.FINAL_REVIEW
+                        && (currentUserService.hasAdminAccess()
+                        || currentUserService.isCounsellorTeamLead());
+
         if (!personId.equals(
                 meeting.getParticipantPersonId()
-        )) {
+        ) && !finalReviewReviewer) {
             throw new IllegalArgumentException(
                     "Only the meeting participant can start this meeting"
             );

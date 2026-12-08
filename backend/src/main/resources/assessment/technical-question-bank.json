@@ -1,0 +1,604 @@
+[
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — types & scope",
+    "difficulty": "EASY",
+    "questionText": "What's the difference between let, const, and var?",
+    "modelAnswer": "var is function-scoped and hoisted; let/const are block-scoped. const can't be reassigned. Prefer const, then let; avoid var."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — types & scope",
+    "difficulty": "EASY",
+    "questionText": "What does == vs === do?",
+    "modelAnswer": "== compares with type coercion; === compares value AND type without coercion. Use === to avoid surprises."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — types & scope",
+    "difficulty": "MEDIUM",
+    "questionText": "What is a closure and give a real use.",
+    "modelAnswer": "A function that keeps access to variables from where it was defined after that scope returns. Used for private state, function factories, callbacks, memoization."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — types & scope",
+    "difficulty": "MEDIUM",
+    "questionText": "Explain hoisting for var vs let/const.",
+    "modelAnswer": "var declarations are hoisted and initialized as undefined; let/const are hoisted but in a 'temporal dead zone' — accessing before declaration throws."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — types & scope",
+    "difficulty": "HARD",
+    "questionText": "Walk through the event loop: what logs first — a Promise.then or setTimeout(fn,0), and why?",
+    "modelAnswer": "The Promise.then. Promise callbacks are microtasks, drained fully after the current task and BEFORE the next macrotask (timers). So microtasks beat setTimeout(0)."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — types & scope",
+    "difficulty": "HARD",
+    "questionText": "How does 'this' behave in a regular function vs an arrow function?",
+    "modelAnswer": "Regular functions bind 'this' by call-site (or undefined in strict mode); arrow functions don't bind their own 'this' — they capture it lexically from the enclosing scope."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — async",
+    "difficulty": "EASY",
+    "questionText": "What does an async function return?",
+    "modelAnswer": "Always a Promise, which resolves to the returned value (or rejects on a thrown error)."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — async",
+    "difficulty": "MEDIUM",
+    "questionText": "How do you handle errors with async/await?",
+    "modelAnswer": "Wrap awaited calls in try/catch; or attach .catch to the returned promise. Unhandled rejections otherwise bubble up."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — async",
+    "difficulty": "MEDIUM",
+    "questionText": "What does Promise.all do and how does it fail?",
+    "modelAnswer": "Runs promises concurrently and resolves to an array of results; rejects immediately if ANY one rejects (use Promise.allSettled to get all outcomes)."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "JavaScript — async",
+    "difficulty": "HARD",
+    "questionText": "You have 100 API calls but must limit to 5 concurrent. How would you approach it?",
+    "modelAnswer": "A concurrency pool/semaphore: run 5 at a time, and as each resolves start the next. Libraries (p-limit) or a manual queue with Promise.race to detect a free slot."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "React",
+    "difficulty": "EASY",
+    "questionText": "What's the difference between props and state?",
+    "modelAnswer": "Props are read-only inputs from a parent; state is data a component owns and updates via a setter. Changing state (or new props) triggers a re-render."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "React",
+    "difficulty": "EASY",
+    "questionText": "What does useState give you?",
+    "modelAnswer": "A stateful value and a setter function; calling the setter re-renders the component with the new value."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "React",
+    "difficulty": "MEDIUM",
+    "questionText": "Explain useEffect's dependency array and cleanup.",
+    "modelAnswer": "[] runs once on mount; [x] re-runs when x changes; omitted runs every render. The returned function is cleanup (unsubscribe, clear timers), run before re-run/unmount."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "React",
+    "difficulty": "MEDIUM",
+    "questionText": "Why are keys important in lists?",
+    "modelAnswer": "They give React a stable identity per item so it can match elements across renders. Bad/index keys cause wrong updates, lost state, and performance issues."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "React",
+    "difficulty": "HARD",
+    "questionText": "A component re-renders too often and is slow. How do you diagnose and fix it?",
+    "modelAnswer": "Profile (React DevTools). Fixes: memoize with React.memo, useMemo/useCallback for stable props/values, lift or colocate state, avoid new object/array literals in render, split components, virtualization for big lists."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "React",
+    "difficulty": "HARD",
+    "questionText": "Explain the difference between useMemo and useCallback.",
+    "modelAnswer": "useMemo caches a computed VALUE; useCallback caches a FUNCTION reference. useCallback(fn,deps) === useMemo(()=>fn,deps). Used to keep referential stability for memoized children/effects."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "CSS",
+    "difficulty": "EASY",
+    "questionText": "Explain the box model.",
+    "modelAnswer": "Every element is content + padding + border + margin. box-sizing:border-box makes width include padding and border."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "CSS",
+    "difficulty": "EASY",
+    "questionText": "When do you use Flexbox vs Grid?",
+    "modelAnswer": "Flexbox for one-dimensional layout (a row or column); Grid for two-dimensional layout (rows AND columns)."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "CSS",
+    "difficulty": "MEDIUM",
+    "questionText": "What is CSS specificity and how is it calculated?",
+    "modelAnswer": "The weight deciding which conflicting rule wins: inline > id > class/attribute/pseudo-class > element. More specific wins; ties go to the later rule."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "CSS",
+    "difficulty": "MEDIUM",
+    "questionText": "How does position: absolute vs relative vs sticky differ?",
+    "modelAnswer": "relative offsets from its normal spot (stays in flow); absolute is removed from flow and positioned to nearest positioned ancestor; sticky toggles between relative and fixed at a scroll threshold."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "CSS",
+    "difficulty": "HARD",
+    "questionText": "How would you center a div both ways, and what are the trade-offs of each method?",
+    "modelAnswer": "Flexbox (justify+align center) — simplest, responsive; Grid (place-items:center) — cleanest; absolute + transform translate(-50%,-50%) — works without a flow parent but removes from flow. Flex/Grid preferred today."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "TypeScript",
+    "difficulty": "EASY",
+    "questionText": "What does TypeScript add over JavaScript?",
+    "modelAnswer": "Static typing — catches type errors at compile time, improves autocomplete/refactoring, and documents intent."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "TypeScript",
+    "difficulty": "EASY",
+    "questionText": "Interface vs type alias — basic difference?",
+    "modelAnswer": "Both describe shapes; interfaces are extendable/declaration-mergeable and favored for object contracts; type aliases also express unions, intersections, primitives, tuples."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "TypeScript",
+    "difficulty": "MEDIUM",
+    "questionText": "What's the difference between any and unknown?",
+    "modelAnswer": "any disables type checking (unsafe, anything goes); unknown is type-safe — you must narrow/check it before using it."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "TypeScript",
+    "difficulty": "MEDIUM",
+    "questionText": "What are generics for? Give an example.",
+    "modelAnswer": "Reusable, type-safe code across many types while keeping type info, e.g. function first<T>(a: T[]): T. Preserves the element type instead of widening to any."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "TypeScript",
+    "difficulty": "HARD",
+    "questionText": "What do utility types like Partial, Pick, Omit, Record do, and when would you reach for them?",
+    "modelAnswer": "They transform types: Partial makes all props optional (patch/update objects), Pick/Omit select/exclude props (DTOs), Record<K,V> builds a keyed map type. Avoids duplicating type definitions."
+  },
+  {
+    "area": "FRONTEND",
+    "thread": "TypeScript",
+    "difficulty": "HARD",
+    "questionText": "What is a discriminated union and why is it useful?",
+    "modelAnswer": "A union of types sharing a literal 'tag' field (e.g. kind:'a'|'b'); switching on the tag lets TypeScript narrow to the exact member — safe, exhaustive handling of variants."
+  },
+  {
+    "area": "JAVA",
+    "thread": "OOP fundamentals",
+    "difficulty": "EASY",
+    "questionText": "What are the four pillars of OOP?",
+    "modelAnswer": "Encapsulation (hide state behind methods), Inheritance (reuse via parent-child), Polymorphism (one interface, many forms), Abstraction (expose essentials, hide detail)."
+  },
+  {
+    "area": "JAVA",
+    "thread": "OOP fundamentals",
+    "difficulty": "EASY",
+    "questionText": "Difference between an interface and an abstract class?",
+    "modelAnswer": "Abstract class can hold state and partial implementation, single inheritance; interface is a contract (with default/static methods), a class can implement many."
+  },
+  {
+    "area": "JAVA",
+    "thread": "OOP fundamentals",
+    "difficulty": "MEDIUM",
+    "questionText": "Explain the equals()/hashCode() contract.",
+    "modelAnswer": "If two objects are equal, they must have the same hashCode. Override both together or hash collections (HashMap/HashSet) misbehave. Unequal objects may share a hash (collision)."
+  },
+  {
+    "area": "JAVA",
+    "thread": "OOP fundamentals",
+    "difficulty": "MEDIUM",
+    "questionText": "Overloading vs overriding?",
+    "modelAnswer": "Overloading: same name, different parameters, resolved at compile time. Overriding: subclass redefines a parent method with same signature, resolved at runtime (dynamic dispatch)."
+  },
+  {
+    "area": "JAVA",
+    "thread": "OOP fundamentals",
+    "difficulty": "HARD",
+    "questionText": "What is polymorphism at the JVM level — how does the JVM pick which method runs?",
+    "modelAnswer": "For overridden instance methods the JVM uses dynamic dispatch via the object's actual type (virtual method table), not the reference type. Static/private/final are bound statically."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Collections",
+    "difficulty": "EASY",
+    "questionText": "ArrayList vs LinkedList — when each?",
+    "modelAnswer": "ArrayList: fast index access, slower mid-list insert. LinkedList: fast add/remove at ends, slow random access. Default ArrayList."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Collections",
+    "difficulty": "EASY",
+    "questionText": "HashMap vs TreeMap?",
+    "modelAnswer": "HashMap: unordered, ~O(1) access. TreeMap: sorted by key, O(log n). Use TreeMap when you need ordering."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Collections",
+    "difficulty": "MEDIUM",
+    "questionText": "How does a HashMap work internally?",
+    "modelAnswer": "Array of buckets indexed by hashCode; collisions chained in a linked list (converted to a balanced tree past a threshold in Java 8+). Load factor triggers resize/rehash."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Collections",
+    "difficulty": "MEDIUM",
+    "questionText": "What is the difference between HashMap and ConcurrentHashMap?",
+    "modelAnswer": "HashMap isn't thread-safe; concurrent writes can corrupt it or loop. ConcurrentHashMap allows concurrent reads and segmented/locked writes without locking the whole map."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Collections",
+    "difficulty": "HARD",
+    "questionText": "What happens if you use a mutable object as a HashMap key and then mutate it?",
+    "modelAnswer": "Its hashCode changes, so it lands in the wrong bucket — you can no longer find it, and it leaks. Keys should be immutable (or at least the fields used in hashCode)."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Streams & functional",
+    "difficulty": "EASY",
+    "questionText": "What's the difference between map and filter in streams?",
+    "modelAnswer": "map transforms each element into something else; filter keeps only elements matching a predicate."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Streams & functional",
+    "difficulty": "MEDIUM",
+    "questionText": "Intermediate vs terminal stream operations?",
+    "modelAnswer": "Intermediate (filter, map, sorted) are lazy and return a stream; terminal (collect, reduce, forEach, count) trigger execution and produce a result. Nothing runs until a terminal op."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Streams & functional",
+    "difficulty": "MEDIUM",
+    "questionText": "What does Collectors.groupingBy do?",
+    "modelAnswer": "Groups elements into a Map keyed by a classifier function, e.g. group transactions by accountId; can take a downstream collector (counting, summing)."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Streams & functional",
+    "difficulty": "HARD",
+    "questionText": "When do parallel streams help and when do they hurt?",
+    "modelAnswer": "Help: large datasets, CPU-bound, stateless independent work, splittable sources. Hurt: small data, IO-bound, shared mutable state, ordering-sensitive ops — overhead and thread-safety bugs outweigh gains."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Exceptions & concurrency (Advanced)",
+    "difficulty": "EASY",
+    "questionText": "Checked vs unchecked exceptions?",
+    "modelAnswer": "Checked (compile-time, must handle/declare, e.g. IOException) = recoverable conditions; unchecked (RuntimeException) = programming errors."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Exceptions & concurrency (Advanced)",
+    "difficulty": "MEDIUM",
+    "questionText": "What do synchronized and volatile do?",
+    "modelAnswer": "synchronized = mutual exclusion on a lock (one thread at a time in the block, plus visibility). volatile = visibility only: reads/writes go to main memory, no caching, but no atomicity for compound ops."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Exceptions & concurrency (Advanced)",
+    "difficulty": "MEDIUM",
+    "questionText": "What is try-with-resources?",
+    "modelAnswer": "A try that auto-closes resources implementing AutoCloseable (streams, connections) in reverse order, preventing leaks without a manual finally."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Exceptions & concurrency (Advanced)",
+    "difficulty": "HARD",
+    "questionText": "What is a race condition and how do you prevent it? Give a concrete example.",
+    "modelAnswer": "When correctness depends on unsynchronized thread timing on shared data, e.g. two threads doing count++ (read-modify-write) losing updates. Prevent with synchronized, atomics (AtomicInteger), locks, or immutability."
+  },
+  {
+    "area": "JAVA",
+    "thread": "Exceptions & concurrency (Advanced)",
+    "difficulty": "HARD",
+    "questionText": "What problem does CompletableFuture solve over a plain Future?",
+    "modelAnswer": "Future.get() blocks and can't compose. CompletableFuture chains async steps (thenApply/thenCompose), combines (allOf/thenCombine), and handles errors (exceptionally) without blocking."
+  },
+  {
+    "area": "JAVA",
+    "thread": "JVM & memory (Advanced)",
+    "difficulty": "EASY",
+    "questionText": "What is garbage collection?",
+    "modelAnswer": "The JVM automatically reclaiming memory of objects no longer reachable, so you don't free memory manually."
+  },
+  {
+    "area": "JAVA",
+    "thread": "JVM & memory (Advanced)",
+    "difficulty": "MEDIUM",
+    "questionText": "Stack vs heap in the JVM?",
+    "modelAnswer": "Stack: per-thread, holds frames with local variables and references, fast, auto-freed on return. Heap: shared, holds objects, managed by GC."
+  },
+  {
+    "area": "JAVA",
+    "thread": "JVM & memory (Advanced)",
+    "difficulty": "HARD",
+    "questionText": "What causes a memory leak in Java if GC is automatic?",
+    "modelAnswer": "Unintended reachability: objects still referenced but never used — static collections that grow, unremoved listeners, ThreadLocals, caches without eviction, or classloader leaks. GC can't collect what's still referenced."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Core / DI",
+    "difficulty": "EASY",
+    "questionText": "What is dependency injection?",
+    "modelAnswer": "Providing a class's dependencies from outside instead of creating them internally — improves testability and decoupling. Spring's IoC container wires them."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Core / DI",
+    "difficulty": "EASY",
+    "questionText": "What's the difference between @Component, @Service, @Repository?",
+    "modelAnswer": "All are stereotypes making a class a Spring bean. @Service = business logic, @Repository = data access (adds exception translation), @Component = generic. Mostly semantic."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Core / DI",
+    "difficulty": "MEDIUM",
+    "questionText": "Constructor vs field injection — which is preferred and why?",
+    "modelAnswer": "Constructor injection: dependencies are final, guaranteed non-null, easy to test, no hidden reflection. Field injection is concise but hides deps and breaks immutability/testing. Prefer constructor."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Core / DI",
+    "difficulty": "MEDIUM",
+    "questionText": "What is a bean scope? Name two.",
+    "modelAnswer": "The lifecycle/visibility of a bean. singleton (one per container, default), prototype (new each request), plus web scopes request/session."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Core / DI",
+    "difficulty": "HARD",
+    "questionText": "How does Spring handle a circular dependency, and how would you fix one?",
+    "modelAnswer": "With constructor injection it fails at startup (BeanCurrentlyInCreation). Field/setter injection can resolve via proxies. Real fix: redesign — extract a third bean, use @Lazy, or an event/interface to break the cycle."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Boot",
+    "difficulty": "EASY",
+    "questionText": "What does Spring Boot auto-configuration do?",
+    "modelAnswer": "Configures beans automatically based on classpath and properties ('convention over configuration'), so you write less boilerplate."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Boot",
+    "difficulty": "MEDIUM",
+    "questionText": "What is a starter dependency?",
+    "modelAnswer": "A curated bundle of dependencies for a capability (e.g. spring-boot-starter-web pulls MVC, Tomcat, Jackson) so versions are aligned and setup is one line."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Boot",
+    "difficulty": "MEDIUM",
+    "questionText": "How do Spring profiles work?",
+    "modelAnswer": "Named environments (dev, prod) that activate profile-specific beans and application-{profile}.yml config, selected via spring.profiles.active."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Boot",
+    "difficulty": "HARD",
+    "questionText": "How would you override or exclude an auto-configuration?",
+    "modelAnswer": "Define your own bean of that type (auto-config backs off via @ConditionalOnMissingBean), set properties, or exclude with @SpringBootApplication(exclude=...) / spring.autoconfigure.exclude."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Data JPA / Hibernate",
+    "difficulty": "EASY",
+    "questionText": "What does JpaRepository give you?",
+    "modelAnswer": "CRUD, paging, and sorting out of the box, plus derived query methods (findByEmail) without writing implementations."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Data JPA / Hibernate",
+    "difficulty": "MEDIUM",
+    "questionText": "What is the N+1 query problem and how do you fix it?",
+    "modelAnswer": "Loading a list then firing one query per row for its relation (1 + N queries). Fix with JOIN FETCH, @EntityGraph, or batch fetching."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Data JPA / Hibernate",
+    "difficulty": "MEDIUM",
+    "questionText": "What does @Transactional do and when does it roll back?",
+    "modelAnswer": "Wraps a method in a DB transaction — commits on success, rolls back on unchecked (runtime) exceptions by default (checked exceptions don't roll back unless configured)."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Data JPA / Hibernate",
+    "difficulty": "HARD",
+    "questionText": "Explain lazy vs eager fetching and a pitfall of each.",
+    "modelAnswer": "Lazy loads a relation on first access — pitfall: LazyInitializationException outside the session, or N+1. Eager loads immediately — pitfall: over-fetching and cartesian joins. Prefer lazy + explicit fetch when needed."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Data JPA / Hibernate",
+    "difficulty": "HARD",
+    "questionText": "What are the JPA entity lifecycle states?",
+    "modelAnswer": "Transient (new, unmanaged), Persistent/Managed (attached to a persistence context, changes auto-flushed), Detached (was managed, context closed), Removed (marked for delete)."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Security & REST",
+    "difficulty": "EASY",
+    "questionText": "What makes an API RESTful?",
+    "modelAnswer": "Resources addressed by URLs, uniform interface via HTTP methods, statelessness, standard status codes and representations (JSON)."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Security & REST",
+    "difficulty": "EASY",
+    "questionText": "Which HTTP status for created, bad input, unauthorized, not found?",
+    "modelAnswer": "201, 400, 401, 404."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Security & REST",
+    "difficulty": "MEDIUM",
+    "questionText": "Explain how JWT authentication works.",
+    "modelAnswer": "On login the server issues a signed token; the client sends it (usually Authorization: Bearer) on each request; the server validates the signature and reads claims — stateless, no server session."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Security & REST",
+    "difficulty": "MEDIUM",
+    "questionText": "Difference between authentication and authorization in Spring Security?",
+    "modelAnswer": "Authentication = who you are (the filter chain verifies credentials/token); authorization = what you can do (@PreAuthorize, role/authority checks). Both enforced server-side."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Security & REST",
+    "difficulty": "HARD",
+    "questionText": "Walk through the Spring Security filter chain for a JWT-secured request.",
+    "modelAnswer": "Request hits the filter chain; a JWT/auth filter extracts and validates the token, builds an Authentication and puts it in SecurityContextHolder; authorization rules (URL/@PreAuthorize) then allow or reject; controller runs if permitted."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Spring Security & REST",
+    "difficulty": "HARD",
+    "questionText": "How do you prevent SQL injection and what does Spring/JPA do by default?",
+    "modelAnswer": "Never concatenate user input into SQL; use parameterized queries/PreparedStatements — which JPA and Spring Data use by default via bound parameters. Native queries still need bound params, never string concatenation."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Microservices (Spring Cloud)",
+    "difficulty": "EASY",
+    "questionText": "Monolith vs microservices — one trade-off each way.",
+    "modelAnswer": "Monolith: simple to build/deploy but scales as one unit. Microservices: independent scaling/deploys but add network, data, and operational complexity."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Microservices (Spring Cloud)",
+    "difficulty": "MEDIUM",
+    "questionText": "What does an API gateway do?",
+    "modelAnswer": "Single entry point routing to services; centralizes cross-cutting concerns — auth, rate limiting, routing, load balancing."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Microservices (Spring Cloud)",
+    "difficulty": "MEDIUM",
+    "questionText": "What is a circuit breaker?",
+    "modelAnswer": "Stops calling a failing service after a failure threshold (open state), failing fast with a fallback, then tests recovery (half-open) before closing — prevents cascading failures."
+  },
+  {
+    "area": "SPRING",
+    "thread": "Microservices (Spring Cloud)",
+    "difficulty": "HARD",
+    "questionText": "How do services stay consistent without a shared database / distributed transaction?",
+    "modelAnswer": "Database-per-service + eventual consistency via events; the Saga pattern coordinates a sequence of local transactions with compensating actions on failure, instead of a two-phase commit."
+  },
+  {
+    "area": "AWS",
+    "thread": "Core services",
+    "difficulty": "EASY",
+    "questionText": "What is EC2 vs S3?",
+    "modelAnswer": "EC2 = virtual servers (compute); S3 = object storage for files/blobs. Different services for different jobs."
+  },
+  {
+    "area": "AWS",
+    "thread": "Core services",
+    "difficulty": "EASY",
+    "questionText": "What is IAM?",
+    "modelAnswer": "Identity and Access Management — controls who (users/roles) can do what on which AWS resources, via policies."
+  },
+  {
+    "area": "AWS",
+    "thread": "Core services",
+    "difficulty": "MEDIUM",
+    "questionText": "What is an IAM role vs a user, and why prefer roles for apps?",
+    "modelAnswer": "A user is a permanent identity with long-lived credentials; a role is assumable temporary credentials. Apps/EC2 should use roles so there are no hardcoded keys to leak or rotate."
+  },
+  {
+    "area": "AWS",
+    "thread": "Core services",
+    "difficulty": "MEDIUM",
+    "questionText": "What does RDS Multi-AZ give you?",
+    "modelAnswer": "A synchronous standby replica in another Availability Zone with automatic failover — high availability, not read scaling (that's read replicas)."
+  },
+  {
+    "area": "AWS",
+    "thread": "Core services",
+    "difficulty": "HARD",
+    "questionText": "Design storage + access for user-uploaded documents in S3 that must stay private but be viewable by the owner in-app.",
+    "modelAnswer": "Private bucket (block public access), server writes objects; generate time-limited pre-signed URLs for the owner to view/download; enforce ownership in the app; optionally encrypt (SSE) and lifecycle-archive old files."
+  },
+  {
+    "area": "AWS",
+    "thread": "Networking & security",
+    "difficulty": "EASY",
+    "questionText": "What is a security group?",
+    "modelAnswer": "A virtual firewall on a resource (e.g. EC2) controlling allowed inbound/outbound traffic by port/protocol/source. Stateful."
+  },
+  {
+    "area": "AWS",
+    "thread": "Networking & security",
+    "difficulty": "MEDIUM",
+    "questionText": "Public vs private subnet — what's the difference?",
+    "modelAnswer": "A public subnet has a route to an internet gateway (resources can be internet-reachable); a private subnet doesn't — outbound internet goes via a NAT gateway, no inbound from the internet."
+  },
+  {
+    "area": "AWS",
+    "thread": "Networking & security",
+    "difficulty": "MEDIUM",
+    "questionText": "Security group vs NACL?",
+    "modelAnswer": "Security group: instance-level, stateful, allow-only rules. NACL: subnet-level, stateless (must allow both directions), supports allow and deny."
+  },
+  {
+    "area": "AWS",
+    "thread": "Networking & security",
+    "difficulty": "HARD",
+    "questionText": "Traffic between two services in the same VPC — is it encrypted, and how would you secure it?",
+    "modelAnswer": "Not automatically. Secure it with TLS between services (HTTPS/mTLS), tight security groups so only the caller SG can reach the port, private subnets, and optionally a service mesh. Defense in depth, not just network isolation."
+  },
+  {
+    "area": "AWS",
+    "thread": "Networking & security",
+    "difficulty": "HARD",
+    "questionText": "How would you place a web app + database securely in a VPC?",
+    "modelAnswer": "App servers/load balancer in public (or app in private behind a public ALB); database in a private subnet with no internet route; security groups so only the app SG can reach the DB port; NAT gateway for private outbound; least-privilege IAM."
+  },
+  {
+    "area": "AWS",
+    "thread": "Deployment & scaling",
+    "difficulty": "EASY",
+    "questionText": "What is an Availability Zone and why deploy across more than one?",
+    "modelAnswer": "An AZ is an isolated datacenter within a region. Deploying across multiple AZs means one AZ failure does not take your app down — the load balancer routes to healthy instances in the others."
+  },
+  {
+    "area": "AWS",
+    "thread": "Deployment & scaling",
+    "difficulty": "EASY",
+    "questionText": "What does a load balancer do?",
+    "modelAnswer": "Distributes incoming traffic across multiple healthy targets, improving availability and scale; routes by path/host at L7 (ALB)."
+  },
+  {
+    "area": "AWS",
+    "thread": "Deployment & scaling",
+    "difficulty": "MEDIUM",
+    "questionText": "What is auto scaling and what triggers it?",
+    "modelAnswer": "Automatically adds/removes instances to match load, driven by metrics (CPU, request count) or schedules — improves availability and cost efficiency."
+  }
+]

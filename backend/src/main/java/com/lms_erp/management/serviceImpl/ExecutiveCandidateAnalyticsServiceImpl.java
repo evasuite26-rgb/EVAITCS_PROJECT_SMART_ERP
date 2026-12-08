@@ -64,12 +64,14 @@ public class ExecutiveCandidateAnalyticsServiceImpl
     private final CurrentUserService currentUserService;
 
     @Override
-    public ExecutiveCandidateAnalyticsResponse getCurrent15WorkingDayAnalytics() {
+    // Changed by Srishti - 2026-12-08 - date range filter
+    public ExecutiveCandidateAnalyticsResponse getCurrent15WorkingDayAnalytics(String range) {
 
         requireHrAccess();
 
+        // Changed by Srishti - 2026-12-08 - period comes from the selected range
         ManagementWorkingPeriod period =
-                workingDayService.getLatestWorkingPeriod(15);
+                workingDayService.resolvePeriod(range);
 
         Map<String, Long> applicationStages =
                 toDistributionMap(
@@ -172,12 +174,14 @@ public class ExecutiveCandidateAnalyticsServiceImpl
 
     // Added by Shweta - 2026-11-21
     @Override
-    public ExecutiveCandidateLearningResponse getLearningDashboard() {
+    // Changed by Srishti - 2026-12-08 - date range filter
+    public ExecutiveCandidateLearningResponse getLearningDashboard(String range) {
 
         requireHrAccess();
 
+        // Changed by Srishti - 2026-12-08 - period comes from the selected range
         ManagementWorkingPeriod period =
-                workingDayService.getLatestWorkingPeriod(15);
+                workingDayService.resolvePeriod(range);
 
         LocalDateTime from =
                 period.startDate().atStartOfDay();

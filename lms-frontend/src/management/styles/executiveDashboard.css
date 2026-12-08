@@ -54,6 +54,13 @@
 }
 
 /* ---------- page ---------- */
+/* Changed by Srishti - 2026-12-08 - gap above the heading removed */
+/* The layout gives every page a big top padding; on this page the heading
+   sits right under the top bar instead of floating far below it. */
+.page-content:has(> .xd-page) {
+    padding-top: 14px;
+}
+
 .xd-page {
     --xd-ink: #0f172a;
     --xd-muted: #64748b;
@@ -132,21 +139,48 @@
     gap: 3px;
 }
 
-.xd-range span {
+/* Changed by Srishti - 2026-12-08 - date range dropdown */
+.xd-range label {
     color: var(--xd-muted);
     font-size: 11px;
     font-weight: 600;
 }
 
-.xd-range div {
+.xd-range select {
+    min-width: 140px;
     padding: 6px 11px;
     background: #fff;
     border: 1px solid #cbd5e1;
     border-radius: 7px;
     color: var(--xd-ink);
+    font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
+    cursor: pointer;
+}
+
+.xd-range select:focus {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
+}
+
+.xd-range select:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+/* Added by Srishti Nigam | 08-Dec-2026 - Month dropdown greyed out while 3 / 6 Months (quarter / half) is selected */
+.xd-range-off label {
+    opacity: 0.5;
+}
+
+.xd-range-off select:disabled {
+    background: #e5e7eb;
+    border-color: #d1d5db;
+    color: #9ca3af;
+    opacity: 1;
+    cursor: not-allowed;
 }
 
 .xd-btn {
@@ -196,10 +230,12 @@
 }
 
 /* ---------- section pills ---------- */
+/* Changed by Srishti - 2026-12-08 - pills spread over the full row */
 .xd-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    justify-content: space-between; /* pills stay small, the gaps stretch to the full row */
+    gap: 8px 16px;
 }
 
 .xd-pill {
@@ -894,6 +930,11 @@ button.xd-hbar-row:hover {
 }
 
 @media (max-width: 760px) {
+    /* Changed by Srishti - 2026-12-08 - pills spread over the full row */
+    .xd-pills {
+        justify-content: flex-start;
+    }
+
     .xd-flag-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -941,3 +982,15 @@ button.xd-hbar-row:hover {
         print-color-adjust: exact;
     }
 }
+/* Added by Srishti Nigam | 08-Dec-2026 - Quarter / Half-year dropdown: only the font colour changes per quarter (no box colour) */
+.xd-range select.xd-quarter-select {
+    min-width: 230px;
+    font-weight: 700;
+}
+
+.xd-range select.xd-tone-1 { color: #e11d8f; } /* pink   */
+.xd-range select.xd-tone-2 { color: #9333ea; } /* purple */
+.xd-range select.xd-tone-3 { color: #16a34a; } /* green  */
+.xd-range select.xd-tone-4 { color: #f97316; } /* orange */
+.xd-range select.xd-tone-5 { color: #9333ea; } /* purple */
+.xd-range select.xd-tone-6 { color: #f97316; } /* orange */
